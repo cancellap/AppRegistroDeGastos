@@ -1,0 +1,36 @@
+import { cleanup, render, waitFor } from '@testing-library/react-native';
+import CategoriesScreen from '@/categorias';
+import { getCategories } from '@/../src/db';
+
+jest.mock('@/../src/db', () => ({
+  archiveCategory: jest.fn(),
+  createCategory: jest.fn(),
+  getCategories: jest.fn(),
+  renameCategory: jest.fn(),
+  restoreCategory: jest.fn(),
+}));
+
+describe('estados da tela de categorias', () => {
+  afterEach(() => {
+    cleanup();
+    jest.clearAllMocks();
+  });
+
+  it('mostra mensagens quando não existem categorias', async () => {
+    jest.mocked(getCategories).mockResolvedValue([]);
+    const screen = await render(<CategoriesScreen />);
+
+    await waitFor(() => expect(screen.getByText('Nenhuma categoria ativa.')).toBeTruthy());
+    expect(screen.getByText('Nenhuma categoria arquivada.')).toBeTruthy();
+  });
+
+  it('mostra erro acessível quando falha ao carregar categorias', async () => {
+    jest.mocked(getCategories).mockRejectedValue(new Error('falha'));
+    const screen = await render(<CategoriesScreen />);
+
+    await waitFor(() => expect(
+      screen.getByText('Não foi possível carregar as categorias.'),
+    ).toBeTruthy());
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
+});

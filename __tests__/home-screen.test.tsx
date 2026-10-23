@@ -1,0 +1,100 @@
+import { act, cleanup, fireEvent, render } from '@testing-library/react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+
+import HomeScreen from '@/index';
+
+describe('tela inicial', () => {
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 9, 23, 23, 59));
+    const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
+    db.runAsync.mockClear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    jest.useRealTimers();
+  });
+
+  async function renderLoaded() {
+    const screen = await render(<HomeScreen />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    return screen;
+  }
+
+  it('renderiza a tela inicial do aplicativo', async () => {
+    const renderResult = await renderLoaded();
+
+    expect(renderResult).toBeDefined();
+  });
+
+  it('exibe valor categoria e data em português brasileiro', async () => {
+    const screen = await renderLoaded();
+
+    expect(screen.getByLabelText('Valor do gasto')).toHaveProp('keyboardType', 'decimal-pad');
+    expect(screen.getByText('Valor')).toBeTruthy();
+    expect(screen.getByText('Categoria')).toBeTruthy();
+    expect(screen.getByText('Data')).toBeTruthy();
+    expect(screen.getByLabelText('Data 23/10/2026')).toBeTruthy();
+  });
+
+  it('salva 12,34 com a categoria selecionada e prepara o formulário novamente', async () => {
+    const screen = await renderLoaded();
+    const input = screen.getByLabelText('Valor do gasto');
+    const category = screen.getByLabelText('Categoria Transporte');
+    const saveButton = screen.getByLabelText('Salvar gasto');
+    const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
+
+    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+    await act(async () => {
+      fireEvent.press(category);
+      await Promise.resolve();
+    });
+    expect(category).toHaveProp('accessibilityState', { selected: true });
+    await act(async () => {
+      fireEvent.changeText(input, '12,34');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      fireEvent.press(saveButton);
+      await Promise.resolve();
+    });
+
+    expect(db.runAsync).toHaveBeenCalledWith(
+      'INSERT INTO transactions (value_cents, category_id, date) VALUES (?, ?, ?)',
+      1234,
+      2,
+      '2026-10-23',
+    );
+    expect(screen.getByText('Gasto salvo')).toBeTruthy();
+    expect(input).toHaveProp('value', '');
+  });
+
+  it.each(['', '-1,00', '0,00', 'abc', '12,345'])(
+    'não salva valor inválido no lançamento: %s',
+    async (value) => {
+      const screen = await renderLoaded();
+      const input = screen.getByLabelText('Valor do gasto');
+
+      await act(async () => {
+        fireEvent.changeText(input, value);
+        fireEvent.press(screen.getByLabelText('Salvar gasto'));
+        await Promise.resolve();
+      });
+
+      const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
+      expect(db.runAsync).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /^Digite um valor válido, como 12,34\.$/,
+      );
+    },
+  );
+
+});

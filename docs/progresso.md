@@ -1,0 +1,14 @@
+# Progresso
+
+Uma linha por tarefa aprovada, escrita pelo Orquestrador.
+
+| Data | Fase | Tarefa | Arquivos principais | Observação |
+| --- | --- | --- | --- | --- |
+| 2026-10-23 | Fase 0 | Definir a stack (React Native ou Flutter) e criar o projeto | `package.json`, `app/`, `jest.config.js`, `__tests__/` | React Native com Expo SDK 58, TypeScript estrito e Expo Router; adicionados expo-sqlite, Zustand, Jest e React Native Testing Library. |
+| 2026-10-23 | Estrutura | Consolidar o código nativo na pasta `app/` | `app/`, `tsconfig.json`, `jest.config.js`, `scripts/reset-project.js` | Rotas, componentes, hooks, constantes e tipos agora ficam sob `app/`; aliases, testes e script de reset foram atualizados. |
+| 2026-10-23 | Fase 1 | Tela de lançamento rápido: valor, categoria e data em 2 toques | `app/index.tsx`, `app/_layout.tsx`, `src/domain/`, `src/db/`, `src/db/migrations/`, `__tests__/` | Lançamento com centavos inteiros, data local, categorias ativas, persistência SQLite migrada e fluxo validado com 5 suítes e 15 testes. |
+| 2026-10-23 | Fase 1 | Categorias iniciais criadas na primeira abertura | `src/db/migrations/002_initial_categories.ts`, `src/db/schema.ts`, `__tests__/database.test.ts`, `__tests__/categories.test.ts` | Primeira inicialização cria Alimentação e Transporte; migração idempotente, preservando categorias existentes, arquivadas e transações. |
+| 2026-10-23 | Fase 1 | Lista de gastos agrupada por dia, com editar e excluir | `app/explore.tsx`, `app/components/app-tabs.tsx`, `src/db/transactions.ts`, `__tests__/expenses-screen.test.tsx`, `__tests__/transactions.test.ts` | Gastos agrupados e ordenados por dia, com edição validada, exclusão confirmada e histórico de categorias arquivadas preservado. |
+| 2026-10-23 | Fase 1 | Resumo do mês: total e total por categoria | `app/resumo.tsx`, `app/components/app-tabs.tsx`, `src/db/reports.ts`, `__tests__/reports.test.ts`, `__tests__/summary-screen.test.tsx` | Total mensal e totais por categoria em centavos, incluindo categorias arquivadas; consulta validada por mês sem conversão de fuso. |
+| 2026-10-23 | Fase 1 | Validar o valor (sem negativos nem vazio) e usar teclado numérico | `src/domain/money.ts`, `app/index.tsx`, `app/explore.tsx`, `__tests__/domain.test.ts`, `__tests__/home-screen.test.tsx`, `__tests__/expenses-screen.test.tsx` | Lançamento e edição rejeitam valores inválidos, usam teclado decimal e persistem somente centavos positivos. |
+| 2026-10-23 | Fase 2 | Tela de gerenciar categorias: criar, renomear, arquivar e restaurar | `app/categorias.tsx`, `src/db/categories.ts`, `src/components/app-tabs.tsx`, `__tests__/categories.test.ts`, `__tests__/categories-screen.test.tsx` | Gerenciamento completo de categorias com arquivamento sem exclusão, restauração, preservação do histórico e controles acessíveis. |
