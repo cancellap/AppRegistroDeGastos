@@ -3,15 +3,27 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import HomeScreen from '@/index';
 
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const React = jest.requireActual<typeof import('react')>('react');
+    React.useEffect(effect, []);
+  },
+}));
+
 describe('tela inicial', () => {
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(new Date(2026, 9, 23, 23, 59));
     const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
     db.runAsync.mockClear();
+    const queries = useSQLiteContext() as unknown as { getAllAsync: jest.Mock };
+    queries.getAllAsync.mockResolvedValue([
+      { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+      { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
+    ]);
   });
 
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    await cleanup();
     jest.useRealTimers();
   });
 
@@ -54,16 +66,16 @@ describe('tela inicial', () => {
       selected: true,
     });
     await act(async () => {
-      fireEvent.press(category);
+      await fireEvent.press(category);
       await Promise.resolve();
     });
     expect(category).toHaveProp('accessibilityState', { selected: true });
     await act(async () => {
-      fireEvent.changeText(input, '12,34');
+      await fireEvent.changeText(input, '12,34');
       await Promise.resolve();
     });
     await act(async () => {
-      fireEvent.press(saveButton);
+      await fireEvent.press(saveButton);
       await Promise.resolve();
     });
 
@@ -84,8 +96,8 @@ describe('tela inicial', () => {
       const input = screen.getByLabelText('Valor do gasto');
 
       await act(async () => {
-        fireEvent.changeText(input, value);
-        fireEvent.press(screen.getByLabelText('Salvar gasto'));
+        await fireEvent.changeText(input, value);
+        await fireEvent.press(screen.getByLabelText('Salvar gasto'));
         await Promise.resolve();
       });
 

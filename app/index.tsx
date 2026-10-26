@@ -1,5 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useRef, useState, type ElementRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState, type ElementRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,15 +11,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getActiveCategories, getLastCategoryId, insertTransaction } from '@/../src/db';
+import { getActiveCategories, getLastCategoryId, insertTransaction, type Category } from '@/../src/db';
 import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { isPositiveCents, parseCents } from '@/../src/domain/money';
 import { Colors, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-
-type Category = { id: number; name: string };
+import { CategoryIcon } from '@/components/category-icon';
 
 function QuickExpenseForm() {
   const db = useSQLiteContext();
@@ -34,7 +34,7 @@ function QuickExpenseForm() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let mounted = true;
     async function load() {
       try {
@@ -42,7 +42,9 @@ function QuickExpenseForm() {
         const last = await getLastCategoryId(db);
         if (mounted) {
           setCategories(active);
-          setCategoryId(active.some((item) => item.id === last) ? last : active[0]?.id ?? null);
+          setCategoryId((current) => active.some((item) => item.id === current)
+            ? current
+            : active.some((item) => item.id === last) ? last : active[0]?.id ?? null);
         }
       } catch {
         if (mounted) setError('Não foi possível carregar as categorias. Tente novamente.');
@@ -57,7 +59,7 @@ function QuickExpenseForm() {
     return () => {
       mounted = false;
     };
-  }, [db]);
+  }, [db]));
 
   async function save() {
     const cents = parseCents(value);
@@ -127,6 +129,7 @@ function QuickExpenseForm() {
                       { backgroundColor: selected ? colors.backgroundSelected : colors.backgroundElement },
                     ]}
                   >
+                    <CategoryIcon icon={category.icon} color={category.color} />
                     <ThemedText>{category.name}</ThemedText>
                   </Pressable>
                 );
@@ -172,7 +175,7 @@ const styles = StyleSheet.create({
   label: { marginTop: Spacing.two },
   valueInput: { borderWidth: 1, borderRadius: 12, padding: Spacing.three, fontSize: 32, minHeight: 64 },
   categoryList: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  category: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing.three, justifyContent: 'center', borderRadius: 22 },
+  category: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing.three, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, justifyContent: 'center', borderRadius: 22 },
   date: { fontSize: 18, paddingVertical: Spacing.two },
   save: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.three },
   disabled: { opacity: 0.45 },

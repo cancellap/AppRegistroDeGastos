@@ -7,6 +7,8 @@ export {
   getLastCategoryId,
   renameCategory,
   restoreCategory,
+  updateCategory,
+  updateCategoryAppearance,
 } from './categories';
 export type { Category, ManagedCategory } from './categories';
 export {

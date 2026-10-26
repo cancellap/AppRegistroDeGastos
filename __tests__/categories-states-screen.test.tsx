@@ -2,17 +2,22 @@ import { cleanup, render, waitFor } from '@testing-library/react-native';
 import CategoriesScreen from '@/categorias';
 import { getCategories } from '@/../src/db';
 
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('../__mocks__/react-native-reanimated'),
+  getUseOfValueInStyleWarning: () => 'Aviso de estilo inline do Reanimated.',
+}));
+
 jest.mock('@/../src/db', () => ({
   archiveCategory: jest.fn(),
   createCategory: jest.fn(),
   getCategories: jest.fn(),
-  renameCategory: jest.fn(),
+  updateCategory: jest.fn(),
   restoreCategory: jest.fn(),
 }));
 
 describe('estados da tela de categorias', () => {
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    await cleanup();
     jest.clearAllMocks();
   });
 

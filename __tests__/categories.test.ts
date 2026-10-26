@@ -17,7 +17,7 @@ describe('categorias do lançamento rápido', () => {
     await getActiveCategories(db);
 
     expect((db as { getAllAsync: jest.Mock }).getAllAsync).toHaveBeenCalledWith(
-      'SELECT id, name FROM categories WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE',
+      'SELECT id, name, icon, color FROM categories WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE',
     );
   });
 
@@ -63,7 +63,7 @@ describe('categorias do lançamento rápido', () => {
 
   it('cria, renomeia, arquiva e restaura sem remover a categoria', async () => {
     const db = {
-      getFirstAsync: jest.fn(async () => null),
+      getAllAsync: jest.fn(async () => []),
       runAsync: jest.fn(async () => undefined),
     } as never;
 
@@ -75,8 +75,10 @@ describe('categorias do lançamento rápido', () => {
     const mocked = db as { runAsync: jest.Mock };
     expect(mocked.runAsync).toHaveBeenNthCalledWith(
       1,
-      'INSERT INTO categories (name) VALUES (?)',
+      'INSERT INTO categories (name, icon, color) VALUES (?, ?, ?)',
       'Casa',
+      'tag',
+      '#6B7280',
     );
     expect(mocked.runAsync).toHaveBeenNthCalledWith(
       2,
@@ -98,7 +100,7 @@ describe('categorias do lançamento rápido', () => {
 
   it('não aceita nomes repetidos ignorando maiúsculas', async () => {
     const db = {
-      getFirstAsync: jest.fn(async () => ({ id: 2 })),
+      getAllAsync: jest.fn(async () => [{ name: 'Alimentação' }]),
       runAsync: jest.fn(async () => undefined),
     } as never;
 
@@ -111,9 +113,28 @@ describe('categorias do lançamento rápido', () => {
     expect((db as { runAsync: jest.Mock }).runAsync).not.toHaveBeenCalled();
   });
 
+  it('trata formas Unicode composta e decomposta como o mesmo nome', async () => {
+    const db = {
+      getAllAsync: jest.fn(async () => [{ name: 'Avó' }]),
+      runAsync: jest.fn(async () => undefined),
+    } as never;
+    const decomposedUpper = 'AVO\u0301';
+
+    await expect(createCategory(db, decomposedUpper)).rejects.toThrow(
+      'Já existe uma categoria com esse nome.',
+    );
+    await expect(renameCategory(db, 1, decomposedUpper)).rejects.toThrow(
+      'Já existe uma categoria com esse nome.',
+    );
+    expect((db as { runAsync: jest.Mock }).runAsync).not.toHaveBeenCalled();
+
+    await createCategory(db, 'Avô');
+    await renameCategory(db, 1, 'AVO\u0302');
+    expect((db as { runAsync: jest.Mock }).runAsync).toHaveBeenCalledTimes(2);
+  });
   it('rejeita nome vazio ou composto somente por espaços', async () => {
     const db = {
-      getFirstAsync: jest.fn(),
+      getAllAsync: jest.fn(),
       runAsync: jest.fn(),
     } as never;
 
@@ -123,13 +144,13 @@ describe('categorias do lançamento rápido', () => {
     await expect(renameCategory(db, 7, '\t')).rejects.toThrow(
       'O nome da categoria é obrigatório.',
     );
-    expect((db as { getFirstAsync: jest.Mock }).getFirstAsync).not.toHaveBeenCalled();
+    expect((db as { getAllAsync: jest.Mock }).getAllAsync).not.toHaveBeenCalled();
     expect((db as { runAsync: jest.Mock }).runAsync).not.toHaveBeenCalled();
   });
 
   it('renomeia mantendo o id e sem apagar os gastos vinculados', async () => {
     const db = {
-      getFirstAsync: jest.fn(async () => null),
+      getAllAsync: jest.fn(async () => []),
       runAsync: jest.fn(async () => undefined),
     } as never;
 

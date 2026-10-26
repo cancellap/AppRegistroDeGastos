@@ -23,7 +23,7 @@ Marque com `x` conforme for concluindo. Cada fase termina com um app utilizável
 ## Fase 2: Categorias personalizáveis (cerca de 2 semanas)
 
 - [x] Tela de gerenciar categorias: criar, renomear, arquivar e restaurar
-- [ ] Escolher ícone e cor para cada categoria
+- [x] Escolher ícone e cor para cada categoria
 - [ ] Reordenar categorias por arrastar
 - [ ] Subcategorias com um nível de profundidade
 - [ ] Arquivar categoria mantendo o histórico dos gastos

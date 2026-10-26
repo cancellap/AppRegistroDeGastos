@@ -7,7 +7,7 @@ import {
   archiveCategory,
   createCategory,
   getCategories,
-  renameCategory,
+  updateCategory,
   restoreCategory,
   type ManagedCategory,
 } from '@/../src/db';
@@ -15,6 +15,9 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { CategoryAppearancePicker } from '@/components/category-appearance-picker';
+import { CategoryIcon } from '@/components/category-icon';
+import { DEFAULT_CATEGORY_APPEARANCE, type CategoryAppearance } from '@/constants/category-appearance';
 
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
@@ -24,6 +27,8 @@ export default function CategoriesScreen() {
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState('');
+  const [appearance, setAppearance] = useState<CategoryAppearance>(DEFAULT_CATEGORY_APPEARANCE);
+  const [editingAppearance, setEditingAppearance] = useState<CategoryAppearance>(DEFAULT_CATEGORY_APPEARANCE);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -60,45 +65,68 @@ export default function CategoriesScreen() {
   }
 
   function add() {
+    if (saving) return;
     void run(async () => {
-      await createCategory(db, name);
+      await createCategory(db, name, appearance);
       setName('');
+      setAppearance(DEFAULT_CATEGORY_APPEARANCE);
     }, 'Categoria criada.');
   }
 
-  function saveRename(id: number) {
+  function saveCategory(id: number) {
     void run(async () => {
-      await renameCategory(db, id, editingName);
+      await updateCategory(db, id, editingName, editingAppearance);
       setEditingId(null);
-    }, 'Categoria renomeada.');
+    }, 'Categoria atualizada.');
   }
 
   function renderCategory(category: ManagedCategory) {
     const editing = editingId === category.id;
     return (
-      <View key={category.id} style={[styles.row, { backgroundColor: colors.backgroundElement }]}>
-        {editing ? (
-          <TextInput
-            value={editingName}
-            onChangeText={setEditingName}
-            autoFocus
-            accessibilityLabel={`Nome da categoria ${category.name}`}
-            style={[styles.editInput, { color: colors.text, borderColor: colors.textSecondary }]}
+      <View key={category.id} style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
+        <View style={styles.row}>
+          <CategoryIcon
+            icon={editing ? editingAppearance.icon : category.icon}
+            color={editing ? editingAppearance.color : category.color}
           />
-        ) : <ThemedText style={styles.categoryName}>{category.name}</ThemedText>}
+          {editing ? (
+            <TextInput
+              value={editingName}
+              onChangeText={setEditingName}
+              autoFocus
+              accessibilityLabel={`Nome da categoria ${category.name}`}
+              style={[styles.editInput, { color: colors.text, borderColor: colors.textSecondary }]}
+            />
+          ) : <ThemedText style={styles.categoryName}>{category.name}</ThemedText>}
+        </View>
+        {editing ? (
+          <CategoryAppearancePicker value={editingAppearance} onChange={setEditingAppearance} disabled={saving} />
+        ) : null}
         <View style={styles.actions}>
           {editing ? (
-            <Pressable style={styles.actionButton} onPress={() => saveRename(category.id)} disabled={saving} accessibilityRole="button" accessibilityLabel={`Salvar nome ${category.name}`}>
-              <ThemedText themeColor="textSecondary">Salvar</ThemedText>
-            </Pressable>
+            <>
+              <Pressable style={styles.actionButton} onPress={() => saveCategory(category.id)} disabled={saving} accessibilityRole="button" accessibilityLabel={`Salvar categoria ${category.name}`}>
+                <ThemedText themeColor="textSecondary">Salvar</ThemedText>
+              </Pressable>
+              <Pressable style={styles.actionButton} onPress={() => setEditingId(null)} disabled={saving} accessibilityRole="button" accessibilityLabel={`Cancelar edição de ${category.name}`}>
+                <ThemedText themeColor="textSecondary">Cancelar</ThemedText>
+              </Pressable>
+            </>
           ) : (
             <Pressable
               style={styles.actionButton}
-              onPress={() => { setEditingId(category.id); setEditingName(category.name); setError(''); }}
+              disabled={saving}
+              onPress={() => {
+                setEditingId(category.id);
+                setEditingName(category.name);
+                setEditingAppearance({ icon: category.icon, color: category.color });
+                setError('');
+                setMessage('');
+              }}
               accessibilityRole="button"
-              accessibilityLabel={`Renomear ${category.name}`}
+              accessibilityLabel={`Editar ${category.name}`}
             >
-              <ThemedText themeColor="textSecondary">Renomear</ThemedText>
+              <ThemedText themeColor="textSecondary">Editar</ThemedText>
             </Pressable>
           )}
           <Pressable
@@ -138,6 +166,7 @@ export default function CategoriesScreen() {
               style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
               onSubmitEditing={add}
             />
+            <CategoryAppearancePicker value={appearance} onChange={setAppearance} disabled={saving} />
             <Pressable onPress={add} disabled={saving} accessibilityRole="button" accessibilityLabel="Criar categoria" style={[styles.button, { backgroundColor: colors.text }, saving && styles.disabled]}>
               <ThemedText style={{ color: colors.background }}>Criar</ThemedText>
             </Pressable>
@@ -164,9 +193,10 @@ const styles = StyleSheet.create({
   editInput: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 8, paddingHorizontal: Spacing.two },
   button: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   actionButton: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing.two, alignItems: 'center', justifyContent: 'center' },
-  row: { minHeight: 56, borderRadius: 12, padding: Spacing.two, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  card: { borderRadius: 12, padding: Spacing.three, gap: Spacing.two },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   categoryName: { flex: 1 },
-  actions: { flexDirection: 'row', gap: Spacing.three },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.two },
   archivedTitle: { marginTop: Spacing.three },
   disabled: { opacity: 0.5 },
   error: { color: '#c62828' },

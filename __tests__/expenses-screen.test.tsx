@@ -29,7 +29,9 @@ describe('aba Gastos', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(getTransactions).mockResolvedValue([transaction]);
-    jest.mocked(getActiveCategories).mockResolvedValue([{ id: 1, name: 'Alimentação' }]);
+    jest.mocked(getActiveCategories).mockResolvedValue([
+      { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+    ]);
     jest.mocked(updateTransaction).mockResolvedValue(undefined);
     jest.mocked(deleteTransaction).mockResolvedValue(undefined);
   });
@@ -133,8 +135,8 @@ describe('aba Gastos', () => {
 
   it('salva a edição com a categoria alterada e os parâmetros persistidos', async () => {
     jest.mocked(getActiveCategories).mockResolvedValue([
-      { id: 1, name: 'Alimentação' },
-      { id: 2, name: 'Transporte' },
+      { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+      { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
     ]);
     const screen = await renderLoaded();
     await act(async () => {

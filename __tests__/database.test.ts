@@ -1,139 +1,467 @@
+/// <reference types="node" />
 import { initializeDatabase } from '@/../src/db/schema';
+import * as initial from '@/../src/db/migrations/001_initial';
+import * as appearance from '@/../src/db/migrations/003_category_appearance';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import {
+  archiveCategory, createCategory, getActiveCategories, getCategories,
+  renameCategory, restoreCategory, updateCategory, updateCategoryAppearance,
+} from '@/../src/db/categories';
+import { getTransactions, insertTransaction } from '@/../src/db/transactions';
+import { getMonthlyReport } from '@/../src/db/reports';
+import type { CategoryAppearance } from '@/constants/category-appearance';
 
-type Row = Record<string, unknown>;
-
-/**
- * Banco SQLite mínimo em memória para os testes da migração. Ele implementa
- * somente as operações usadas por initializeDatabase e pelas migrations.
- */
-class BancoSQLiteEmMemoria {
-  private readonly tables = new Set<string>();
-  private readonly rows = new Map<string, Row[]>();
+/** Adaptador da API assíncrona do Expo para SQLite real, sem emulador. */
+class MemorySQLite {
+  private readonly connection = new DatabaseSync(':memory:');
+  readonly db = this as unknown as SQLiteDatabase;
 
   async execAsync(sql: string): Promise<void> {
-    if (sql.includes('CREATE TABLE IF NOT EXISTS schema_migrations')) {
-      this.criarTabela('schema_migrations');
-    }
-    if (sql.includes('CREATE TABLE IF NOT EXISTS categories')) {
-      this.criarTabela('categories');
-    }
-    if (sql.includes('CREATE TABLE IF NOT EXISTS transactions')) {
-      this.criarTabela('transactions');
-    }
+    this.connection.exec(sql);
   }
 
-  async getFirstAsync<T>(sql: string): Promise<T | null> {
-    if (sql.includes("name = 'schema_migrations'")) {
-      return this.tables.has('schema_migrations')
-        ? ({ name: 'schema_migrations' } as T)
-        : null;
-    }
-    if (sql === 'SELECT COUNT(*) AS count FROM categories') {
-      return ({ count: this.rows.get('categories')?.length ?? 0 } as T);
-    }
-    return null;
+  async getAllAsync<T>(sql: string, ...values: SQLInputValue[]): Promise<T[]> {
+    return this.connection.prepare(sql).all(...values) as T[];
   }
 
-  async getAllAsync<T>(sql: string): Promise<T[]> {
-    if (sql === 'SELECT name FROM schema_migrations') {
-      return (this.rows.get('schema_migrations') ?? []) as T[];
-    }
-    return [];
+  async getFirstAsync<T>(sql: string, ...values: SQLInputValue[]): Promise<T | null> {
+    return (this.connection.prepare(sql).get(...values) as T | undefined) ?? null;
   }
 
-  async runAsync(sql: string, ...values: unknown[]): Promise<void> {
-    if (sql === 'INSERT INTO schema_migrations (name) VALUES (?)') {
-      this.rows.get('schema_migrations')?.push({ name: values[0] });
-    }
-    if (sql === 'INSERT INTO categories (name) VALUES (?), (?)') {
-      const categories = this.rows.get('categories');
-      if (!categories) return;
-      categories.push(
-        { id: categories.length + 1, name: values[0], archived_at: null },
-        { id: categories.length + 2, name: values[1], archived_at: null },
-      );
-    }
+  async runAsync(sql: string, ...values: SQLInputValue[]) {
+    return this.connection.prepare(sql).run(...values);
   }
 
   async withTransactionAsync(task: () => Promise<void>): Promise<void> {
-    await task();
+    this.connection.exec('BEGIN');
+    try {
+      await task();
+      this.connection.exec('COMMIT');
+    } catch (error) {
+      this.connection.exec('ROLLBACK');
+      throw error;
+    }
   }
 
-  criarTabela(nome: string, registros: Row[] = []): void {
-    this.tables.add(nome);
-    if (!this.rows.has(nome)) this.rows.set(nome, registros);
-  }
-
-  registros(nome: string): Row[] {
-    return this.rows.get(nome) ?? [];
+  close(): void {
+    this.connection.close();
   }
 }
 
-const comoDatabase = (db: BancoSQLiteEmMemoria) => db as never;
+describe('migração numérica da aparência em SQLite real', () => {
+  let sqlite: MemorySQLite;
 
-describe('inicialização e migração do banco', () => {
-  it('cria as categorias iniciais em um banco novo', async () => {
-    const db = new BancoSQLiteEmMemoria();
+  beforeEach(() => { sqlite = new MemorySQLite(); });
+  afterEach(() => { sqlite.close(); });
 
-    await initializeDatabase(comoDatabase(db));
+  it('registra as migrações em ordem numérica', async () => {
+    await initializeDatabase(sqlite.db);
 
-    expect(db.registros('categories')).toEqual([
-      { id: 1, name: 'Alimentação', archived_at: null },
-      { id: 2, name: 'Transporte', archived_at: null },
-    ]);
-  });
-
-  it('executa a inicialização duas vezes sem duplicar categorias ou migrations', async () => {
-    const db = new BancoSQLiteEmMemoria();
-
-    await initializeDatabase(comoDatabase(db));
-    await initializeDatabase(comoDatabase(db));
-
-    expect(db.registros('categories')).toHaveLength(2);
-    expect(db.registros('schema_migrations')).toHaveLength(2);
-  });
-
-  it('registra a migration inicial em schema_migrations', async () => {
-    const db = new BancoSQLiteEmMemoria();
-
-    await initializeDatabase(comoDatabase(db));
-
-    expect(db.registros('schema_migrations')).toEqual([
+    expect(await sqlite.getAllAsync('SELECT name FROM schema_migrations ORDER BY rowid')).toEqual([
       { name: '001_initial' },
       { name: '002_initial_categories' },
+      { name: '003_category_appearance' },
     ]);
   });
 
-  it('preserva tabelas e registros existentes durante a inicialização', async () => {
-    const categorias = [
-      { id: 7, name: 'Casa', archived_at: null },
-      { id: 8, name: 'Antiga', archived_at: '2026-01-01T00:00:00Z' },
-    ];
-    const transacoes = [
-      { id: 3, value_cents: 1250, date: '2026-10-23', category_id: 7 },
-    ];
-    const db = new BancoSQLiteEmMemoria();
-    db.criarTabela('categories', categorias);
-    db.criarTabela('transactions', transacoes);
+  describe('persistência e regressões de categorias com aparência', () => {
+    let sqlite: MemorySQLite;
+    const chosen: CategoryAppearance = { icon: 'house', color: '#16A34A' };
 
-    await initializeDatabase(comoDatabase(db));
+    beforeEach(async () => {
+      sqlite = new MemorySQLite();
+      await initializeDatabase(sqlite.db);
+    });
+    afterEach(() => { sqlite.close(); });
 
-    expect(db.registros('categories')).toEqual(categorias);
-    expect(db.registros('transactions')).toEqual(transacoes);
+    it('cria categoria com nome normalizado e aparência padrão cinza', async () => {
+      await createCategory(sqlite.db, '  Nova  ');
+
+      expect(await getActiveCategories(sqlite.db)).toContainEqual({
+        id: 3, name: 'Nova', icon: 'tag', color: '#6B7280',
+      });
+    });
+
+    it('recarrega do banco a aparência escolhida ao criar a categoria', async () => {
+      await createCategory(sqlite.db, 'Casa', chosen);
+
+      await initializeDatabase(sqlite.db);
+
+      expect(await getCategories(sqlite.db)).toContainEqual({
+        id: 3, name: 'Casa', archivedAt: null, ...chosen,
+      });
+    });
+
+    it('salva conjuntamente nome e aparência sem trocar o identificador', async () => {
+      await updateCategory(sqlite.db, 1, '  Refeições  ', chosen);
+
+      expect(await getCategories(sqlite.db)).toContainEqual({
+        id: 1, name: 'Refeições', archivedAt: null, ...chosen,
+      });
+    });
+
+    it('recarrega a aparência editada sem redefini-la para o nome inicial', async () => {
+      await updateCategory(sqlite.db, 1, 'Alimentação', chosen);
+
+      await initializeDatabase(sqlite.db);
+
+      expect(await getActiveCategories(sqlite.db)).toContainEqual({
+        id: 1, name: 'Alimentação', ...chosen,
+      });
+    });
+
+    it('altera somente a aparência preservando nome e arquivamento', async () => {
+      await archiveCategory(sqlite.db, 1);
+      const before = (await getCategories(sqlite.db)).find((category) => category.id === 1)!;
+
+      await updateCategoryAppearance(sqlite.db, 1, chosen);
+
+      expect((await getCategories(sqlite.db)).find((category) => category.id === 1))
+        .toEqual({ ...before, ...chosen });
+    });
+
+    it('renomeia sem perder a aparência personalizada nem os gastos vinculados', async () => {
+      await updateCategoryAppearance(sqlite.db, 1, chosen);
+      await insertTransaction(sqlite.db, 1234, 1, '2028-02-29');
+
+      await renameCategory(sqlite.db, 1, 'Refeições');
+
+      expect(await getActiveCategories(sqlite.db)).toContainEqual({
+        id: 1, name: 'Refeições', ...chosen,
+      });
+      expect(await getTransactions(sqlite.db)).toEqual([expect.objectContaining({
+        id: 1, categoryId: 1, categoryName: 'Refeições', valueCents: 1234,
+      })]);
+    });
+
+    it('arquiva removendo apenas da seleção ativa e preservando o histórico', async () => {
+      await insertTransaction(sqlite.db, 1234, 1, '2028-02-29');
+
+      await archiveCategory(sqlite.db, 1);
+
+      expect((await getActiveCategories(sqlite.db)).map((category) => category.id)).not.toContain(1);
+      expect(await getTransactions(sqlite.db)).toEqual([expect.objectContaining({
+        id: 1, categoryId: 1, categoryName: 'Alimentação', categoryArchived: 1, valueCents: 1234,
+      })]);
+    });
+
+    it('restaura com o mesmo identificador e a aparência escolhida', async () => {
+      await updateCategoryAppearance(sqlite.db, 1, chosen);
+      await archiveCategory(sqlite.db, 1);
+
+      await restoreCategory(sqlite.db, 1);
+
+      expect(await getCategories(sqlite.db)).toContainEqual({
+        id: 1, name: 'Alimentação', archivedAt: null, ...chosen,
+      });
+      expect(await getActiveCategories(sqlite.db)).toContainEqual({
+        id: 1, name: 'Alimentação', ...chosen,
+      });
+    });
+
+    it('editar categoria arquivada não a restaura implicitamente', async () => {
+      await archiveCategory(sqlite.db, 1);
+      const before = (await getCategories(sqlite.db)).find((category) => category.id === 1)!;
+
+      await updateCategory(sqlite.db, 1, 'Refeições', chosen);
+
+      expect((await getCategories(sqlite.db)).find((category) => category.id === 1))
+        .toEqual({ ...before, name: 'Refeições', ...chosen });
+    });
+
+    it.each([
+      ['ícone desconhecido', { icon: 'invalid', color: '#16A34A' }],
+      ['cor fora do catálogo', { icon: 'house', color: '#000000' }],
+    ])('rejeita %s sem alterar a categoria persistida', async (_, invalid) => {
+      const before = await getCategories(sqlite.db);
+
+      await expect(updateCategory(sqlite.db, 1, 'Outro', invalid as CategoryAppearance))
+        .rejects.toThrow('Selecione um ícone e uma cor do catálogo.');
+
+      expect(await getCategories(sqlite.db)).toEqual(before);
+    });
+
+    it('rejeita criação duplicada sem sobrescrever a aparência existente', async () => {
+      const before = await getCategories(sqlite.db);
+
+      await expect(createCategory(sqlite.db, 'ALIMENTAÇÃO', chosen))
+        .rejects.toThrow('Já existe uma categoria com esse nome.');
+
+      expect(await getCategories(sqlite.db)).toEqual(before);
+    });
+
+    it.each(['ALIMENTAÇÃO', 'TRANSPORTE'])(
+      'rejeita duplicidade de %s na criação e nas duas formas de renomear',
+      async (name) => {
+        await createCategory(sqlite.db, 'Outra', chosen);
+        const before = await getCategories(sqlite.db);
+
+        await expect(createCategory(sqlite.db, ` ${name} `))
+          .rejects.toThrow('Já existe uma categoria com esse nome.');
+        await expect(renameCategory(sqlite.db, 3, name))
+          .rejects.toThrow('Já existe uma categoria com esse nome.');
+        await expect(updateCategory(sqlite.db, 3, name, chosen))
+          .rejects.toThrow('Já existe uma categoria com esse nome.');
+
+        expect(await getCategories(sqlite.db)).toEqual(before);
+      },
+    );
+
+    it('permite mudar só a caixa do próprio nome acentuado', async () => {
+      await renameCategory(sqlite.db, 1, 'ALIMENTAÇÃO');
+      await updateCategory(sqlite.db, 1, 'alimentação', chosen);
+
+      expect(await getCategories(sqlite.db)).toContainEqual({
+        id: 1, name: 'alimentação', archivedAt: null, ...chosen,
+      });
+    });
+
+    const nameOperations = [
+      {
+        operation: 'criar',
+        save: (db: SQLiteDatabase, name: string) => createCategory(db, name, chosen),
+      },
+      {
+        operation: 'renomear',
+        save: (db: SQLiteDatabase, name: string) => renameCategory(db, 2, name),
+      },
+      {
+        operation: 'editar nome e aparência',
+        save: (db: SQLiteDatabase, name: string) => updateCategory(db, 2, name, chosen),
+      },
+    ];
+
+    it.each(nameOperations)(
+      'impede $operation com nome acentuado duplicado de categoria arquivada',
+      async ({ save }) => {
+        await archiveCategory(sqlite.db, 1);
+        const before = await getCategories(sqlite.db);
+
+        await expect(save(sqlite.db, '  ALIMENTAÇÃO  '))
+          .rejects.toThrow('Já existe uma categoria com esse nome.');
+
+        expect(await getCategories(sqlite.db)).toEqual(before);
+      },
+    );
+
+    it.each([
+      {
+        operation: 'renomear',
+        save: (db: SQLiteDatabase) => renameCategory(db, 1, 'ALIMENTAÇÃO'),
+        appearance: { icon: 'fork.knife', color: '#EA580C' },
+      },
+      {
+        operation: 'editar nome e aparência',
+        save: (db: SQLiteDatabase) => updateCategory(db, 1, 'ALIMENTAÇÃO', chosen),
+        appearance: chosen,
+      },
+    ])('permite $operation mudando apenas a caixa do próprio nome acentuado', async ({
+      save, appearance: expectedAppearance,
+    }) => {
+      await save(sqlite.db);
+
+      expect((await getCategories(sqlite.db)).find(({ id }) => id === 1)).toEqual({
+        id: 1, name: 'ALIMENTAÇÃO', archivedAt: null, ...expectedAppearance,
+      });
+    });
+
+    it('preserva a distinção entre acentos diferentes e nomes sem acento', async () => {
+      await createCategory(sqlite.db, 'Avó');
+      await createCategory(sqlite.db, 'AVÔ');
+      await createCategory(sqlite.db, 'AVO');
+
+      await expect(createCategory(sqlite.db, 'AVÓ'))
+        .rejects.toThrow('Já existe uma categoria com esse nome.');
+      expect((await getCategories(sqlite.db)).map(({ name }) => name))
+        .toEqual(expect.arrayContaining(['Avó', 'AVÔ', 'AVO']));
+    });
+
+    it.each(['', ' \t '])('rejeita nome vazio %j sem alterar o banco', async (name) => {
+      const before = await getCategories(sqlite.db);
+
+      await expect(createCategory(sqlite.db, name))
+        .rejects.toThrow('O nome da categoria é obrigatório.');
+      await expect(renameCategory(sqlite.db, 1, name))
+        .rejects.toThrow('O nome da categoria é obrigatório.');
+      await expect(updateCategory(sqlite.db, 1, name, chosen))
+        .rejects.toThrow('O nome da categoria é obrigatório.');
+
+      expect(await getCategories(sqlite.db)).toEqual(before);
+    });
+
+    it('rejeita edição para nome duplicado sem salvar parcialmente a aparência', async () => {
+      const before = await getCategories(sqlite.db);
+
+      await expect(updateCategory(sqlite.db, 1, 'TRANSPORTE', chosen))
+        .rejects.toThrow('Já existe uma categoria com esse nome.');
+
+      expect(await getCategories(sqlite.db)).toEqual(before);
+    });
+
+    it('impede apagar uma categoria com gastos por integridade referencial', async () => {
+      await insertTransaction(sqlite.db, 99, 1, '2026-12-31');
+
+      await expect(sqlite.runAsync('DELETE FROM categories WHERE id = ?', 1))
+        .rejects.toThrow(/FOREIGN KEY/);
+    });
+
+    it('mantém a soma manual em centavos no mês bissexto após mudar aparência e arquivar', async () => {
+      await insertTransaction(sqlite.db, 9999, 1, '2028-01-31');
+      await insertTransaction(sqlite.db, 10, 1, '2028-02-01');
+      await insertTransaction(sqlite.db, 20, 1, '2028-02-29');
+      await insertTransaction(sqlite.db, 1234, 2, '2028-02-29');
+      await insertTransaction(sqlite.db, 8888, 1, '2028-03-01');
+      await updateCategoryAppearance(sqlite.db, 1, chosen);
+      await archiveCategory(sqlite.db, 1);
+
+      expect(await getMonthlyReport(sqlite.db, '2028-02')).toEqual({
+        month: '2028-02',
+        totalCents: 10 + 20 + 1234,
+        categories: [
+          { categoryId: 2, categoryName: 'Transporte', categoryArchived: 0, totalCents: 1234 },
+          { categoryId: 1, categoryName: 'Alimentação', categoryArchived: 1, totalCents: 10 + 20 },
+        ],
+      });
+    });
+
+    it('mantém a soma mensal na virada de ano sem incluir janeiro', async () => {
+      await insertTransaction(sqlite.db, 10, 1, '2026-12-01');
+      await insertTransaction(sqlite.db, 20, 2, '2026-12-31');
+      await insertTransaction(sqlite.db, 900, 1, '2027-01-01');
+
+      expect((await getMonthlyReport(sqlite.db, '2026-12')).totalCents).toBe(10 + 20);
+    });
   });
 
-  it('preserva vínculos de transações com categorias existentes', async () => {
-    const categorias = [{ id: 7, name: 'Casa', archived_at: null }];
-    const transacoes = [
-      { id: 3, value_cents: 1250, date: '2026-10-23', category_id: 7 },
-    ];
-    const db = new BancoSQLiteEmMemoria();
-    db.criarTabela('categories', categorias);
-    db.criarTabela('transactions', transacoes);
+  it('atribui garfo e faca laranja à Alimentação inicial', async () => {
+    await initializeDatabase(sqlite.db);
 
-    await initializeDatabase(comoDatabase(db));
+    expect(await sqlite.getFirstAsync('SELECT icon, color FROM categories WHERE name = ?', 'Alimentação'))
+      .toEqual({ icon: 'fork.knife', color: '#EA580C' });
+  });
 
-    expect(db.registros('categories')).toEqual(categorias);
-    expect(db.registros('transactions')[0]).toMatchObject({ category_id: 7 });
+  it('atribui carro azul ao Transporte inicial', async () => {
+    await initializeDatabase(sqlite.db);
+
+    expect(await sqlite.getFirstAsync('SELECT icon, color FROM categories WHERE name = ?', 'Transporte'))
+      .toEqual({ icon: 'car', color: '#2563EB' });
+  });
+
+  it.each([
+    ['  ALIMENTAÇÃO  ', 'fork.knife', '#EA580C'],
+    ['Alimentac\u0327a\u0303o', 'fork.knife', '#EA580C'],
+    [' transporte ', 'car', '#2563EB'],
+    ['Casa', 'tag', '#6B7280'],
+    ['Alimentacao', 'tag', '#6B7280'],
+  ])('migra a categoria legada %s para a aparência esperada', async (name, icon, color) => {
+    await initial.up(sqlite.db);
+    await sqlite.runAsync('INSERT INTO categories (name) VALUES (?)', name);
+
+    await appearance.up(sqlite.db);
+
+    expect(await sqlite.getFirstAsync('SELECT icon, color FROM categories')).toEqual({ icon, color });
+  });
+
+  it('aplica etiqueta cinza a inserções novas sem aparência explícita', async () => {
+    await initializeDatabase(sqlite.db);
+
+    await sqlite.runAsync('INSERT INTO categories (name) VALUES (?)', 'Nova');
+
+    expect(await sqlite.getFirstAsync('SELECT icon, color FROM categories WHERE name = ?', 'Nova'))
+      .toEqual({ icon: 'tag', color: '#6B7280' });
+  });
+
+  async function legacyDatabase() {
+    await initial.up(sqlite.db);
+    await sqlite.execAsync('PRAGMA foreign_keys = ON');
+    await sqlite.runAsync(
+      'INSERT INTO categories (id, name, archived_at) VALUES (?, ?, ?)',
+      7, 'Casa', null,
+    );
+    await sqlite.runAsync(
+      'INSERT INTO categories (id, name, archived_at) VALUES (?, ?, ?)',
+      19, 'Alimentação', '2026-01-01 10:00:00',
+    );
+    await sqlite.runAsync(
+      'INSERT INTO transactions (id, value_cents, date, category_id, created_at) VALUES (?, ?, ?, ?, ?)',
+      42, 1234, '2028-02-29', 19, '2028-02-29 12:00:00',
+    );
+  }
+
+  it('preserva integralmente os identificadores nomes e arquivamento das categorias legadas', async () => {
+    await legacyDatabase();
+    const before = await sqlite.getAllAsync('SELECT id, name, archived_at FROM categories ORDER BY id');
+
+    await initializeDatabase(sqlite.db);
+
+    expect(await sqlite.getAllAsync('SELECT id, name, archived_at FROM categories ORDER BY id')).toEqual(before);
+  });
+
+  it('preserva todas as colunas e identificadores das transações legadas', async () => {
+    await legacyDatabase();
+    const before = await sqlite.getAllAsync('SELECT * FROM transactions ORDER BY id');
+
+    await initializeDatabase(sqlite.db);
+
+    expect(await sqlite.getAllAsync('SELECT * FROM transactions ORDER BY id')).toEqual(before);
+  });
+
+  it('mantém a sequência de identificadores ao criar uma categoria depois de migrar', async () => {
+    await legacyDatabase();
+    await initializeDatabase(sqlite.db);
+
+    await createCategory(sqlite.db, 'Nova');
+
+    expect(await sqlite.getFirstAsync('SELECT id FROM categories WHERE name = ?', 'Nova'))
+      .toEqual({ id: 20 });
+  });
+
+  it('mantém os vínculos dos gastos com categorias arquivadas após migrar', async () => {
+    await legacyDatabase();
+
+    await initializeDatabase(sqlite.db);
+
+    expect(await sqlite.getAllAsync(
+      'SELECT t.id, t.category_id, c.name FROM transactions t JOIN categories c ON c.id = t.category_id',
+    )).toEqual([{ id: 42, category_id: 19, name: 'Alimentação' }]);
+    expect(await sqlite.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
+  });
+
+  it('não duplica categorias ou migrações na inicialização repetida', async () => {
+    await initializeDatabase(sqlite.db);
+    const before = await sqlite.getAllAsync('SELECT * FROM categories ORDER BY id');
+
+    await initializeDatabase(sqlite.db);
+
+    expect(await sqlite.getAllAsync('SELECT * FROM categories ORDER BY id')).toEqual(before);
+    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 3 });
+  });
+
+  it('não redefine a escolha salva na inicialização repetida nem na reexecução direta', async () => {
+    await initializeDatabase(sqlite.db);
+    await sqlite.runAsync(
+      'UPDATE categories SET icon = ?, color = ? WHERE name = ?',
+      'gift', '#9333EA', 'Alimentação',
+    );
+
+    await initializeDatabase(sqlite.db);
+    await appearance.up(sqlite.db);
+
+    expect(await sqlite.getFirstAsync('SELECT icon, color FROM categories WHERE name = ?', 'Alimentação'))
+      .toEqual({ icon: 'gift', color: '#9333EA' });
+  });
+
+  it.each([
+    ["icon TEXT NOT NULL DEFAULT 'heart'", { icon: 'heart', color: '#EA580C' }],
+    ["color TEXT NOT NULL DEFAULT '#16A34A'", { icon: 'fork.knife', color: '#16A34A' }],
+  ])('preserva a coluna já existente em migração parcial: %s', async (column, expected) => {
+    await initial.up(sqlite.db);
+    await sqlite.execAsync(`ALTER TABLE categories ADD COLUMN ${column}`);
+    await sqlite.runAsync('INSERT INTO categories (name) VALUES (?)', 'Alimentação');
+
+    await appearance.up(sqlite.db);
+
+    expect(await sqlite.getFirstAsync('SELECT icon, color FROM categories')).toEqual(expected);
   });
 });

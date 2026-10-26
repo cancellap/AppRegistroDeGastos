@@ -2,6 +2,25 @@ import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
 
 describe('domínio do lançamento', () => {
+  it('soma entradas monetárias sem arredondamento binário de reais', () => {
+    expect(parseCents('0,10')! + parseCents('0,20')!).toBe(30);
+  });
+
+  it('arredonda somente a exibição monetária para duas casas decimais', () => {
+    expect(formatCents(1234.5)).toBe('R$ 12,35');
+  });
+
+  it.each([
+    [new Date(2026, 0, 31, 23, 59), '2026-01-31'],
+    [new Date(2026, 1, 1, 0, 0), '2026-02-01'],
+    [new Date(2026, 11, 31, 23, 59), '2026-12-31'],
+    [new Date(2027, 0, 1, 0, 0), '2027-01-01'],
+    [new Date(2028, 1, 29, 23, 59), '2028-02-29'],
+    [new Date(2028, 2, 1, 0, 0), '2028-03-01'],
+  ])('gera a chave local AAAA-MM-DD para %s como %s', (date, expected) => {
+    expect(localDateString(date)).toBe(expected);
+  });
+
   it('converte valor brasileiro sem ponto flutuante', () => {
     expect(parseCents('12,34')).toBe(1234);
     expect(Number.isInteger(parseCents('12,34'))).toBe(true);
