@@ -1,5 +1,6 @@
-import { useSQLiteContext } from 'expo-sqlite';
+import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState, type ElementRef } from 'react';
 import {
   ActivityIndicator,
@@ -14,11 +15,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getActiveCategories, getLastCategoryId, insertTransaction, type Category } from '@/../src/db';
 import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { isPositiveCents, parseCents } from '@/../src/domain/money';
-import { Colors, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { CategoryIcon } from '@/components/category-icon';
+import { Colors, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 function QuickExpenseForm() {
   const db = useSQLiteContext();
@@ -26,7 +27,8 @@ function QuickExpenseForm() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const [value, setValue] = useState('');
-  const [date] = useState(() => localDateString());
+  const [date, setDate] = useState(() => localDateString());
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -138,9 +140,25 @@ function QuickExpenseForm() {
           )}
 
           <ThemedText themeColor="textSecondary" style={styles.label}>Data</ThemedText>
-          <ThemedText accessibilityLabel={`Data ${formatDateForDisplay(date)}`} style={styles.date}>
-            {formatDateForDisplay(date)}
-          </ThemedText>
+          <Pressable
+            onPress={() => setShowDatePicker(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Data ${formatDateForDisplay(date)}`}
+            style={styles.date}
+          >
+            <ThemedText>{formatDateForDisplay(date)}</ThemedText>
+          </Pressable>
+          {showDatePicker ? (
+            <DateTimePicker
+              value={new Date(`${date}T12:00:00`)}
+              mode="date"
+              onValueChange={(_event, selectedDate) => {
+                setDate(localDateString(selectedDate));
+                setShowDatePicker(false);
+              }}
+              onDismiss={() => setShowDatePicker(false)}
+            />
+          ) : null}
 
           {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
           {message ? (

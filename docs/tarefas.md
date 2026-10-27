@@ -30,6 +30,7 @@ Marque com `x` conforme for concluindo. Cada fase termina com um app utilizável
 - [ ] Mesclar duas categorias movendo os gastos (com testes antes da tela)
 - [ ] Conjuntos prontos para começar: Básico, Estudante, Família
 - [ ] Categorias de receita separadas das de gasto
+- [x] Pode adicionar gastos retroativo a data atual, mas o padrao manter a data atual. E quando clicar na data abrir um calendario, mas quando eu selecionar a data ontem e adicionar um gasto, tem que manter a data de ontem.
 
 **Critério de saída:** apagar todas as categorias iniciais, criar as suas e os relatórios continuam corretos.
 

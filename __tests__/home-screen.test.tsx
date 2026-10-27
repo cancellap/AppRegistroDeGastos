@@ -3,6 +3,25 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import HomeScreen from '@/index';
 
+jest.mock('@expo/ui/community/datetime-picker', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    __esModule: true,
+    default: ({ onValueChange }: { onValueChange: (event: unknown, date: Date) => void }) =>
+      React.createElement(
+        Pressable,
+        {
+          accessibilityRole: 'button',
+          accessibilityLabel: 'Calendário de datas',
+          onPress: () => onValueChange({}, new Date(2026, 9, 22)),
+        },
+        React.createElement(Text, null, 'Calendário'),
+      ),
+  };
+});
+
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
@@ -53,6 +72,38 @@ describe('tela inicial', () => {
     expect(screen.getByText('Categoria')).toBeTruthy();
     expect(screen.getByText('Data')).toBeTruthy();
     expect(screen.getByLabelText('Data 23/10/2026')).toBeTruthy();
+  });
+
+  it('abre o calendário e salva a data de ontem sem conversão UTC', async () => {
+    const screen = await renderLoaded();
+    const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
+
+    expect(screen.queryByLabelText('Calendário de datas')).toBeNull();
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('Data 23/10/2026'));
+    });
+    expect(screen.getByLabelText('Calendário de datas')).toBeTruthy();
+
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('Calendário de datas'));
+    });
+    expect(screen.getByLabelText('Data 22/10/2026')).toBeTruthy();
+
+    await act(async () => {
+      await fireEvent.changeText(screen.getByLabelText('Valor do gasto'), '12,34');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('Salvar gasto'));
+      await Promise.resolve();
+    });
+
+    expect(db.runAsync).toHaveBeenCalledWith(
+      'INSERT INTO transactions (value_cents, category_id, date) VALUES (?, ?, ?)',
+      1234,
+      1,
+      '2026-10-22',
+    );
   });
 
   it('salva 12,34 com a categoria selecionada e prepara o formulário novamente', async () => {
