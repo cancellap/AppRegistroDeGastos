@@ -13,32 +13,25 @@ export default function AppTabs() {
       indicatorColor={colors.backgroundElement}
       labelStyle={{ selected: { color: colors.text } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Mês</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
+          sf={{ default: 'house', selected: 'house.fill' }}
+          md={{ default: 'home', selected: 'home' }}
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Gastos</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="investimentos">
+        <NativeTabs.Trigger.Label>Investimentos</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
+          sf={{ default: 'chart.line.uptrend.xyaxis', selected: 'chart.line.uptrend.xyaxis' }}
+          md={{ default: 'trending_up', selected: 'trending_up' }}
         />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="resumo">
-        <NativeTabs.Trigger.Label>Resumo</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="pendencias">
+        <NativeTabs.Trigger.Label>Pendências</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="categorias">
-        <NativeTabs.Trigger.Label>Categorias</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
+          sf={{ default: 'checklist', selected: 'checklist' }}
+          md={{ default: 'checklist', selected: 'checklist' }}
         />
       </NativeTabs.Trigger>
     </NativeTabs>

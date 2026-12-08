@@ -1,5 +1,5 @@
 import { act, cleanup, render, waitFor, within } from '@testing-library/react-native';
-import HomeScreen from '@/index';
+import HomeScreen from '@/lancamento';
 import { getActiveCategories, getLastCategoryId } from '@/../src/db';
 
 jest.mock('expo-router', () => ({

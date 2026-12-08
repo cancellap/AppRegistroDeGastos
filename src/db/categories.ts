@@ -9,18 +9,20 @@ export type Category = { id: number; name: string } & CategoryAppearance;
 export type ManagedCategory = Category & { archivedAt: string | null };
 
 export async function getActiveCategories(db: SQLiteDatabase): Promise<Category[]> {
-  return db.getAllAsync<Category>(
-    'SELECT id, name, icon, color FROM categories WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE',
+  const rows = await db.getAllAsync<Category>(
+    'SELECT id, name, icon, color FROM categories WHERE archived_at IS NULL ORDER BY category_order, id',
   );
+  return rows;
 }
 
 /** Lista também as categorias arquivadas, sem perder o nome usado no histórico. */
 export async function getCategories(db: SQLiteDatabase): Promise<ManagedCategory[]> {
-  return db.getAllAsync<ManagedCategory>(
+  const rows = await db.getAllAsync<ManagedCategory>(
     `SELECT id, name, icon, color, archived_at AS archivedAt
        FROM categories
-      ORDER BY id`,
+      ORDER BY category_order, id`,
   );
+  return rows;
 }
 
 async function categoryNameIsInUse(
@@ -29,7 +31,8 @@ async function categoryNameIsInUse(
   exceptId?: number,
 ): Promise<boolean> {
   const rows = await db.getAllAsync<{ name: string }>(
-    `SELECT name FROM categories${exceptId === undefined ? '' : ' WHERE id <> ?'}`,
+    `SELECT name FROM categories
+      WHERE 1 = 1 ${exceptId === undefined ? '' : ' AND id <> ?'}`,
     ...(exceptId === undefined ? [] : [exceptId]),
   );
   // SQLite NOCASE só trata ASCII; JavaScript também converte letras acentuadas,
@@ -54,7 +57,52 @@ export async function createCategory(
   if (await categoryNameIsInUse(db, normalized)) {
     throw new Error('Já existe uma categoria com esse nome.');
   }
-  await db.runAsync('INSERT INTO categories (name, icon, color) VALUES (?, ?, ?)', normalized, appearance.icon, appearance.color);
+  await db.runAsync(
+    `INSERT INTO categories (name, icon, color, category_order)
+     VALUES (?, ?, ?, COALESCE((SELECT MAX(category_order) + 1 FROM categories), 1))`,
+    normalized, appearance.icon, appearance.color,
+  );
+}
+
+/**
+ * Reordena apenas as categorias ativas. As posições ocupadas por categorias
+ * arquivadas continuam reservadas, portanto arquivar e restaurar não altera a
+ * ordem escolhida pelo usuário.
+ */
+export async function reorderCategories(
+  db: SQLiteDatabase,
+  orderedActiveIds: number[],
+): Promise<void> {
+  const rows = await db.getAllAsync<{ id: number; archived_at: string | null; category_order: number }>(
+    'SELECT id, archived_at, category_order FROM categories ORDER BY category_order, id',
+  );
+  const activeRows = rows.filter((row) => row.archived_at === null);
+  const activeIds = activeRows.map((row) => row.id);
+  if (activeIds.length !== orderedActiveIds.length
+    || new Set(orderedActiveIds).size !== orderedActiveIds.length
+    || orderedActiveIds.some((id) => !activeIds.includes(id))) {
+    throw new Error('A sequência de categorias está desatualizada.');
+  }
+  // A posição pertence à lista inteira, não à lista filtrada. Assim, um
+  // marcador arquivado continua ocupando o seu slot enquanto as ativas são
+  // rearranjadas.
+  const positions = activeRows.map((row) => {
+    return { id: row.id, position: row.category_order };
+  });
+  const activePositions = rows
+    .filter((row) => row.archived_at === null)
+    .map((row) => row.category_order);
+  const requested = new Map(orderedActiveIds.map((id, index) => [id, activePositions[index]]));
+  await db.withTransactionAsync(async () => {
+    // Primeiro usa valores negativos para não haver colisão entre posições.
+    for (const item of positions) {
+      await db.runAsync('UPDATE categories SET category_order = ? WHERE id = ?', -item.position - 1, item.id);
+    }
+    // A segunda passagem usa a posição solicitada (a primeira só remove colisões).
+    for (const [id, position] of requested) {
+      await db.runAsync('UPDATE categories SET category_order = ? WHERE id = ?', position, id);
+    }
+  });
 }
 
 /** Salva nome e aparência juntos, sem alterar o estado de arquivamento. */
@@ -99,10 +147,7 @@ export async function renameCategory(
 }
 
 export async function archiveCategory(db: SQLiteDatabase, id: number): Promise<void> {
-  await db.runAsync(
-    'UPDATE categories SET archived_at = CURRENT_TIMESTAMP WHERE id = ?',
-    id,
-  );
+  await db.runAsync('UPDATE categories SET archived_at = CURRENT_TIMESTAMP WHERE id = ?', id);
 }
 
 export async function restoreCategory(db: SQLiteDatabase, id: number): Promise<void> {

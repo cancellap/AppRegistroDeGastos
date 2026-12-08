@@ -1,4 +1,4 @@
-import DateTimePicker from '@expo/ui/community/datetime-picker';
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState, type ElementRef } from 'react';
@@ -132,7 +132,9 @@ function QuickExpenseForm() {
                     ]}
                   >
                     <CategoryIcon icon={category.icon} color={category.color} />
-                    <ThemedText>{category.name}</ThemedText>
+                    <ThemedText>
+                      {category.name}
+                    </ThemedText>
                   </Pressable>
                 );
               })}
@@ -181,7 +183,7 @@ function QuickExpenseForm() {
   );
 }
 
-export default function HomeScreen() {
+export default function QuickExpenseScreen() {
   return <QuickExpenseForm />;
 }
 

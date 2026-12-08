@@ -9,6 +9,20 @@ import {
   updateTransaction,
 } from '@/../src/db';
 
+let mockFocusEffect: (() => void | (() => void)) | undefined;
+let mockFocusCleanup: (() => void) | undefined;
+
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const React = jest.requireActual<typeof import('react')>('react');
+    React.useEffect(() => {
+      mockFocusEffect = effect;
+      mockFocusCleanup = effect() ?? undefined;
+      return () => mockFocusCleanup?.();
+    }, [effect]);
+  },
+}));
+
 jest.mock('@/../src/db', () => ({
   getTransactions: jest.fn(),
   getActiveCategories: jest.fn(),
@@ -28,6 +42,8 @@ const transaction = {
 describe('aba Gastos', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFocusEffect = undefined;
+    mockFocusCleanup = undefined;
     jest.mocked(getTransactions).mockResolvedValue([transaction]);
     jest.mocked(getActiveCategories).mockResolvedValue([
       { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
@@ -55,6 +71,29 @@ describe('aba Gastos', () => {
     expect(screen.getByText('Gastos')).toBeTruthy();
     expect(screen.getByText('23/10/2026')).toBeTruthy();
     expect(screen.getByText('R$ 12,34')).toBeTruthy();
+  });
+
+  it('recarrega ao voltar ao foco sem desmontar a tela', async () => {
+    const screen = await renderLoaded();
+    const newTransaction = {
+      ...transaction,
+      id: 9,
+      valueCents: 2500,
+      date: '2026-10-24',
+    };
+
+    jest.mocked(getTransactions).mockResolvedValue([transaction, newTransaction]);
+    await act(async () => {
+      mockFocusCleanup?.();
+      mockFocusCleanup = mockFocusEffect?.() ?? undefined;
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('24/10/2026')).toBeTruthy();
+    expect(screen.getByText('R$ 25,00')).toBeTruthy();
+    expect(getTransactions).toHaveBeenCalledTimes(2);
+    expect(getActiveCategories).toHaveBeenCalledTimes(2);
   });
 
   it('agrupa vários gastos por data e mantém datas e gastos em ordem decrescente', async () => {

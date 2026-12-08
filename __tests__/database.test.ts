@@ -2,11 +2,15 @@
 import { initializeDatabase } from '@/../src/db/schema';
 import * as initial from '@/../src/db/migrations/001_initial';
 import * as appearance from '@/../src/db/migrations/003_category_appearance';
+import * as categoryOrder from '@/../src/db/migrations/004_category_order';
+import * as categoryParent from '@/../src/db/migrations/005_category_parent';
+import * as flattenCategories from '@/../src/db/migrations/006_flatten_categories';
+import * as monthlyPlanning from '@/../src/db/migrations/007_monthly_planning';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import {
   archiveCategory, createCategory, getActiveCategories, getCategories,
-  renameCategory, restoreCategory, updateCategory, updateCategoryAppearance,
+  renameCategory, reorderCategories, restoreCategory, updateCategory, updateCategoryAppearance,
 } from '@/../src/db/categories';
 import { getTransactions, insertTransaction } from '@/../src/db/transactions';
 import { getMonthlyReport } from '@/../src/db/reports';
@@ -62,7 +66,38 @@ describe('migração numérica da aparência em SQLite real', () => {
       { name: '001_initial' },
       { name: '002_initial_categories' },
       { name: '003_category_appearance' },
+      { name: '004_category_order' },
+      { name: '005_category_parent' },
+      { name: '006_flatten_categories' },
+      { name: '007_monthly_planning' },
     ]);
+  });
+
+  it('migra categorias legadas para uma ordem baseada no id', async () => {
+    await initial.up(sqlite.db);
+    await sqlite.runAsync('INSERT INTO categories (id, name) VALUES (?, ?)', 8, 'Mais nova');
+    await sqlite.runAsync('INSERT INTO categories (id, name) VALUES (?, ?)', 3, 'Mais antiga');
+
+    await categoryOrder.up(sqlite.db);
+
+    expect(await sqlite.getAllAsync(
+      'SELECT id, category_order FROM categories ORDER BY id',
+    )).toEqual([
+      { id: 3, category_order: 1 },
+      { id: 8, category_order: 2 },
+    ]);
+  });
+
+  it('aplica a migração 005 e a reexecução mantém coluna e índice idempotentes', async () => {
+    await initial.up(sqlite.db);
+    await categoryParent.up(sqlite.db);
+    await categoryParent.up(sqlite.db);
+
+    expect(await sqlite.getAllAsync<{ name: string }>('PRAGMA table_info(categories)'))
+      .toEqual(expect.arrayContaining([expect.objectContaining({ name: 'parent_id' })]));
+    expect(await sqlite.getAllAsync<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_categories_parent'",
+    )).toEqual([{ name: 'idx_categories_parent' }]);
   });
 
   describe('persistência e regressões de categorias com aparência', () => {
@@ -81,6 +116,50 @@ describe('migração numérica da aparência em SQLite real', () => {
       expect(await getActiveCategories(sqlite.db)).toContainEqual({
         id: 3, name: 'Nova', icon: 'tag', color: '#6B7280',
       });
+    });
+
+    it('promove categorias existentes para a lista plana preservando ids, aparência e gastos', async () => {
+        await sqlite.db.runAsync(
+          "INSERT INTO categories (name, icon, color, category_order, parent_id) VALUES (?, ?, ?, ?, ?)",
+          'Mercado', chosen.icon, chosen.color, 3, 1,
+        );
+        await insertTransaction(sqlite.db, 1234, 3, '2026-10-26');
+        await flattenCategories.up(sqlite.db);
+
+        expect(await sqlite.getFirstAsync(
+          'SELECT id, parent_id, icon, color, category_order FROM categories WHERE id = ?', 3,
+        )).toEqual({ id: 3, parent_id: null, icon: chosen.icon, color: chosen.color, category_order: 3 });
+        expect(await sqlite.getFirstAsync(
+          'SELECT category_id FROM transactions WHERE category_id = ?', 3,
+        )).toEqual({ category_id: 3 });
+    });
+
+    it('rejeita nomes repetidos entre todas as categorias', async () => {
+        await createCategory(sqlite.db, 'Casa', chosen);
+        await expect(createCategory(sqlite.db, 'casa', chosen))
+          .rejects.toThrow('Já existe uma categoria com esse nome.');
+    });
+
+    it('persiste a ordem, acrescenta novas categorias ao final e a recupera após reinicializar', async () => {
+        await reorderCategories(sqlite.db, [2, 1]);
+        await createCategory(sqlite.db, 'Nova');
+        await archiveCategory(sqlite.db, 2);
+        await restoreCategory(sqlite.db, 2);
+        await initializeDatabase(sqlite.db);
+
+        expect((await getActiveCategories(sqlite.db)).map((category) => category.id))
+          .toEqual([2, 1, 3]);
+    });
+
+    it('cria uma categoria depois da última posição existente', async () => {
+      await reorderCategories(sqlite.db, [2, 1]);
+
+      await createCategory(sqlite.db, 'Nova');
+
+      expect(await sqlite.getFirstAsync(
+        'SELECT id, category_order FROM categories WHERE name = ?',
+        'Nova',
+      )).toEqual({ id: 3, category_order: 3 });
     });
 
     it('recarrega do banco a aparência escolhida ao criar a categoria', async () => {
@@ -428,6 +507,26 @@ describe('migração numérica da aparência em SQLite real', () => {
     expect(await sqlite.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
   });
 
+  it('aplica a migração 004 ao inicializar um banco legado e é idempotente', async () => {
+    await legacyDatabase();
+
+    await initializeDatabase(sqlite.db);
+    expect(await sqlite.getAllAsync(
+      'SELECT id, category_order FROM categories ORDER BY category_order',
+    )).toEqual([
+      { id: 7, category_order: 1 },
+      { id: 19, category_order: 2 },
+    ]);
+
+    await initializeDatabase(sqlite.db);
+    expect(await sqlite.getAllAsync(
+      'SELECT id, category_order FROM categories ORDER BY category_order',
+    )).toEqual([
+      { id: 7, category_order: 1 },
+      { id: 19, category_order: 2 },
+    ]);
+  });
+
   it('não duplica categorias ou migrações na inicialização repetida', async () => {
     await initializeDatabase(sqlite.db);
     const before = await sqlite.getAllAsync('SELECT * FROM categories ORDER BY id');
@@ -435,7 +534,7 @@ describe('migração numérica da aparência em SQLite real', () => {
     await initializeDatabase(sqlite.db);
 
     expect(await sqlite.getAllAsync('SELECT * FROM categories ORDER BY id')).toEqual(before);
-    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 3 });
+    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 7 });
   });
 
   it('não redefine a escolha salva na inicialização repetida nem na reexecução direta', async () => {

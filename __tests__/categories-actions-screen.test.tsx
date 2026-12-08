@@ -64,8 +64,8 @@ describe('ações acessíveis da tela de categorias', () => {
     await waitFor(() => expect(screen.getByText('Casa')).toBeTruthy());
 
     await fireEvent.press(screen.getByLabelText('Editar Casa'));
-    await fireEvent.press(screen.getAllByLabelText('Ícone Casa')[1]);
-    await fireEvent.press(screen.getAllByLabelText('Cor Verde')[1]);
+    await fireEvent.press(screen.getByLabelText('Ícone Casa'));
+    await fireEvent.press(screen.getByLabelText('Cor Verde'));
     await fireEvent.press(screen.getByLabelText('Salvar categoria Casa'));
 
     expect(updateCategory).toHaveBeenCalledWith(expect.anything(), 8, 'Casa', {
@@ -85,9 +85,9 @@ describe('ações acessíveis da tela de categorias', () => {
     await waitFor(() => expect(screen.getByText('Casa')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('Editar Casa'));
 
-    expect(screen.getAllByLabelText('Ícone Casa')[1])
+    expect(screen.getByLabelText('Ícone Casa'))
       .toHaveProp('accessibilityState', { selected: true, disabled: false });
-    expect(screen.getAllByLabelText('Cor Verde')[1])
+    expect(screen.getByLabelText('Cor Verde'))
       .toHaveProp('accessibilityState', { selected: true, disabled: false });
   });
 
@@ -99,7 +99,7 @@ describe('ações acessíveis da tela de categorias', () => {
     await waitFor(() => expect(screen.getByText('Casa')).toBeTruthy());
 
     await fireEvent.press(screen.getByLabelText('Editar Casa'));
-    await fireEvent.press(screen.getAllByLabelText('Ícone Casa')[1]);
+    await fireEvent.press(screen.getByLabelText('Ícone Casa'));
     await fireEvent.press(screen.getByLabelText('Cancelar edição de Casa'));
 
     expect(updateCategory).not.toHaveBeenCalled();

@@ -1,5 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
@@ -54,27 +55,36 @@ export default function ExpensesScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const focusedRef = useRef(false);
 
   const load = useCallback(async () => {
+    if (!focusedRef.current) return;
     setError('');
     try {
       const [loadedItems, activeCategories] = await Promise.all([
         getTransactions(db),
         getActiveCategories(db),
       ]);
-      setItems(loadedItems);
-      setCategories(activeCategories);
+      if (focusedRef.current) {
+        setItems(loadedItems);
+        setCategories(activeCategories);
+      }
     } catch {
-      setError('Não foi possível carregar os gastos. Tente novamente.');
+      if (focusedRef.current) {
+        setError('Não foi possível carregar os gastos. Tente novamente.');
+      }
     } finally {
-      setLoading(false);
+      if (focusedRef.current) setLoading(false);
     }
   }, [db]);
 
-  useEffect(() => {
-    const task = setTimeout(() => { void load(); }, 0);
-    return () => clearTimeout(task);
-  }, [load]);
+  useFocusEffect(useCallback(() => {
+    focusedRef.current = true;
+    void load();
+    return () => {
+      focusedRef.current = false;
+    };
+  }, [load]));
 
   function startEdit(item: Transaction) {
     setError('');
@@ -172,7 +182,7 @@ export default function ExpensesScreen() {
                           ...categories,
                           ...(categories.some((category) => category.id === item.categoryId)
                             ? []
-                            : [{ id: item.categoryId, name: `${item.categoryName} (arquivada)` }]),
+                            : [{ id: item.categoryId, name: `${item.categoryName} (arquivada)`, icon: 'tag', color: '#6B7280' }]),
                         ].map((category) => (
                           <Pressable
                             key={category.id}

@@ -1,0 +1,334 @@
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import {
+  getMonth,
+  getOrCreateMonth,
+  getTransactionsForMonth,
+  type MonthlyPlan,
+  type Transaction,
+} from '@/../src/db';
+import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
+import { formatCents } from '@/../src/domain/money';
+import { Colors, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+
+function monthLabel(month: string): string {
+  const [year, monthNumber] = month.split('-');
+  const names = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  ];
+  return `${names[Number(monthNumber) - 1]} de ${year}`;
+}
+
+function shiftMonth(month: string, offset: number): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const date = new Date(year, monthNumber - 1 + offset, 1, 12);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export default function MonthScreen() {
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const scheme = useColorScheme();
+  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const [month, setMonth] = useState(() => localDateString().slice(0, 7));
+  const [plan, setPlan] = useState<MonthlyPlan | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => Number(month.slice(0, 4)));
+  const loadSequence = useRef(0);
+
+  const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    setLoading(true);
+    setError('');
+    setCopied(false);
+    try {
+      const existing = await getMonth(db, month);
+      const loadedPlan = existing ?? await getOrCreateMonth(db, month);
+      const loadedTransactions = await getTransactionsForMonth(db, month);
+      if (sequence !== loadSequence.current) return;
+      setPlan(loadedPlan);
+      setTransactions(loadedTransactions);
+      setCopied(!existing);
+    } catch {
+      if (sequence === loadSequence.current) {
+        setError('Não foi possível carregar este mês. Tente novamente.');
+      }
+    } finally {
+      if (sequence === loadSequence.current) setLoading(false);
+    }
+  }, [db, month]);
+
+  useFocusEffect(useCallback(() => {
+    void load();
+    return () => { loadSequence.current += 1; };
+  }, [load]));
+
+  return (
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.content} accessibilityLabel="Conteúdo do mês">
+          <View style={styles.header}>
+            <ThemedText type="title" style={styles.title}>Mês</ThemedText>
+            <Pressable
+              onPress={() => router.push('/categorias')}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir categorias"
+              style={styles.headerLink}
+            >
+              <ThemedText themeColor="textSecondary">Categorias</ThemedText>
+            </Pressable>
+          </View>
+
+          <View style={[styles.monthSelector, { backgroundColor: colors.backgroundElement }]}>
+            <Pressable
+              onPress={() => setMonth((current) => shiftMonth(current, -1))}
+              accessibilityRole="button"
+              accessibilityLabel="Mês anterior"
+              style={styles.arrow}
+            >
+              <ThemedText type="subtitle" style={styles.arrowText}>‹</ThemedText>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setPickerYear(Number(month.slice(0, 4)));
+                setShowMonthPicker(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Selecionar mês, ${monthLabel(month)}`}
+              style={styles.selectedMonth}
+            >
+              <ThemedText type="subtitle" style={styles.monthText}>{monthLabel(month)}</ThemedText>
+              <ThemedText themeColor="textSecondary">{month.split('-')[0]}</ThemedText>
+            </Pressable>
+            <Pressable
+              onPress={() => setMonth((current) => shiftMonth(current, 1))}
+              accessibilityRole="button"
+              accessibilityLabel="Próximo mês"
+              style={styles.arrow}
+            >
+              <ThemedText type="subtitle" style={styles.arrowText}>›</ThemedText>
+            </Pressable>
+          </View>
+
+          {showMonthPicker && Platform.OS === 'web' ? (
+            <View style={[styles.webPicker, { backgroundColor: colors.backgroundElement }]}>
+              <View style={styles.yearSelector}>
+                <Pressable
+                  onPress={() => setPickerYear((year) => year - 1)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ano anterior"
+                  style={styles.yearArrow}
+                >
+                  <ThemedText type="subtitle" style={styles.arrowText}>‹</ThemedText>
+                </Pressable>
+                <ThemedText type="subtitle" style={styles.yearText}>{pickerYear}</ThemedText>
+                <Pressable
+                  onPress={() => setPickerYear((year) => year + 1)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Próximo ano"
+                  style={styles.yearArrow}
+                >
+                  <ThemedText type="subtitle" style={styles.arrowText}>›</ThemedText>
+                </Pressable>
+              </View>
+              <View style={styles.monthGrid}>
+                {[
+                  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+                  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+                ].map((name, index) => (
+                  <Pressable
+                    key={name}
+                    onPress={() => {
+                      setMonth(`${pickerYear}-${String(index + 1).padStart(2, '0')}`);
+                      setShowMonthPicker(false);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Selecionar ${name} de ${pickerYear}`}
+                    style={styles.monthChoice}
+                  >
+                    <ThemedText>{name}</ThemedText>
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable
+                onPress={() => setShowMonthPicker(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar seletor de mês"
+                style={styles.closePicker}
+              >
+                <ThemedText themeColor="textSecondary">Fechar</ThemedText>
+              </Pressable>
+            </View>
+          ) : null}
+          {showMonthPicker && Platform.OS !== 'web' ? (
+            <DateTimePicker
+              value={new Date(`${month}-01T12:00:00`)}
+              mode="date"
+              onValueChange={(_event, selectedDate) => {
+                if (selectedDate) {
+                  setMonth(`${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}`);
+                }
+                setShowMonthPicker(false);
+              }}
+              onDismiss={() => setShowMonthPicker(false)}
+            />
+          ) : null}
+
+          {loading ? (
+            <ActivityIndicator accessibilityLabel="Carregando mês" color={colors.text} style={styles.loader} />
+          ) : error ? (
+            <View style={styles.stateBlock}>
+              <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText>
+              <Pressable onPress={() => void load()} accessibilityRole="button" accessibilityLabel="Tentar carregar o mês novamente" style={styles.secondaryButton}>
+                <ThemedText>Tentar novamente</ThemedText>
+              </Pressable>
+            </View>
+          ) : plan ? (
+            <>
+              {copied ? (
+                <View style={[styles.notice, { backgroundColor: colors.backgroundSelected }]}>
+                  <View style={styles.noticeCopy}>
+                    <ThemedText type="smallBold">Mês novo: confira a renda e os planejados herdados, se houver.</ThemedText>
+                    <ThemedText themeColor="textSecondary">Ajuste os valores deste mês.</ThemedText>
+                  </View>
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/planejamento', params: { month } } as never)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ajustar renda e planejados"
+                    style={styles.adjustButton}
+                  >
+                    <ThemedText type="smallBold">Ajustar</ThemedText>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <View style={styles.quickLinks}>
+                <Pressable
+                  onPress={() => router.push('/explore')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver e editar gastos"
+                  style={[styles.quickLink, { backgroundColor: colors.backgroundElement }]}
+                >
+                  <ThemedText type="smallBold">Gastos</ThemedText>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push('/categorias')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Gerenciar categorias"
+                  style={[styles.quickLink, { backgroundColor: colors.backgroundElement }]}
+                >
+                  <ThemedText type="smallBold">Categorias</ThemedText>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push({ pathname: '/planejamento', params: { month } } as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ajustar renda e planejados do mês"
+                  style={[styles.quickLink, { backgroundColor: colors.backgroundElement }]}
+                >
+                  <ThemedText type="smallBold">Planejamento</ThemedText>
+                </Pressable>
+              </View>
+
+              <View style={[styles.summaryCard, { backgroundColor: colors.backgroundElement }]}>
+                <ThemedText themeColor="textSecondary">Gastos lançados</ThemedText>
+                <ThemedText type="subtitle">
+                  {transactions.length}
+                </ThemedText>
+                <View style={styles.summaryDetails}>
+                  <ThemedText themeColor="textSecondary">Renda</ThemedText>
+                  <ThemedText>{formatCents(plan.incomeCents)}</ThemedText>
+                </View>
+                <View style={styles.summaryDetails}>
+                  <ThemedText themeColor="textSecondary">Categorias planejadas</ThemedText>
+                  <ThemedText>{plan.budgets.length}</ThemedText>
+                </View>
+              </View>
+
+              <ThemedText type="subtitle" style={styles.sectionTitle}>Últimos gastos</ThemedText>
+              {transactions.length === 0 ? (
+                <ThemedText themeColor="textSecondary">Nenhum gasto neste mês.</ThemedText>
+              ) : transactions.slice(0, 5).map((transaction) => (
+                <View
+                  key={transaction.id}
+                  style={[styles.transaction, { backgroundColor: colors.backgroundElement }]}
+                  accessibilityLabel={`${transaction.categoryName}, ${formatCents(transaction.valueCents)}, ${formatDateForDisplay(transaction.date)}`}
+                >
+                  <View style={styles.transactionDetails}>
+                    <ThemedText type="smallBold">{transaction.categoryName}</ThemedText>
+                    <ThemedText themeColor="textSecondary">{formatDateForDisplay(transaction.date)}</ThemedText>
+                  </View>
+                  <ThemedText type="smallBold">{formatCents(transaction.valueCents)}</ThemedText>
+                </View>
+              ))}
+            </>
+          ) : null}
+        </ScrollView>
+        <Pressable
+          onPress={() => router.push('/lancamento' as never)}
+          accessibilityRole="button"
+          accessibilityLabel="Adicionar gasto"
+          style={[styles.addButton, { backgroundColor: colors.text }]}
+        >
+          <ThemedText style={[styles.addButtonText, { color: colors.background }]}>+</ThemedText>
+        </Pressable>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  content: { padding: Spacing.four, paddingBottom: 112, gap: Spacing.three },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { fontSize: 36, lineHeight: 42 },
+  headerLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
+  monthSelector: { minHeight: 76, flexDirection: 'row', alignItems: 'center', borderRadius: 16 },
+  arrow: { width: 52, height: 56, alignItems: 'center', justifyContent: 'center' },
+  arrowText: { fontSize: 36, lineHeight: 42 },
+  selectedMonth: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  monthText: { fontSize: 20, lineHeight: 26 },
+  loader: { marginTop: Spacing.five },
+  stateBlock: { gap: Spacing.two },
+  notice: { minHeight: 72, borderRadius: 12, padding: Spacing.three, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  noticeCopy: { flex: 1, gap: Spacing.one },
+  adjustButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
+  quickLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  quickLink: { minHeight: 44, borderRadius: 22, paddingHorizontal: Spacing.three, alignItems: 'center', justifyContent: 'center' },
+  summaryCard: { borderRadius: 16, padding: Spacing.four, gap: Spacing.two },
+  summaryDetails: { minHeight: 28, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { fontSize: 22, lineHeight: 28, marginTop: Spacing.two },
+  transaction: { minHeight: 60, borderRadius: 12, padding: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  transactionDetails: { gap: Spacing.one },
+  error: { color: '#c62828' },
+  secondaryButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: Spacing.two },
+  webPicker: { borderRadius: 16, padding: Spacing.three, gap: Spacing.two },
+  yearSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  yearArrow: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  yearText: { fontSize: 24, lineHeight: 30 },
+  monthGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  monthChoice: { minHeight: 44, minWidth: '30%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two, borderRadius: 10 },
+  closePicker: { minHeight: 44, alignSelf: 'flex-end', justifyContent: 'center', paddingHorizontal: Spacing.two },
+  addButton: { position: 'absolute', right: Spacing.four, bottom: Platform.OS === 'web' ? 96 : Spacing.three, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  addButtonText: { fontSize: 36, lineHeight: 42, fontWeight: '400' },
+});

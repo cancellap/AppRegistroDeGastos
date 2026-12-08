@@ -2,11 +2,23 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import * as initialMigration from './migrations/001_initial';
 import * as initialCategoriesMigration from './migrations/002_initial_categories';
 import * as categoryAppearanceMigration from './migrations/003_category_appearance';
+import * as categoryOrderMigration from './migrations/004_category_order';
+import * as categoryParentMigration from './migrations/005_category_parent';
+import * as flattenCategoriesMigration from './migrations/006_flatten_categories';
+import * as monthlyPlanningMigration from './migrations/007_monthly_planning';
 
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
 
-  const migrations = [initialMigration, initialCategoriesMigration, categoryAppearanceMigration];
+  const migrations = [
+    initialMigration,
+    initialCategoriesMigration,
+    categoryAppearanceMigration,
+    categoryOrderMigration,
+    categoryParentMigration,
+    flattenCategoriesMigration,
+    monthlyPlanningMigration,
+  ];
   const migrationTable = await db.getFirstAsync<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
   );

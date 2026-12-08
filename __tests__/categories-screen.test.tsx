@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { PanResponder } from 'react-native';
 import CategoriesScreen from '@/categorias';
 import {
   archiveCategory,
   createCategory,
   getCategories,
+  reorderCategories,
 } from '@/../src/db';
 
 jest.mock('react-native-reanimated', () => ({
@@ -15,6 +17,7 @@ jest.mock('@/../src/db', () => ({
   archiveCategory: jest.fn(),
   createCategory: jest.fn(),
   getCategories: jest.fn(),
+  reorderCategories: jest.fn(),
   updateCategory: jest.fn(),
   restoreCategory: jest.fn(),
 }));
@@ -22,6 +25,7 @@ jest.mock('@/../src/db', () => ({
 describe('tela de categorias', () => {
   afterEach(async () => {
     await cleanup();
+    jest.restoreAllMocks();
     jest.clearAllMocks();
   });
 
@@ -67,6 +71,7 @@ describe('tela de categorias', () => {
     await act(async () => {
       await fireEvent.changeText(screen.getByLabelText('Nome da nova categoria'), 'Casa');
     });
+    await fireEvent.press(screen.getByLabelText('Personalizar aparência'));
     await fireEvent.press(screen.getByLabelText('Ícone Casa'));
     await fireEvent.press(screen.getByLabelText('Cor Verde'));
     await fireEvent.press(screen.getByLabelText('Criar categoria'));
@@ -85,6 +90,65 @@ describe('tela de categorias', () => {
     await fireEvent.press(screen.getByLabelText('Criar categoria'));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível salvar a categoria.');
+  });
+
+  it('reordena categorias ao arrastar o handle acessível', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 1, name: 'Casa', archivedAt: null, icon: 'house', color: '#16A34A' },
+      { id: 2, name: 'Lazer', archivedAt: null, icon: 'tag', color: '#6B7280' },
+    ]);
+    jest.mocked(reorderCategories).mockResolvedValue(undefined);
+    jest.spyOn(PanResponder, 'create').mockImplementation((config) => ({
+      getInteractionHandle: () => undefined,
+      panHandlers: {
+        onResponderRelease: config.onPanResponderRelease,
+      },
+    } as ReturnType<typeof PanResponder.create>));
+    const screen = await render(<CategoriesScreen />);
+    await waitFor(() => expect(screen.getByText('Casa')).toBeTruthy());
+
+    const handle = screen.getByLabelText('Arrastar Casa');
+    await fireEvent(handle, 'responderRelease', {}, { dy: 76 });
+
+    expect(reorderCategories).toHaveBeenCalledWith(expect.anything(), [2, 1]);
+    expect(screen.getAllByText(/Casa|Lazer/).map((item) => item.props.children))
+      .toEqual(['Lazer', 'Casa']);
+  });
+
+  it('persiste em sequência dois arrastes iniciados antes de concluir o primeiro', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 1, name: 'Casa', archivedAt: null, icon: 'house', color: '#16A34A' },
+      { id: 2, name: 'Lazer', archivedAt: null, icon: 'tag', color: '#6B7280' },
+    ]);
+    let resolveFirst!: () => void;
+    const firstReorder = new Promise<void>((resolve) => {
+      resolveFirst = resolve;
+    });
+    jest.mocked(reorderCategories)
+      .mockReturnValueOnce(firstReorder)
+      .mockResolvedValueOnce(undefined);
+    jest.spyOn(PanResponder, 'create').mockImplementation((config) => ({
+      getInteractionHandle: () => undefined,
+      panHandlers: {
+        onResponderRelease: config.onPanResponderRelease,
+      },
+    } as ReturnType<typeof PanResponder.create>));
+    const screen = await render(<CategoriesScreen />);
+    await waitFor(() => expect(screen.getByText('Casa')).toBeTruthy());
+
+    await act(async () => {
+      fireEvent(screen.getByLabelText('Arrastar Casa'), 'responderRelease', {}, { dy: 76 });
+    });
+    await act(async () => {
+      fireEvent(screen.getByLabelText('Arrastar Lazer'), 'responderRelease', {}, { dy: 76 });
+    });
+
+    const reorderMock = jest.mocked(reorderCategories);
+    expect(reorderMock).toHaveBeenCalledTimes(1);
+    resolveFirst();
+    await waitFor(() => expect(reorderMock).toHaveBeenCalledTimes(2));
+    expect(reorderMock.mock.calls.map((call) => call[1]))
+      .toEqual([[2, 1], [1, 2]]);
   });
 
 });

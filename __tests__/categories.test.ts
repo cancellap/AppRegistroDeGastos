@@ -5,6 +5,7 @@ import {
   getActiveCategories,
   getLastCategoryId,
   renameCategory,
+  reorderCategories,
   restoreCategory,
 } from '@/../src/db/categories';
 
@@ -17,7 +18,7 @@ describe('categorias do lançamento rápido', () => {
     await getActiveCategories(db);
 
     expect((db as { getAllAsync: jest.Mock }).getAllAsync).toHaveBeenCalledWith(
-      'SELECT id, name, icon, color FROM categories WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE',
+      'SELECT id, name, icon, color FROM categories WHERE archived_at IS NULL ORDER BY category_order, id',
     );
   });
 
@@ -75,7 +76,8 @@ describe('categorias do lançamento rápido', () => {
     const mocked = db as { runAsync: jest.Mock };
     expect(mocked.runAsync).toHaveBeenNthCalledWith(
       1,
-      'INSERT INTO categories (name, icon, color) VALUES (?, ?, ?)',
+      `INSERT INTO categories (name, icon, color, category_order)
+     VALUES (?, ?, ?, COALESCE((SELECT MAX(category_order) + 1 FROM categories), 1))`,
       'Casa',
       'tag',
       '#6B7280',
@@ -164,8 +166,12 @@ describe('categorias do lançamento rápido', () => {
     expect((db as { runAsync: jest.Mock }).runAsync.mock.calls[0][0]).not.toContain('DELETE');
   });
 
-  it('arquiva usando atualização parametrizada e não DELETE', async () => {
-    const db = { runAsync: jest.fn(async () => undefined) } as never;
+  it('arquiva somente a categoria sem apagar dados ou iniciar hierarquia', async () => {
+    const db = {
+      getAllAsync: jest.fn(async () => []),
+      runAsync: jest.fn(async () => undefined),
+      withTransactionAsync: jest.fn(async (task: () => Promise<void>) => task()),
+    } as never;
 
     await archiveCategory(db, 23);
 
@@ -173,11 +179,15 @@ describe('categorias do lançamento rápido', () => {
       'UPDATE categories SET archived_at = CURRENT_TIMESTAMP WHERE id = ?',
       23,
     );
-    expect((db as { runAsync: jest.Mock }).runAsync.mock.calls[0][0]).not.toContain('DELETE');
+    expect((db as { runAsync: jest.Mock }).runAsync.mock.calls
+      .every(([sql]) => !String(sql).includes('DELETE'))).toBe(true);
   });
 
-  it('restaura usando atualização parametrizada pelo id', async () => {
-    const db = { runAsync: jest.fn(async () => undefined) } as never;
+  it('restaura a categoria mantendo os gastos vinculados', async () => {
+    const db = {
+      getAllAsync: jest.fn(async () => []),
+      runAsync: jest.fn(async () => undefined),
+    } as never;
 
     await restoreCategory(db, 23);
 
@@ -185,5 +195,60 @@ describe('categorias do lançamento rápido', () => {
       'UPDATE categories SET archived_at = NULL WHERE id = ?',
       23,
     );
+  });
+
+  it('persiste a nova ordem das categorias ativas sem alterar arquivadas', async () => {
+    const db = {
+      getAllAsync: jest.fn(async () => [
+        { id: 1, archived_at: null, category_order: 1 },
+        { id: 2, archived_at: '2026-01-01', category_order: 2 },
+        { id: 3, archived_at: null, category_order: 3 },
+      ]),
+      runAsync: jest.fn(async () => undefined),
+      withTransactionAsync: jest.fn(async (task: () => Promise<void>) => task()),
+    } as never;
+
+    await reorderCategories(db, [3, 1]);
+
+    expect((db as { withTransactionAsync: jest.Mock }).withTransactionAsync).toHaveBeenCalledTimes(1);
+    expect((db as { runAsync: jest.Mock }).runAsync).toHaveBeenCalledWith(
+      'UPDATE categories SET category_order = ? WHERE id = ?',
+      1,
+      3,
+    );
+    expect((db as { runAsync: jest.Mock }).runAsync).toHaveBeenCalledWith(
+      'UPDATE categories SET category_order = ? WHERE id = ?',
+      3,
+      1,
+    );
+    expect((db as { runAsync: jest.Mock }).runAsync).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      2,
+    );
+  });
+
+  it('mantém o slot arquivado ao reordenar e o recupera ao restaurar', async () => {
+    const rows = [
+      { id: 1, archived_at: null, category_order: 1 },
+      { id: 2, archived_at: '2026-01-01', category_order: 2 },
+      { id: 3, archived_at: null, category_order: 3 },
+    ];
+    const db = {
+      getAllAsync: jest.fn(async () => rows),
+      runAsync: jest.fn(async (sql: string, order: number, id: number) => {
+        if (sql.includes('category_order')) {
+          const row = rows.find((item) => item.id === id);
+          if (row) row.category_order = order;
+        }
+      }),
+      withTransactionAsync: jest.fn(async (task: () => Promise<void>) => task()),
+    } as never;
+
+    await reorderCategories(db, [3, 1]);
+    expect(rows.map((row) => [row.id, row.category_order])).toEqual([[1, 3], [2, 2], [3, 1]]);
+    rows[1].archived_at = null;
+    expect(rows.sort((a, b) => a.category_order - b.category_order).map((row) => row.id))
+      .toEqual([3, 2, 1]);
   });
 });

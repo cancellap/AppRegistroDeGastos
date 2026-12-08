@@ -1,24 +1,26 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 
-import HomeScreen from '@/index';
+import HomeScreen from '@/lancamento';
 
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  const MockDateTimePicker = ({ onValueChange }: { onValueChange: (event: unknown, date: Date) => void }) =>
+    React.createElement(
+      Pressable,
+      {
+        accessibilityRole: 'button',
+        accessibilityLabel: 'Calendário de datas',
+        onPress: () => onValueChange({}, new Date(2026, 9, 22)),
+      },
+      React.createElement(Text, null, 'Calendário'),
+    );
 
   return {
     __esModule: true,
-    default: ({ onValueChange }: { onValueChange: (event: unknown, date: Date) => void }) =>
-      React.createElement(
-        Pressable,
-        {
-          accessibilityRole: 'button',
-          accessibilityLabel: 'Calendário de datas',
-          onPress: () => onValueChange({}, new Date(2026, 9, 22)),
-        },
-        React.createElement(Text, null, 'Calendário'),
-      ),
+    default: MockDateTimePicker,
+    DateTimePicker: MockDateTimePicker,
   };
 });
 

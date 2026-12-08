@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { monthDateRange } from '../domain/month';
 
 export type MonthlyCategoryTotal = {
   categoryId: number;
@@ -13,15 +14,6 @@ export type MonthlyReport = {
   categories: MonthlyCategoryTotal[];
 };
 
-function nextMonth(month: string): string {
-  const [yearText, monthText] = month.split('-');
-  const year = Number(yearText);
-  const monthNumber = Number(monthText);
-  return monthNumber === 12
-    ? `${year + 1}-01`
-    : `${yearText}-${String(monthNumber + 1).padStart(2, '0')}`;
-}
-
 /**
  * Busca somente os lançamentos do mês. Datas são comparadas como texto para
  * não introduzir conversões de fuso horário.
@@ -30,8 +22,7 @@ export async function getMonthlyReport(
   db: SQLiteDatabase,
   month: string,
 ): Promise<MonthlyReport> {
-  const firstDay = `${month}-01`;
-  const firstDayOfNextMonth = `${nextMonth(month)}-01`;
+  const { start: firstDay, end: firstDayOfNextMonth } = monthDateRange(month);
   const total = await db.getFirstAsync<{ totalCents: number | null }>(
     `SELECT COALESCE(SUM(value_cents), 0) AS totalCents
        FROM transactions
