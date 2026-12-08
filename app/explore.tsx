@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
@@ -16,6 +16,7 @@ import {
   deleteTransaction,
   getActiveCategories,
   getTransactions,
+  getTransactionsForMonth,
   updateTransaction,
   type Category,
   type Transaction,
@@ -47,6 +48,7 @@ function groupByDate(items: Transaction[]): [string, Transaction[]][] {
 
 export default function ExpensesScreen() {
   const db = useSQLiteContext();
+  const { month, categoryId } = useLocalSearchParams<{ month?: string; categoryId?: string }>();
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const [items, setItems] = useState<Transaction[]>([]);
@@ -62,11 +64,16 @@ export default function ExpensesScreen() {
     setError('');
     try {
       const [loadedItems, activeCategories] = await Promise.all([
-        getTransactions(db),
+        typeof month === 'string'
+          ? getTransactionsForMonth(db, month)
+          : getTransactions(db),
         getActiveCategories(db),
       ]);
       if (focusedRef.current) {
-        setItems(loadedItems);
+        const selectedCategoryId = typeof categoryId === 'string' ? Number(categoryId) : null;
+        setItems(selectedCategoryId !== null && Number.isSafeInteger(selectedCategoryId)
+          ? loadedItems.filter((item) => item.categoryId === selectedCategoryId)
+          : loadedItems);
         setCategories(activeCategories);
       }
     } catch {
@@ -76,7 +83,7 @@ export default function ExpensesScreen() {
     } finally {
       if (focusedRef.current) setLoading(false);
     }
-  }, [db]);
+  }, [db, month, categoryId]);
 
   useFocusEffect(useCallback(() => {
     focusedRef.current = true;

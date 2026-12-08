@@ -6,6 +6,7 @@ import {
   deleteTransaction,
   getActiveCategories,
   getTransactions,
+  getTransactionsForMonth,
   updateTransaction,
 } from '@/../src/db';
 
@@ -13,6 +14,7 @@ let mockFocusEffect: (() => void | (() => void)) | undefined;
 let mockFocusCleanup: (() => void) | undefined;
 
 jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => ({}),
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
     React.useEffect(() => {
@@ -25,6 +27,7 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/../src/db', () => ({
   getTransactions: jest.fn(),
+  getTransactionsForMonth: jest.fn(),
   getActiveCategories: jest.fn(),
   updateTransaction: jest.fn(),
   deleteTransaction: jest.fn(),

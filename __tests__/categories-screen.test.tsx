@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { PanResponder } from 'react-native';
+import { PanResponder, ScrollView } from 'react-native';
 import CategoriesScreen from '@/categorias';
 import {
   archiveCategory,
@@ -48,6 +48,26 @@ describe('tela de categorias', () => {
     expect(createCategory).toHaveBeenCalledWith(expect.anything(), 'Lazer', {
       icon: 'tag', color: '#6B7280',
     });
+  });
+
+  it('mantém o campo de edição visível ao abrir no teclado', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 3, name: 'Treco', archivedAt: null, icon: 'tag', color: '#6B7280' },
+    ]);
+    const scrollSpy = jest
+      .spyOn(ScrollView.prototype, 'scrollToEnd')
+      .mockImplementation(() => undefined);
+    const screen = await render(<CategoriesScreen />);
+    await waitFor(() => expect(screen.getByText('Treco')).toBeTruthy());
+
+    await fireEvent.press(screen.getByLabelText('Editar Treco'));
+
+    const input = screen.getByLabelText('Nome da categoria Treco');
+    expect(input).toBeTruthy();
+    await fireEvent(input, 'focus');
+    await fireEvent.changeText(input, 'Treco atualizado');
+    expect(input.props.value).toBe('Treco atualizado');
+    await waitFor(() => expect(scrollSpy).toHaveBeenCalled());
   });
 
   it('arquiva uma categoria pela tela', async () => {

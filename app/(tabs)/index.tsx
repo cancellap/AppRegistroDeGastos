@@ -13,14 +13,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  getCategories,
   getMonth,
   getOrCreateMonth,
+  getMonthlyReport,
   getTransactionsForMonth,
   type MonthlyPlan,
   type Transaction,
 } from '@/../src/db';
 import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { formatCents } from '@/../src/domain/money';
+import { calculateMonthSummary, type MonthSummary } from '@/../src/domain/month';
 import { Colors, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemedText } from '@/components/themed-text';
@@ -49,6 +52,8 @@ export default function MonthScreen() {
   const [month, setMonth] = useState(() => localDateString().slice(0, 7));
   const [plan, setPlan] = useState<MonthlyPlan | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [summary, setSummary] = useState<MonthSummary | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -64,10 +69,56 @@ export default function MonthScreen() {
     try {
       const existing = await getMonth(db, month);
       const loadedPlan = existing ?? await getOrCreateMonth(db, month);
-      const loadedTransactions = await getTransactionsForMonth(db, month);
+      const [loadedTransactions, loadedReport, loadedCategories] = await Promise.all([
+        getTransactionsForMonth(db, month),
+        getMonthlyReport(db, month),
+        getCategories(db),
+      ]);
       if (sequence !== loadSequence.current) return;
+      const plannedByCategory = new Map(
+        loadedPlan.budgets.map((budget) => [budget.categoryId, budget.plannedCents]),
+      );
+      const spentByCategory = new Map(
+        loadedReport.categories.map((category) => [category.categoryId, category.totalCents]),
+      );
+      const categoryInputs = loadedCategories
+        .filter((category) => {
+          if (!category.archivedAt) return true;
+          const plannedCents = plannedByCategory.get(category.id) ?? 0;
+          const spentCents = spentByCategory.get(category.id) ?? 0;
+          return plannedCents > 0 || spentCents > 0;
+        })
+        .map((category) => ({
+          categoryId: category.id,
+          categoryName: category.name,
+          plannedCents: plannedByCategory.get(category.id) ?? 0,
+          spentCents: spentByCategory.get(category.id) ?? 0,
+        }));
+      const categoryIds = new Set(categoryInputs.map((category) => category.categoryId));
+      for (const budget of loadedPlan.budgets) {
+        if (!categoryIds.has(budget.categoryId)) {
+          categoryInputs.push({
+            categoryId: budget.categoryId,
+            categoryName: `Categoria ${budget.categoryId}`,
+            plannedCents: budget.plannedCents,
+            spentCents: spentByCategory.get(budget.categoryId) ?? 0,
+          });
+        }
+      }
+      for (const expense of loadedReport.categories) {
+        if (!categoryIds.has(expense.categoryId)) {
+          categoryInputs.push({
+            categoryId: expense.categoryId,
+            categoryName: expense.categoryName,
+            plannedCents: plannedByCategory.get(expense.categoryId) ?? 0,
+            spentCents: expense.totalCents,
+          });
+        }
+      }
       setPlan(loadedPlan);
       setTransactions(loadedTransactions);
+      setSummary(calculateMonthSummary(loadedPlan.incomeCents, categoryInputs));
+      setShowDetails(false);
       setCopied(!existing);
     } catch {
       if (sequence === loadSequence.current) {
@@ -249,22 +300,110 @@ export default function MonthScreen() {
                 </Pressable>
               </View>
 
-              <View style={[styles.summaryCard, { backgroundColor: colors.backgroundElement }]}>
-                <ThemedText themeColor="textSecondary">Gastos lançados</ThemedText>
-                <ThemedText type="subtitle">
-                  {transactions.length}
-                </ThemedText>
-                <View style={styles.summaryDetails}>
-                  <ThemedText themeColor="textSecondary">Renda</ThemedText>
-                  <ThemedText>{formatCents(plan.incomeCents)}</ThemedText>
-                </View>
-                <View style={styles.summaryDetails}>
-                  <ThemedText themeColor="textSecondary">Categorias planejadas</ThemedText>
-                  <ThemedText>{plan.budgets.length}</ThemedText>
-                </View>
-              </View>
+              {summary ? (
+                <>
+                  <Pressable
+                    onPress={() => setShowDetails((current) => !current)}
+                    accessibilityRole="button"
+                    accessibilityLabel={showDetails ? 'Ocultar detalhe do mês' : 'Ver detalhe do mês'}
+                    accessibilityState={{ expanded: showDetails }}
+                    style={[styles.summaryCard, { backgroundColor: colors.backgroundElement }]}
+                  >
+                    <ThemedText themeColor="textSecondary">Livre para gastar</ThemedText>
+                    <ThemedText type="title" style={styles.freeAmount}>
+                      {formatCents(summary.freeToSpendCents)}
+                    </ThemedText>
+                    <ThemedText themeColor="textSecondary">
+                      Gastos {formatCents(summary.spentCents)}
+                    </ThemedText>
+                    <View style={styles.summaryDetails}>
+                      <ThemedText themeColor="textSecondary">Renda</ThemedText>
+                      <ThemedText>{formatCents(summary.incomeCents)}</ThemedText>
+                    </View>
+                  </Pressable>
 
-              <ThemedText type="subtitle" style={styles.sectionTitle}>Últimos gastos</ThemedText>
+                  {showDetails ? (
+                    <View style={[styles.detailsCard, { backgroundColor: colors.backgroundElement }]}>
+                      <View style={styles.summaryDetails}>
+                        <ThemedText themeColor="textSecondary">Renda</ThemedText>
+                        <ThemedText>{formatCents(summary.incomeCents)}</ThemedText>
+                      </View>
+                      <View style={styles.summaryDetails}>
+                        <ThemedText themeColor="textSecondary">Planejado</ThemedText>
+                        <ThemedText>{formatCents(summary.plannedCents)}</ThemedText>
+                      </View>
+                      <View style={styles.summaryDetails}>
+                        <ThemedText themeColor="textSecondary">Gastos</ThemedText>
+                        <ThemedText>{formatCents(summary.spentCents)}</ThemedText>
+                      </View>
+                      <View style={styles.summaryDetails}>
+                        <ThemedText themeColor="textSecondary">Diferença</ThemedText>
+                        <ThemedText>{formatCents(summary.differenceCents)}</ThemedText>
+                      </View>
+                      <View style={styles.summaryDetails}>
+                        <ThemedText themeColor="textSecondary">Não planejado</ThemedText>
+                        <ThemedText>{formatCents(summary.unplannedCents)}</ThemedText>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <ThemedText type="subtitle" style={styles.sectionTitle}>Categorias</ThemedText>
+                  {summary.categories.map((category) => {
+                    if (category.collapsed) {
+                      return (
+                        <Pressable
+                          key={category.categoryId}
+                          onPress={() => router.push({ pathname: '/explore', params: { month, categoryId: String(category.categoryId) } } as never)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Abrir gastos da categoria ${category.categoryName} no mês`}
+                          style={[styles.collapsedCategory, { backgroundColor: colors.backgroundElement }]}
+                        >
+                          <ThemedText>{category.categoryName}</ThemedText>
+                          <ThemedText themeColor="textSecondary">Sem planejado e sem gasto</ThemedText>
+                        </Pressable>
+                      );
+                    }
+                    const over = category.differenceCents < 0;
+                    const remaining = Math.abs(category.differenceCents);
+                    const progress = category.plannedCents > 0
+                      ? Math.min(100, Math.round((category.spentCents / category.plannedCents) * 100))
+                      : 0;
+                    return (
+                      <Pressable
+                        key={category.categoryId}
+                        onPress={() => router.push({ pathname: '/explore', params: { month, categoryId: String(category.categoryId) } } as never)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Abrir gastos da categoria ${category.categoryName} no mês`}
+                        style={[styles.categoryCard, { backgroundColor: colors.backgroundElement }]}
+                      >
+                        <View style={styles.categoryHeader}>
+                          <ThemedText type="smallBold">{category.categoryName}</ThemedText>
+                          <ThemedText type="smallBold" style={over ? styles.overText : undefined}>
+                            {over ? `passou ${formatCents(remaining)}` : `sobram ${formatCents(remaining)}`}
+                          </ThemedText>
+                        </View>
+                        {category.plannedCents > 0 ? (
+                          <View
+                            style={[styles.progressTrack, { backgroundColor: colors.backgroundSelected }]}
+                            accessibilityLabel={`${progress}% do planejado usado`}
+                          >
+                            <View
+                              style={[
+                                styles.progressFill,
+                                { width: `${progress}%`, backgroundColor: over ? '#C62828' : colors.text },
+                              ]}
+                            />
+                          </View>
+                        ) : (
+                          <ThemedText themeColor="textSecondary">Sem planejado</ThemedText>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </>
+              ) : null}
+
+              <ThemedText type="subtitle" style={styles.sectionTitle}>Gastos do mês</ThemedText>
               {transactions.length === 0 ? (
                 <ThemedText themeColor="textSecondary">Nenhum gasto neste mês.</ThemedText>
               ) : transactions.slice(0, 5).map((transaction) => (
@@ -315,8 +454,16 @@ const styles = StyleSheet.create({
   adjustButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
   quickLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   quickLink: { minHeight: 44, borderRadius: 22, paddingHorizontal: Spacing.three, alignItems: 'center', justifyContent: 'center' },
-  summaryCard: { borderRadius: 16, padding: Spacing.four, gap: Spacing.two },
+  summaryCard: { minHeight: 120, borderRadius: 16, padding: Spacing.four, gap: Spacing.two },
+  freeAmount: { fontSize: 36, lineHeight: 42 },
+  detailsCard: { borderRadius: 16, padding: Spacing.four, gap: Spacing.two },
   summaryDetails: { minHeight: 28, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  categoryCard: { minHeight: 72, borderRadius: 12, padding: Spacing.three, gap: Spacing.two },
+  collapsedCategory: { minHeight: 48, borderRadius: 12, paddingHorizontal: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  categoryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  overText: { color: '#C62828' },
+  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: 8, borderRadius: 4 },
   sectionTitle: { fontSize: 22, lineHeight: 28, marginTop: Spacing.two },
   transaction: { minHeight: 60, borderRadius: 12, padding: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   transactionDetails: { gap: Spacing.one },

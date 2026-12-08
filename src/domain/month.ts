@@ -50,3 +50,67 @@ export function monthDateRange(month: string): { start: string; end: string } {
     end: year === 9999 && monthNumber === 12 ? '9999-12-32' : `${next}-01`,
   };
 }
+
+export type MonthCategorySummaryInput = {
+  categoryId: number;
+  categoryName: string;
+  plannedCents: number;
+  spentCents: number;
+  savings?: boolean;
+};
+
+export type MonthCategorySummary = MonthCategorySummaryInput & {
+  differenceCents: number;
+  collapsed: boolean;
+};
+
+export type MonthSummary = {
+  plannedCents: number;
+  spentCents: number;
+  incomeCents: number;
+  differenceCents: number;
+  unplannedCents: number;
+  freeToSpendCents: number;
+  categories: MonthCategorySummary[];
+};
+
+export function isSavingsCategory(name: string): boolean {
+  return name.normalize('NFC').toLocaleLowerCase('pt-BR').startsWith('poupança');
+}
+
+export function calculateMonthSummary(
+  incomeCents: number,
+  categories: MonthCategorySummaryInput[],
+): MonthSummary {
+  const plannedCents = categories.reduce((total, category) => total + category.plannedCents, 0);
+  const spentCents = categories.reduce((total, category) => total + category.spentCents, 0);
+  const freeToSpendCents = categories.reduce((total, category) => {
+    if (category.savings ?? isSavingsCategory(category.categoryName)) return total;
+    return total + category.plannedCents - category.spentCents;
+  }, 0);
+  const detailed = categories.map((category) => ({
+    ...category,
+    savings: category.savings ?? isSavingsCategory(category.categoryName),
+    differenceCents: category.plannedCents - category.spentCents,
+    collapsed: category.plannedCents === 0 && category.spentCents === 0,
+  }));
+  const overstated = detailed
+    .filter((category) => category.differenceCents < 0)
+    .sort((a, b) => a.differenceCents - b.differenceCents);
+  const overstatedIds = new Set(overstated.map((category) => category.categoryId));
+  const ordered = [
+    ...overstated,
+    ...detailed.filter((category) => !overstatedIds.has(category.categoryId) && !category.collapsed),
+    ...detailed.filter((category) => !overstatedIds.has(category.categoryId) && category.collapsed),
+  ];
+
+  return {
+    plannedCents,
+    spentCents,
+    incomeCents,
+    differenceCents: plannedCents - spentCents,
+    unplannedCents: incomeCents - plannedCents,
+    freeToSpendCents,
+    categories: ordered,
+  };
+}

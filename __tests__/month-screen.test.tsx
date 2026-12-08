@@ -3,7 +3,9 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 
 import MonthScreen from '@/(tabs)/index';
 import {
+  getCategories,
   getMonth,
+  getMonthlyReport,
   getOrCreateMonth,
   getTransactionsForMonth,
 } from '@/../src/db';
@@ -55,7 +57,9 @@ jest.mock('@/../src/domain/money', () => ({
 }));
 
 jest.mock('@/../src/db', () => ({
+  getCategories: jest.fn(),
   getMonth: jest.fn(),
+  getMonthlyReport: jest.fn(),
   getOrCreateMonth: jest.fn(),
   getTransactionsForMonth: jest.fn(),
 }));
@@ -72,6 +76,18 @@ describe('tela Mês', () => {
     jest.mocked(getMonth).mockResolvedValue(null);
     jest.mocked(getOrCreateMonth).mockResolvedValue(plan);
     jest.mocked(getTransactionsForMonth).mockResolvedValue([]);
+    jest.mocked(getMonthlyReport).mockResolvedValue({
+      month: '2027-01',
+      totalCents: 0,
+      categories: [],
+    });
+    jest.mocked(getCategories).mockResolvedValue([{
+      id: 1,
+      name: 'Lazer',
+      icon: 'gift',
+      color: '#EA580C',
+      archivedAt: null,
+    }]);
   });
 
   afterEach(cleanup);
@@ -92,9 +108,109 @@ describe('tela Mês', () => {
 
     await waitFor(() => expect(getOrCreateMonth).toHaveBeenCalledWith(expect.anything(), '2027-01'));
     expect(getTransactionsForMonth).toHaveBeenCalledWith(expect.anything(), '2027-01');
-    expect(screen.getByText('0')).toBeTruthy();
+    expect(screen.getByText('Livre para gastar')).toBeTruthy();
+    expect(screen.getByText('R$ 20000')).toBeTruthy();
     expect(screen.getByText('R$ 500000')).toBeTruthy();
     expect(screen.getByText('Nenhum gasto neste mês.')).toBeTruthy();
+  });
+
+  it('não lista categoria arquivada sem gasto ou planejado no mês', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 1, name: 'Casa', icon: 'house', color: '#16A34A', archivedAt: null },
+      { id: 2, name: 'Treco', icon: 'tag', color: '#6B7280', archivedAt: '2027-01-10' },
+    ]);
+    jest.mocked(getMonthlyReport).mockResolvedValue({
+      month: '2027-01',
+      totalCents: 0,
+      categories: [],
+    });
+    jest.mocked(getOrCreateMonth).mockResolvedValue({
+      month: '2027-01',
+      incomeCents: 500000,
+      budgets: [{ categoryId: 1, plannedCents: 20000 }],
+    });
+    const screen = await renderScreen();
+
+    await waitFor(() => expect(screen.getByText('Casa')).toBeTruthy());
+    expect(screen.queryByText('Treco')).toBeNull();
+  });
+
+  it('mantém categoria arquivada que tem gasto no mês', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 2, name: 'Treco', icon: 'tag', color: '#6B7280', archivedAt: '2027-01-10' },
+    ]);
+    jest.mocked(getMonthlyReport).mockResolvedValue({
+      month: '2027-01',
+      totalCents: 1254,
+      categories: [
+        { categoryId: 2, categoryName: 'Treco', categoryArchived: 1, totalCents: 1254 },
+      ],
+    });
+    jest.mocked(getOrCreateMonth).mockResolvedValue({
+      month: '2027-01',
+      incomeCents: 500000,
+      budgets: [],
+    });
+    const screen = await renderScreen();
+
+    await waitFor(() => expect(screen.getByText('Treco')).toBeTruthy());
+    expect(screen.getByText('passou R$ 1254')).toBeTruthy();
+  });
+
+  it('mantém categoria arquivada que tem planejado no mês', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 2, name: 'Treco', icon: 'tag', color: '#6B7280', archivedAt: '2027-01-10' },
+    ]);
+    jest.mocked(getMonthlyReport).mockResolvedValue({
+      month: '2027-01',
+      totalCents: 0,
+      categories: [],
+    });
+    jest.mocked(getOrCreateMonth).mockResolvedValue({
+      month: '2027-01',
+      incomeCents: 500000,
+      budgets: [{ categoryId: 2, plannedCents: 30000 }],
+    });
+    const screen = await renderScreen();
+
+    await waitFor(() => expect(screen.getByText('Treco')).toBeTruthy());
+    expect(screen.getByText('sobram R$ 30000')).toBeTruthy();
+  });
+
+  it('mostra categoria estourada, livre para gastar e detalhe do mês', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 1, name: 'Lazer', icon: 'gift', color: '#EA580C', archivedAt: null },
+      { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB', archivedAt: null },
+      { id: 3, name: 'Poupança', icon: 'gift', color: '#16A34A', archivedAt: null },
+    ]);
+    jest.mocked(getMonthlyReport).mockResolvedValue({
+      month: '2027-01',
+      totalCents: 50000,
+      categories: [
+        { categoryId: 1, categoryName: 'Lazer', categoryArchived: 0, totalCents: 40000 },
+        { categoryId: 2, categoryName: 'Transporte', categoryArchived: 0, totalCents: 10000 },
+      ],
+    });
+    jest.mocked(getOrCreateMonth).mockResolvedValue({
+      month: '2027-01',
+      incomeCents: 320000,
+      budgets: [
+        { categoryId: 1, plannedCents: 35000 },
+        { categoryId: 2, plannedCents: 35000 },
+        { categoryId: 3, plannedCents: 150000 },
+      ],
+    });
+    const screen = await renderScreen();
+
+    await waitFor(() => expect(screen.getByText('Lazer')).toBeTruthy());
+    expect(screen.getByText('passou R$ 5000')).toBeTruthy();
+    expect(screen.getByText('R$ 20000')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Ver detalhe do mês'));
+    await waitFor(() => {
+      expect(screen.getByText('Planejado')).toBeTruthy();
+      expect(screen.getByText('Não planejado')).toBeTruthy();
+    });
   });
 
   it('não mostra aviso de cópia para um mês já existente', async () => {

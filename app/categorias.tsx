@@ -1,9 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   LayoutAnimation,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -51,6 +53,13 @@ export default function CategoriesScreen() {
   const categoryStore = useRef<ManagedCategory[]>([]);
   const reorderQueue = useRef(Promise.resolve());
   const reorderVersion = useRef(0);
+  const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
+
+  function revealEditingField(): void {
+    setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 100);
+  }
 
   useEffect(() => {
     if (UIManager.setLayoutAnimationEnabledExperimental) {
@@ -201,6 +210,8 @@ export default function CategoriesScreen() {
               value={editingName}
               onChangeText={setEditingName}
               autoFocus
+              onFocus={revealEditingField}
+              onLayout={revealEditingField}
               accessibilityLabel={`Nome da categoria ${category.name}`}
               style={[styles.editInput, { color: colors.text, borderColor: colors.textSecondary }]}
             />
@@ -261,7 +272,20 @@ export default function CategoriesScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <KeyboardAvoidingView
+          style={styles.keyboardAvoiding}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={0}
+        >
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            onContentSizeChange={() => {
+              if (editingId) revealEditingField();
+            }}
+          >
           <ThemedText type="title" style={styles.screenTitle}>Categorias</ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.intro}>Crie e organize categorias para seus gastos.</ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.reorderHint}>
@@ -304,7 +328,8 @@ export default function CategoriesScreen() {
           <ThemedText type="subtitle" style={styles.archivedTitle}>Arquivadas</ThemedText>
           {/* eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto. */}
           {archived.length ? archived.map((category) => renderCategory(category)) : <ThemedText themeColor="textSecondary">Nenhuma categoria arquivada.</ThemedText>}
-        </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -313,6 +338,7 @@ export default function CategoriesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
+  keyboardAvoiding: { flex: 1 },
   content: { padding: Spacing.four, gap: Spacing.two },
   loader: { flex: 1 },
   create: { gap: Spacing.two, marginVertical: Spacing.two },

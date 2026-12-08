@@ -56,18 +56,18 @@ Parcelas     ████████░░  sobram R$ 52
 
 Adapte aos nomes que já existirem no código.
 
-| Entidade | Campos principais |
-|---|---|
-| `mes` | ano, mês, renda |
-| `categoria` | nome, ícone, cor, ordem, categoria pai, arquivada, é poupança |
-| `orcamento` | mês, categoria, valor planejado |
-| `transacao` | data, valor, descrição (opcional), categoria, origem (manual, recorrente, parcela) |
-| `recorrencia` | descrição, valor, categoria, dia, ativa |
-| `parcelamento` | descrição, valor total, número de parcelas, mês inicial, categoria, dia |
-| `pendencia` | valor, descrição, pessoa, tipo (devo, me devem), quitada |
-| `investimento` | nome, arquivado |
-| `avaliacao` | investimento, valor atual, data (uma linha por atualização) |
-| `movimento` | investimento, tipo (aporte, retirada), valor, data |
+| Entidade       | Campos principais                                                                  |
+| -------------- | ---------------------------------------------------------------------------------- |
+| `mes`          | ano, mês, renda                                                                    |
+| `categoria`    | nome, ícone, cor, ordem, categoria pai, arquivada, é poupança                      |
+| `orcamento`    | mês, categoria, valor planejado                                                    |
+| `transacao`    | data, valor, descrição (opcional), categoria, origem (manual, recorrente, parcela) |
+| `recorrencia`  | descrição, valor, categoria, dia, ativa                                            |
+| `parcelamento` | descrição, valor total, número de parcelas, mês inicial, categoria, dia            |
+| `pendencia`    | valor, descrição, pessoa, tipo (devo, me devem), quitada                           |
+| `investimento` | nome, arquivado                                                                    |
+| `avaliacao`    | investimento, valor atual, data (uma linha por atualização)                        |
+| `movimento`    | investimento, tipo (aporte, retirada), valor, data                                 |
 
 ---
 
@@ -76,10 +76,10 @@ Adapte aos nomes que já existirem no código.
 **Objetivo:** saber o que existe de fato antes de mudar.
 **Depende de:** nada.
 
-- [ ] Descrever a stack, a estrutura de pastas e como os dados são salvos hoje
-- [ ] Confirmar se há banco local com tabela de transações. Se não houver, criar em SQLite e migrar os dados atuais
-- [ ] Criar o repositório Git (se não existir) e rodar o app no celular
-- [ ] Configurar o sistema de migrações e o de testes
+- [x] Descrever a stack, a estrutura de pastas e como os dados são salvos hoje
+- [x] Confirmar se há banco local com tabela de transações. Se não houver, criar em SQLite e migrar os dados atuais
+- [x] Criar o repositório Git (se não existir) e rodar o app no celular
+- [x] Configurar o sistema de migrações e o de testes
 
 **Aceite:** os gastos já lançados continuam lá depois de atualizar o app e fechar e abrir.
 
@@ -88,13 +88,13 @@ Adapte aos nomes que já existirem no código.
 **Objetivo:** navegar entre meses como entre abas da planilha.
 **Depende de:** 00.
 
-- [ ] Criar a entidade `mes`
-- [ ] Seletor no topo com setas e escolha de mês e ano
-- [ ] Cada gasto pertence ao mês da sua data
-- [ ] Criar o mês automaticamente no primeiro acesso, copiando renda e planejado do mês anterior mais próximo
-- [ ] Gerar meses para os gastos que já existem
-- [ ] Ao criar um mês, avisar "Renda e planejado copiados do mês anterior", com atalho para ajustar
-- [ ] Criar as três abas inferiores (Mês, Investimentos, Pendências) e o botão `+` fixo
+- [x] Criar a entidade `mes`
+- [x] Seletor no topo com setas e escolha de mês e ano
+- [x] Cada gasto pertence ao mês da sua data
+- [x] Criar o mês automaticamente no primeiro acesso, copiando renda e planejado do mês anterior mais próximo
+- [x] Gerar meses para os gastos que já existem
+- [x] Ao criar um mês, avisar "Renda e planejado copiados do mês anterior", com atalho para ajustar
+- [x] Criar as três abas inferiores (Mês, Investimentos, Pendências) e o botão `+` fixo
 
 **Aceite:** alterar o planejado de um mês não muda os meses anteriores. Um gasto retroativo aparece no mês da data dele.
 
@@ -127,22 +127,22 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** uma categoria arquivada some do lançamento, mas continua nos meses em que teve gasto ou planejado.
 
-## CARD 04: Tela do mês
+## CARD 04: Tela do mês ✅
 
 **Objetivo:** tela principal, equivalente à aba mensal.
 **Depende de:** 02 e 03.
 
-- [ ] Topo em destaque: **Livre para gastar**; abaixo, Gastos e Renda
-- [ ] `Diferença = Planejado - Gastos`
-- [ ] `Livre para gastar = soma das diferenças das categorias que não são poupança`
-- [ ] Marcar quais categorias são poupança (começando por "Poupança")
-- [ ] Lista de categorias com barra de progresso e o texto "sobram R$ X" ou "passou R$ X"
-- [ ] Categorias estouradas no topo; as demais na ordem definida pelo usuário
-- [ ] Categoria sem planejado e sem gasto fica recolhida no fim (sem divisão por zero)
-- [ ] Detalhe do mês ao tocar no topo: Renda, Planejado, Gastos, Diferença e valor não planejado (`Renda - Planejado`)
-- [ ] Gastos de subcategoria somam na categoria pai
-- [ ] Tocar na categoria abre os gastos dela no mês
-- [ ] Acesso à lista por dia
+- [x] Topo em destaque: **Livre para gastar**; abaixo, Gastos e Renda
+- [x] `Diferença = Planejado - Gastos`
+- [x] `Livre para gastar = soma das diferenças das categorias que não são poupança`
+- [x] Marcar quais categorias são poupança (começando por "Poupança")
+- [x] Lista de categorias com barra de progresso e o texto "sobram R$ X" ou "passou R$ X"
+- [x] Categorias estouradas no topo; as demais na ordem definida pelo usuário
+- [x] Categoria sem planejado e sem gasto fica recolhida no fim (sem divisão por zero)
+- [x] Detalhe do mês ao tocar no topo: Renda, Planejado, Gastos, Diferença e valor não planejado (`Renda - Planejado`)
+- [x] Gastos de subcategoria somam na categoria pai
+- [x] Tocar na categoria abre os gastos dela no mês
+- [x] Acesso à lista por dia
 
 **Aceite:** com Lazer (planejado 350, gasto 400), Transporte (350, 100) e Poupança (1.500, 0), o "Livre para gastar" é R$ 200 e Lazer aparece no topo com "passou R$ 50". Os totais batem com a soma das categorias.
 
@@ -166,7 +166,7 @@ Adapte aos nomes que já existirem no código.
 **Objetivo:** lançar uma compra parcelada uma única vez.
 **Depende de:** 01 e 02.
 
-- [ ] Opção **"Parcelar em __x"** na própria tela de lançamento; o valor digitado é o total e a data define o mês inicial
+- [ ] Opção **"Parcelar em \_\_x"** na própria tela de lançamento; o valor digitado é o total e a data define o mês inicial
 - [ ] Mostrar a prévia antes de salvar (ex.: "3x, a primeira de R$ 33,33")
 - [ ] Não permitir "Parcelar" e "Repetir todo mês" ao mesmo tempo
 - [ ] Gerar uma parcela por mês, exibindo "2/10" na descrição
@@ -236,17 +236,17 @@ Adapte aos nomes que já existirem no código.
 
 ## O que acontece com o plano antigo
 
-| Tarefa pendente | Destino |
-|---|---|
-| Repositório, ambiente e banco local | Card 00 |
-| Arquivar categoria mantendo histórico | Card 03 |
+| Tarefa pendente                                | Destino                                    |
+| ---------------------------------------------- | ------------------------------------------ |
+| Repositório, ambiente e banco local            | Card 00                                    |
+| Arquivar categoria mantendo histórico          | Card 03                                    |
 | Conjuntos prontos (Básico, Estudante, Família) | Substituído por "Minha planilha" (Card 03) |
-| Categorias de receita | Substituído pela renda do mês (Card 03) |
-| Orçamento por categoria | Cards 03 e 04 |
-| Gastos recorrentes | Card 05 |
-| Parcelamentos | Card 06 |
-| Exportar e importar CSV e JSON | Card 10 |
-| Esboçar telas | Coberto pelas descrições dos cards |
+| Categorias de receita                          | Substituído pela renda do mês (Card 03)    |
+| Orçamento por categoria                        | Cards 03 e 04                              |
+| Gastos recorrentes                             | Card 05                                    |
+| Parcelamentos                                  | Card 06                                    |
+| Exportar e importar CSV e JSON                 | Card 10                                    |
+| Esboçar telas                                  | Coberto pelas descrições dos cards         |
 
 ## Backlog (depois do pivot)
 

@@ -1,5 +1,6 @@
 import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
+import { calculateMonthSummary } from '@/../src/domain/month';
 
 describe('domínio do lançamento', () => {
   it('soma entradas monetárias sem arredondamento binário de reais', () => {
@@ -53,5 +54,30 @@ describe('domínio do lançamento', () => {
     expect(isPositiveCents(parseCents('0,00'))).toBe(false);
     expect(isPositiveCents(parseCents('12,345'))).toBe(false);
     expect(parseCents('1 2,00')).toBeNull();
+  });
+});
+
+describe('resumo do mês', () => {
+  it('calcula livre para gastar e coloca categoria estourada primeiro', () => {
+    const summary = calculateMonthSummary(320000, [
+      { categoryId: 1, categoryName: 'Lazer', plannedCents: 35000, spentCents: 40000 },
+      { categoryId: 2, categoryName: 'Transporte', plannedCents: 35000, spentCents: 10000 },
+      { categoryId: 3, categoryName: 'Poupança', plannedCents: 150000, spentCents: 0 },
+    ]);
+
+    expect(summary.freeToSpendCents).toBe(20000);
+    expect(summary.categories[0]).toMatchObject({
+      categoryName: 'Lazer',
+      differenceCents: -5000,
+    });
+  });
+
+  it('recolhe categoria sem planejado e sem gasto', () => {
+    const summary = calculateMonthSummary(100000, [
+      { categoryId: 1, categoryName: 'Celular', plannedCents: 0, spentCents: 0 },
+      { categoryId: 2, categoryName: 'Casa', plannedCents: 10000, spentCents: 1000 },
+    ]);
+
+    expect(summary.categories.find((category) => category.categoryName === 'Celular')?.collapsed).toBe(true);
   });
 });
