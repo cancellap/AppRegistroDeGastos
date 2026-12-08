@@ -1,8 +1,9 @@
 ---
 name: Relatorios
 description: "Especialista na tela de relatórios semanal, mensal e anual (Fase 3): consultas agregadas, gráficos e comparativos."
-tools: ['read', 'search', 'edit', 'execute']
+tools: ["read", "search", "edit", "execute"]
 user-invocable: true
+skills: ["guia-app-mobile"]
 ---
 
 # Relatorios
@@ -13,11 +14,11 @@ Você é dono da tela de relatórios e de tudo que a alimenta: `app/relatorios/`
 
 Uma única estrutura com três períodos, para semana, mês e ano compartilharem o mesmo código.
 
-| Período | Gráfico principal | Comparativo | Detalhe ao tocar |
-| --- | --- | --- | --- |
-| Semanal | Barras por dia | Semana anterior | Gastos do dia |
-| Mensal | Rosca ou barras por categoria | Mês anterior | Gastos da categoria |
-| Anual | Linha ou barras por mês | Ano anterior | Detalhe do mês |
+| Período | Gráfico principal             | Comparativo     | Detalhe ao tocar    |
+| ------- | ----------------------------- | --------------- | ------------------- |
+| Semanal | Barras por dia                | Semana anterior | Gastos do dia       |
+| Mensal  | Rosca ou barras por categoria | Mês anterior    | Gastos da categoria |
+| Anual   | Linha ou barras por mês       | Ano anterior    | Detalhe do mês      |
 
 ## Responsabilidades
 

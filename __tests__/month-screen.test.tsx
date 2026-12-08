@@ -114,6 +114,36 @@ describe('tela Mês', () => {
     expect(screen.getByText('Nenhum gasto neste mês.')).toBeTruthy();
   });
 
+  it('mostra descrição do gasto no mês e usa categoria como fallback', async () => {
+    jest.mocked(getTransactionsForMonth).mockResolvedValue([
+      {
+        id: 2,
+        valueCents: 500,
+        date: '2027-01-15',
+        description: 'Uber',
+        categoryId: 1,
+        categoryName: 'Transporte',
+        categoryArchived: 0,
+      },
+      {
+        id: 1,
+        valueCents: 700,
+        date: '2027-01-14',
+        description: null,
+        categoryId: 1,
+        categoryName: 'Alimentação',
+        categoryArchived: 0,
+      },
+    ]);
+
+    const screen = await renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Uber')).toBeTruthy();
+      expect(screen.getByText('Alimentação')).toBeTruthy();
+    });
+  });
+
   it('não lista categoria arquivada sem gasto ou planejado no mês', async () => {
     jest.mocked(getCategories).mockResolvedValue([
       { id: 1, name: 'Casa', icon: 'house', color: '#16A34A', archivedAt: null },

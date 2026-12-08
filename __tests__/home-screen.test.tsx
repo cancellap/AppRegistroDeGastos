@@ -1,7 +1,9 @@
-import { act, cleanup, fireEvent, render } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import HomeScreen from '@/lancamento';
+import { useLaunchDateStore } from '@/../src/stores/launch-date';
 
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const React = jest.requireActual<typeof import('react')>('react');
@@ -34,9 +36,14 @@ jest.mock('expo-router', () => ({
 describe('tela inicial', () => {
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(new Date(2026, 9, 23, 23, 59));
+    useLaunchDateStore.setState({
+      date: '2026-10-23',
+      observedToday: '2026-10-23',
+    });
     const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
     db.runAsync.mockClear();
     const queries = useSQLiteContext() as unknown as { getAllAsync: jest.Mock };
+    queries.getAllAsync.mockReset();
     queries.getAllAsync.mockResolvedValue([
       { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
       { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
@@ -45,6 +52,7 @@ describe('tela inicial', () => {
 
   afterEach(async () => {
     await cleanup();
+    jest.restoreAllMocks();
     jest.useRealTimers();
   });
 
@@ -57,6 +65,7 @@ describe('tela inicial', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
+    await waitFor(() => expect(screen.getByLabelText('Valor do gasto')).toBeTruthy());
     return screen;
   }
 
@@ -73,7 +82,9 @@ describe('tela inicial', () => {
     expect(screen.getByText('Valor')).toBeTruthy();
     expect(screen.getByText('Categoria')).toBeTruthy();
     expect(screen.getByText('Data')).toBeTruthy();
-    expect(screen.getByLabelText('Data 23/10/2026')).toBeTruthy();
+    expect(screen.getByLabelText('Usar Hoje')).toBeTruthy();
+    expect(screen.getByLabelText('Usar Ontem')).toBeTruthy();
+    expect(screen.getByLabelText('Abrir calendário. Data 23/10/2026')).toBeTruthy();
   });
 
   it('abre o calendário e salva a data de ontem sem conversão UTC', async () => {
@@ -82,14 +93,14 @@ describe('tela inicial', () => {
 
     expect(screen.queryByLabelText('Calendário de datas')).toBeNull();
     await act(async () => {
-      await fireEvent.press(screen.getByLabelText('Data 23/10/2026'));
+      await fireEvent.press(screen.getByLabelText('Abrir calendário. Data 23/10/2026'));
     });
     expect(screen.getByLabelText('Calendário de datas')).toBeTruthy();
 
     await act(async () => {
       await fireEvent.press(screen.getByLabelText('Calendário de datas'));
     });
-    expect(screen.getByLabelText('Data 22/10/2026')).toBeTruthy();
+    expect(screen.getByLabelText('Abrir calendário. Data 22/10/2026')).toBeTruthy();
 
     await act(async () => {
       await fireEvent.changeText(screen.getByLabelText('Valor do gasto'), '12,34');
@@ -101,10 +112,11 @@ describe('tela inicial', () => {
     });
 
     expect(db.runAsync).toHaveBeenCalledWith(
-      'INSERT INTO transactions (value_cents, category_id, date) VALUES (?, ?, ?)',
+      'INSERT INTO transactions (value_cents, category_id, date, description) VALUES (?, ?, ?, ?)',
       1234,
       1,
       '2026-10-22',
+      null,
     );
   });
 
@@ -133,13 +145,122 @@ describe('tela inicial', () => {
     });
 
     expect(db.runAsync).toHaveBeenCalledWith(
-      'INSERT INTO transactions (value_cents, category_id, date) VALUES (?, ?, ?)',
+      'INSERT INTO transactions (value_cents, category_id, date, description) VALUES (?, ?, ?, ?)',
       1234,
       2,
       '2026-10-23',
+      null,
     );
     expect(screen.getByText('Gasto salvo')).toBeTruthy();
     expect(input).toHaveProp('value', '');
+  });
+
+  it('mantém Ontem em dois lançamentos seguidos e volta a Hoje depois de mudar o dia', async () => {
+    const screen = await renderLoaded();
+    const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
+    await act(async () => { fireEvent.press(screen.getByLabelText('Usar Ontem')); });
+    for (const value of ['1,00', '2,00']) {
+      await act(async () => { fireEvent.changeText(screen.getByLabelText('Valor do gasto'), value); });
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Salvar gasto'));
+        await Promise.resolve();
+      });
+    }
+
+    expect(db.runAsync.mock.calls.slice(-2).map((call) => call[3])).toEqual([
+      '2026-10-22',
+      '2026-10-22',
+    ]);
+
+    expect(useLaunchDateStore.getState().date).toBe('2026-10-22');
+  });
+
+  it('destaca a data selecionada quando não é Hoje', async () => {
+    const screen = await renderLoaded();
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Usar Ontem'));
+    });
+
+    expect(screen.getByLabelText('Usar Ontem')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+    expect(screen.getByLabelText('Abrir calendário. Data 22/10/2026')).toHaveProp(
+      'accessibilityState',
+      { selected: false },
+    );
+    expect(screen.getByText('22/10/2026 · Data diferente de hoje')).toBeTruthy();
+  });
+
+  it('retorna para Hoje ao voltar ao primeiro plano em outro dia', async () => {
+    let onAppStateChange: ((state: string) => void) | undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
+      onAppStateChange = handler as (state: string) => void;
+      return { remove: jest.fn() } as never;
+    });
+    const screen = await renderLoaded();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Usar Ontem'));
+    });
+
+    jest.setSystemTime(new Date(2026, 9, 24, 0, 1));
+    await act(async () => {
+      onAppStateChange?.('active');
+    });
+
+    expect(screen.getByLabelText('Usar Hoje')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+    expect(screen.getByText('24/10/2026')).toBeTruthy();
+    expect(useLaunchDateStore.getState().date).toBe('2026-10-24');
+  });
+
+  it('selecionar sugestão preenche descrição e troca para a categoria sugerida', async () => {
+    const db = useSQLiteContext() as unknown as {
+      getAllAsync: jest.Mock;
+      runAsync: jest.Mock;
+    };
+    db.getAllAsync.mockImplementation(async (sql: string) => sql.includes('lower(t.description)')
+      ? [{ description: 'uber', categoryId: 2, categoryName: 'Transporte' }]
+      : [
+        { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+        { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
+      ]);
+    const screen = await renderLoaded();
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Descrição do gasto'), 'ub');
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Usar descrição uber, categoria Transporte')).toBeTruthy();
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Usar descrição uber, categoria Transporte'));
+    });
+    expect(screen.getByLabelText('Descrição do gasto')).toHaveProp('value', 'uber');
+    expect(screen.getByLabelText('Categoria Transporte')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Categoria Alimentação'));
+    });
+    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Valor do gasto'), '12,34');
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Salvar gasto'));
+      await Promise.resolve();
+    });
+    expect(db.runAsync).toHaveBeenCalledWith(
+      'INSERT INTO transactions (value_cents, category_id, date, description) VALUES (?, ?, ?, ?)',
+      1234, 1, '2026-10-23', 'uber',
+    );
   });
 
   it.each(['', '-1,00', '0,00', 'abc', '12,345'])(

@@ -14,12 +14,13 @@ export {
 export type { Category, ManagedCategory } from './categories';
 export {
   deleteTransaction,
+  getDescriptionSuggestions,
   getTransactions,
   getTransactionsForMonth,
   insertTransaction,
   updateTransaction,
 } from './transactions';
-export type { Transaction } from './transactions';
+export type { DescriptionSuggestion, Transaction } from './transactions';
 export { getMonthlyReport, getMonthSummary } from './reports';
 export type { MonthlyCategoryTotal, MonthlyReport } from './reports';
 export {

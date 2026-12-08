@@ -1,10 +1,11 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { PanResponder } from 'react-native';
 
 import ExpensesScreen from '@/explore';
 import {
   deleteTransaction,
   getActiveCategories,
+  getDescriptionSuggestions,
   getTransactions,
   getTransactionsForMonth,
   updateTransaction,
@@ -29,6 +30,7 @@ jest.mock('@/../src/db', () => ({
   getTransactions: jest.fn(),
   getTransactionsForMonth: jest.fn(),
   getActiveCategories: jest.fn(),
+  getDescriptionSuggestions: jest.fn(),
   updateTransaction: jest.fn(),
   deleteTransaction: jest.fn(),
 }));
@@ -40,6 +42,7 @@ const transaction = {
   categoryId: 1,
   categoryName: 'Alimentação',
   categoryArchived: 0,
+  description: null,
 };
 
 describe('aba Gastos', () => {
@@ -53,6 +56,7 @@ describe('aba Gastos', () => {
     ]);
     jest.mocked(updateTransaction).mockResolvedValue(undefined);
     jest.mocked(deleteTransaction).mockResolvedValue(undefined);
+    jest.mocked(getDescriptionSuggestions).mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -74,6 +78,12 @@ describe('aba Gastos', () => {
     expect(screen.getByText('Gastos')).toBeTruthy();
     expect(screen.getByText('23/10/2026')).toBeTruthy();
     expect(screen.getByText('R$ 12,34')).toBeTruthy();
+  });
+
+  it('usa o nome da categoria na lista quando o gasto não tem descrição', async () => {
+    const screen = await renderLoaded();
+
+    expect(screen.getByText('Alimentação')).toBeTruthy();
   });
 
   it('recarrega ao voltar ao foco sem desmontar a tela', async () => {
@@ -159,7 +169,7 @@ describe('aba Gastos', () => {
     });
 
     expect(updateTransaction).toHaveBeenCalledWith(
-      expect.anything(), 8, 1234, 1, '2027-02-28',
+      expect.anything(), 8, 1234, 1, '2027-02-28', '',
     );
   });
 
@@ -199,7 +209,7 @@ describe('aba Gastos', () => {
     });
 
     expect(updateTransaction).toHaveBeenCalledWith(
-      expect.anything(), 8, 4321, 2, '2028-02-29',
+      expect.anything(), 8, 4321, 2, '2028-02-29', '',
     );
   });
 
@@ -317,28 +327,125 @@ describe('aba Gastos', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Digite a data no formato AAAA-MM-DD.');
   });
 
-  it('confirma a exclusão e persiste o id escolhido', async () => {
-    const alert = jest.spyOn(Alert, 'alert');
+  it('oferece desfazer e adia a exclusão do gasto', async () => {
     const screen = await renderLoaded();
 
-    fireEvent.press(screen.getByLabelText('Excluir gasto de R$ 12,34'));
-    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
     await act(async () => {
-      buttons.find((button) => button.text === 'Excluir')?.onPress?.();
+      fireEvent.press(screen.getByLabelText('Excluir gasto de R$ 12,34'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Desfazer exclusão do gasto')).toBeTruthy();
+    });
+    expect(screen.getByLabelText('Desfazer exclusão do gasto')).toBeTruthy();
+    expect(screen.queryByText('R$ 12,34')).toBeNull();
+    expect(deleteTransaction).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Desfazer exclusão do gasto'));
+    });
+
+    expect(screen.getByText('R$ 12,34')).toBeTruthy();
+    expect(deleteTransaction).not.toHaveBeenCalled();
+  });
+
+  it('exclui por gesto de deslizar e oferece desfazer', async () => {
+    const panResponderSpy = jest.spyOn(PanResponder, 'create');
+    const screen = await renderLoaded();
+    const config = panResponderSpy.mock.calls
+      .map(([responderConfig]) => responderConfig)
+      .find((responderConfig) => responderConfig.onPanResponderRelease);
+
+    expect(config).toBeDefined();
+    expect(config?.onMoveShouldSetPanResponder?.(
+      {} as never,
+      { dx: -40, dy: 2 } as never,
+    )).toBe(true);
+    expect(config?.onMoveShouldSetPanResponder?.(
+      {} as never,
+      { dx: -40, dy: 50 } as never,
+    )).toBe(false);
+    await act(async () => {
+      config?.onPanResponderRelease?.(
+        {} as never,
+        { dx: -65, dy: 0 } as never,
+      );
+    });
+
+    expect(screen.getByLabelText('Desfazer exclusão do gasto')).toBeTruthy();
+    expect(screen.queryByText('R$ 12,34')).toBeNull();
+    expect(deleteTransaction).not.toHaveBeenCalled();
+  });
+
+  it('exclui o gasto ao expirar o tempo de desfazer', async () => {
+    jest.useFakeTimers();
+    const screen = await renderLoaded();
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Excluir gasto de R$ 12,34'));
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Desfazer exclusão do gasto')).toBeTruthy();
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(5000);
       await Promise.resolve();
     });
 
     expect(deleteTransaction).toHaveBeenCalledWith(expect.anything(), 8);
+    expect(screen.queryByLabelText('Desfazer exclusão do gasto')).toBeNull();
   });
 
-  it('cancela a exclusão sem persistir nenhuma remoção', async () => {
-    const alert = jest.spyOn(Alert, 'alert');
+  it('mostra descrição na lista, permite editar e limpar', async () => {
+    jest.mocked(getTransactions).mockResolvedValue([{ ...transaction, description: 'Uber' }]);
     const screen = await renderLoaded();
+    expect(screen.getByText('Uber')).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText('Excluir gasto de R$ 12,34'));
-    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
-    buttons.find((button) => button.text === 'Cancelar')?.onPress?.();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34')); });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Descrição do gasto em edição')).toBeTruthy();
+    });
+    expect(screen.getByLabelText('Descrição do gasto em edição')).toHaveProp('value', 'Uber');
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Descrição do gasto em edição'), '');
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Salvar edição'));
+      await Promise.resolve();
+    });
+    expect(updateTransaction).toHaveBeenCalledWith(
+      expect.anything(), 8, 1234, 1, '2026-10-23', '',
+    );
+  });
 
-    expect(deleteTransaction).not.toHaveBeenCalled();
+  it('sugere descrição e troca para a categoria usada recentemente', async () => {
+    jest.mocked(getActiveCategories).mockResolvedValue([
+      { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+      { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
+    ]);
+    jest.mocked(getDescriptionSuggestions).mockResolvedValue([{
+      description: 'uber',
+      categoryId: 2,
+      categoryName: 'Transporte',
+    }]);
+    const screen = await renderLoaded();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Descrição do gasto em edição')).toBeTruthy();
+    });
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Descrição do gasto em edição'), 'ub');
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Usar descrição uber, categoria Transporte')).toBeTruthy();
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Usar descrição uber, categoria Transporte'));
+    });
+    expect(screen.getByLabelText('Descrição do gasto em edição')).toHaveProp('value', 'uber');
+    expect(screen.getByLabelText('Categoria Transporte')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
   });
 });

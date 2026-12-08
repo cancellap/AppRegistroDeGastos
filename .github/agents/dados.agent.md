@@ -1,8 +1,9 @@
 ---
 name: Dados
 description: Cuida do banco SQLite local, migrações, consultas e repositórios de dados do app de gastos.
-tools: ['read', 'search', 'edit', 'execute']
+tools: ["read", "search", "edit", "execute"]
 user-invocable: true
+skills: ["guia-app-mobile"]
 ---
 
 # Dados

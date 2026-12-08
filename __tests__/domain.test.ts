@@ -1,6 +1,7 @@
-import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
+import { formatDateForDisplay, localDateString, shiftDateString } from '@/../src/domain/date';
 import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
 import { calculateMonthSummary } from '@/../src/domain/month';
+import { useLaunchDateStore } from '@/../src/stores/launch-date';
 
 describe('domínio do lançamento', () => {
   it('soma entradas monetárias sem arredondamento binário de reais', () => {
@@ -40,6 +41,22 @@ describe('domínio do lançamento', () => {
 
   it('exibe a data persistida em português sem aplicar fuso horário', () => {
     expect(formatDateForDisplay('2026-10-23')).toBe('23/10/2026');
+  });
+
+  it('desloca dias civis em virada de mês e ano sem converter a data para UTC', () => {
+    expect(shiftDateString('2027-01-01', -1)).toBe('2026-12-31');
+    expect(shiftDateString('2028-03-01', -1)).toBe('2028-02-29');
+    expect(shiftDateString('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('mantém a data escolhida no mesmo dia e redefine para hoje ao observar outro dia', () => {
+    useLaunchDateStore.setState({ date: '2026-10-22', observedToday: '2026-10-23' });
+
+    useLaunchDateStore.getState().refreshToday('2026-10-23');
+    expect(useLaunchDateStore.getState().date).toBe('2026-10-22');
+
+    useLaunchDateStore.getState().refreshToday('2026-10-24');
+    expect(useLaunchDateStore.getState().date).toBe('2026-10-24');
   });
 
   it('rejeita frações menores que um centavo', () => {

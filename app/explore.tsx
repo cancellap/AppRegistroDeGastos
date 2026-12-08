@@ -1,9 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
-  Alert,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,10 +15,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   deleteTransaction,
   getActiveCategories,
+  getDescriptionSuggestions,
   getTransactions,
   getTransactionsForMonth,
   updateTransaction,
   type Category,
+  type DescriptionSuggestion,
   type Transaction,
 } from '@/../src/db';
 import { formatDateForDisplay, isValidDateString } from '@/../src/domain/date';
@@ -36,9 +38,36 @@ import { ThemedView } from '@/components/themed-view';
 type EditState = {
   id: number;
   value: string;
+  description: string;
   date: string;
   categoryId: number;
 };
+
+function SwipeableExpenseCard({
+  item,
+  onSwipe,
+  children,
+}: {
+  item: Transaction;
+  onSwipe: () => void;
+  children: ReactNode;
+}) {
+  const responder = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) =>
+      gesture.dx < -28 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+    onPanResponderRelease: (_event, gesture) => {
+      if (gesture.dx < -64) onSwipe();
+    },
+  }), [onSwipe]);
+  return (
+    <View
+      {...responder.panHandlers}
+      accessibilityLabel={`Gasto ${item.description || item.categoryName}. Deslize para excluir.`}
+    >
+      {children}
+    </View>
+  );
+}
 
 function groupByDate(items: Transaction[]): [string, Transaction[]][] {
   const groups = new Map<string, Transaction[]>();
@@ -54,6 +83,10 @@ export default function ExpensesScreen() {
   const [items, setItems] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [edit, setEdit] = useState<EditState | null>(null);
+  const [suggestions, setSuggestions] = useState<DescriptionSuggestion[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
+  const pendingDeleteRef = useRef<Transaction | null>(null);
+  const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -85,6 +118,39 @@ export default function ExpensesScreen() {
     }
   }, [db, month, categoryId]);
 
+  const permanentlyDelete = useCallback(async (item: Transaction) => {
+    try {
+      await deleteTransaction(db, item.id);
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      setPendingDelete((current) => current?.id === item.id ? null : current);
+      if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
+    } catch {
+      setPendingDelete((current) => current?.id === item.id ? null : current);
+      if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
+      setError('Não foi possível excluir o gasto. Tente novamente.');
+    }
+  }, [db]);
+
+  const stageDelete = useCallback((item: Transaction) => {
+    if (deleteTimer.current) clearTimeout(deleteTimer.current);
+    const previous = pendingDeleteRef.current;
+    if (previous && previous.id !== item.id) void permanentlyDelete(previous);
+    pendingDeleteRef.current = item;
+    setPendingDelete(item);
+    deleteTimer.current = setTimeout(() => {
+      deleteTimer.current = null;
+      void permanentlyDelete(item);
+    }, 5000);
+  }, [permanentlyDelete]);
+
+  function undoDelete() {
+    if (deleteTimer.current) clearTimeout(deleteTimer.current);
+    deleteTimer.current = null;
+    pendingDeleteRef.current = null;
+    setPendingDelete(null);
+  }
+
+  // Keep the delayed delete alive across route changes; the timer commits the action.
   useFocusEffect(useCallback(() => {
     focusedRef.current = true;
     void load();
@@ -95,9 +161,11 @@ export default function ExpensesScreen() {
 
   function startEdit(item: Transaction) {
     setError('');
+    setSuggestions([]);
     setEdit({
       id: item.id,
       value: formatCentsForInput(item.valueCents),
+      description: item.description ?? '',
       date: item.date,
       categoryId: item.categoryId,
     });
@@ -117,7 +185,7 @@ export default function ExpensesScreen() {
     setSaving(true);
     setError('');
     try {
-      await updateTransaction(db, edit.id, cents, edit.categoryId, edit.date);
+      await updateTransaction(db, edit.id, cents, edit.categoryId, edit.date, edit.description);
       setEdit(null);
       await load();
     } catch {
@@ -127,27 +195,19 @@ export default function ExpensesScreen() {
     }
   }
 
-  function askDelete(item: Transaction) {
-    Alert.alert(
-      'Excluir gasto?',
-      `${formatCents(item.valueCents)} em ${formatDateForDisplay(item.date)}`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir',
-          style: 'destructive',
-          onPress: () => void (async () => {
-            try {
-              await deleteTransaction(db, item.id);
-              await load();
-            } catch {
-              setError('Não foi possível excluir o gasto. Tente novamente.');
-            }
-          })(),
-        },
-      ],
-    );
-  }
+  useEffect(() => {
+    let active = true;
+    const query = edit?.description.trim() ?? '';
+    if (!query) {
+      return () => { active = false; };
+    }
+    void getDescriptionSuggestions(db, query)
+      .then((matches) => { if (active) setSuggestions(matches); })
+      .catch(() => {
+        if (active) setError('Não foi possível carregar as sugestões. Tente novamente.');
+      });
+    return () => { active = false; };
+  }, [db, edit?.description]);
 
   if (loading) {
     return <ActivityIndicator accessibilityLabel="Carregando gastos" style={styles.loader} color={colors.text} />;
@@ -159,15 +219,16 @@ export default function ExpensesScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <ThemedText type="title">Gastos</ThemedText>
           {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
-          {items.length === 0 ? (
+          {items.length === 0 && !pendingDelete ? (
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               Nenhum gasto lançado ainda.
             </ThemedText>
-          ) : groupByDate(items).map(([date, dayItems]) => (
+          ) : groupByDate(items.filter((item) => item.id !== pendingDelete?.id)).map(([date, dayItems]) => (
             <View key={date} style={styles.group}>
               <ThemedText type="subtitle">{formatDateForDisplay(date)}</ThemedText>
               {dayItems.map((item) => (
-                <View key={item.id} style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
+                <SwipeableExpenseCard key={item.id} item={item} onSwipe={() => stageDelete(item)}>
+                <View style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
                   {edit?.id === item.id ? (
                     <>
                       <TextInput
@@ -184,6 +245,38 @@ export default function ExpensesScreen() {
                         accessibilityLabel="Data do gasto em edição"
                         style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
                       />
+                      <TextInput
+                        value={edit.description}
+                        onChangeText={(description) => {
+                          setEdit({ ...edit, description });
+                          setSuggestions([]);
+                        }}
+                        placeholder="Descrição (opcional)"
+                        placeholderTextColor={colors.textSecondary}
+                        accessibilityLabel="Descrição do gasto em edição"
+                        style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
+                      />
+                      {suggestions.length > 0 ? (
+                        <View style={styles.suggestions}>
+                          {suggestions.map((suggestion) => (
+                            <Pressable
+                              key={suggestion.description}
+                              onPress={() => setEdit({
+                                ...edit,
+                                description: suggestion.description,
+                                categoryId: categories.some((category) => category.id === suggestion.categoryId)
+                                  ? suggestion.categoryId : edit.categoryId,
+                              })}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Usar descrição ${suggestion.description}, categoria ${suggestion.categoryName}`}
+                              style={[styles.suggestion, { backgroundColor: colors.background }]}
+                            >
+                              <ThemedText>{suggestion.description}</ThemedText>
+                              <ThemedText themeColor="textSecondary">{suggestion.categoryName}</ThemedText>
+                            </Pressable>
+                          ))}
+                        </View>
+                      ) : null}
                       <View style={styles.categoryList}>
                         {[
                           ...categories,
@@ -220,21 +313,35 @@ export default function ExpensesScreen() {
                       <View style={styles.details}>
                         <ThemedText type="subtitle">{formatCents(item.valueCents)}</ThemedText>
                         <ThemedText themeColor="textSecondary">
-                          {item.categoryName}{item.categoryArchived ? ' (arquivada)' : ''}
+                          {item.description || `${item.categoryName}${item.categoryArchived ? ' (arquivada)' : ''}`}
                         </ThemedText>
                       </View>
                       <Pressable onPress={() => startEdit(item)} accessibilityRole="button" accessibilityLabel={`Editar gasto de ${formatCents(item.valueCents)}`} style={styles.iconAction}>
                         <ThemedText>Editar</ThemedText>
                       </Pressable>
-                      <Pressable onPress={() => askDelete(item)} accessibilityRole="button" accessibilityLabel={`Excluir gasto de ${formatCents(item.valueCents)}`} style={styles.iconAction}>
+                      <Pressable onPress={() => stageDelete(item)} accessibilityRole="button" accessibilityLabel={`Excluir gasto de ${formatCents(item.valueCents)}`} style={styles.iconAction}>
                         <ThemedText>Excluir</ThemedText>
                       </Pressable>
                     </View>
                   )}
                 </View>
+                </SwipeableExpenseCard>
               ))}
             </View>
           ))}
+          {pendingDelete ? (
+            <View style={[styles.undoNotice, { backgroundColor: colors.backgroundElement }]}>
+              <ThemedText>Gasto excluído</ThemedText>
+              <Pressable
+                onPress={undoDelete}
+                accessibilityRole="button"
+                accessibilityLabel="Desfazer exclusão do gasto"
+                style={styles.undoButton}
+              >
+                <ThemedText type="smallBold">Desfazer</ThemedText>
+              </Pressable>
+            </View>
+          ) : null}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -254,8 +361,12 @@ const styles = StyleSheet.create({
   details: { flex: 1, gap: Spacing.one },
   input: { minHeight: 48, borderWidth: 1, borderRadius: 8, padding: Spacing.two, marginBottom: Spacing.two },
   categoryList: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  suggestions: { gap: Spacing.one, marginBottom: Spacing.two },
+  suggestion: { minHeight: 44, paddingHorizontal: Spacing.two, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   category: { minHeight: 44, paddingHorizontal: Spacing.two, justifyContent: 'center', borderRadius: 20 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.two },
   action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
   iconAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.one },
+  undoNotice: { minHeight: 56, borderRadius: 12, paddingHorizontal: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  undoButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing.three },
 });

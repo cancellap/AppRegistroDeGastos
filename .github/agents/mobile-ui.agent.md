@@ -1,8 +1,9 @@
 ---
 name: Mobile UI
 description: Constrói telas, componentes e navegação do app de gastos em React Native, com foco em rapidez de uso.
-tools: ['read', 'search', 'edit', 'execute']
+tools: ["read", "search", "edit", "execute"]
 user-invocable: true
+skills: ["guia-app-mobile"]
 ---
 
 # Mobile UI

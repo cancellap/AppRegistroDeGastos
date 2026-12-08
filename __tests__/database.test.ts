@@ -70,7 +70,33 @@ describe('migração numérica da aparência em SQLite real', () => {
       { name: '005_category_parent' },
       { name: '006_flatten_categories' },
       { name: '007_monthly_planning' },
+      { name: '008_transaction_description' },
     ]);
+  });
+
+  it('adiciona descrição nula sem alterar gastos já existentes', async () => {
+    await initializeDatabase(sqlite.db);
+    await sqlite.runAsync(
+      'INSERT INTO transactions (value_cents, category_id, date) VALUES (?, ?, ?)',
+      1234, 1, '2026-10-23',
+    );
+    await sqlite.execAsync('ALTER TABLE transactions DROP COLUMN description;');
+    await sqlite.runAsync(
+      'DELETE FROM schema_migrations WHERE name = ?',
+      '008_transaction_description',
+    );
+
+    await initializeDatabase(sqlite.db);
+
+    expect(await sqlite.getAllAsync(
+      'SELECT id, value_cents, category_id, date, description FROM transactions',
+    )).toEqual([{
+      id: 1,
+      value_cents: 1234,
+      category_id: 1,
+      date: '2026-10-23',
+      description: null,
+    }]);
   });
 
   it('migra categorias legadas para uma ordem baseada no id', async () => {
@@ -479,11 +505,19 @@ describe('migração numérica da aparência em SQLite real', () => {
 
   it('preserva todas as colunas e identificadores das transações legadas', async () => {
     await legacyDatabase();
-    const before = await sqlite.getAllAsync('SELECT * FROM transactions ORDER BY id');
 
     await initializeDatabase(sqlite.db);
 
-    expect(await sqlite.getAllAsync('SELECT * FROM transactions ORDER BY id')).toEqual(before);
+    expect(await sqlite.getAllAsync('SELECT * FROM transactions ORDER BY id')).toEqual([
+      {
+        id: 42,
+        value_cents: 1234,
+        date: '2028-02-29',
+        category_id: 19,
+        created_at: '2028-02-29 12:00:00',
+        description: null,
+      },
+    ]);
   });
 
   it('mantém a sequência de identificadores ao criar uma categoria depois de migrar', async () => {
@@ -534,7 +568,7 @@ describe('migração numérica da aparência em SQLite real', () => {
     await initializeDatabase(sqlite.db);
 
     expect(await sqlite.getAllAsync('SELECT * FROM categories ORDER BY id')).toEqual(before);
-    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 7 });
+    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 8 });
   });
 
   it('não redefine a escolha salva na inicialização repetida nem na reexecução direta', async () => {

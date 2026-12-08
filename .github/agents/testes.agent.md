@@ -1,8 +1,9 @@
 ---
 name: Testes
 description: Escreve e roda testes automatizados para os critérios de aceite de cada tarefa e roda typecheck e lint.
-tools: ['read', 'search', 'edit', 'execute']
+tools: ["read", "search", "edit", "execute"]
 user-invocable: true
+skills: ["guia-app-mobile"]
 ---
 
 # Testes

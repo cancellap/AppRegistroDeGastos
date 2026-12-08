@@ -1,8 +1,9 @@
 ---
 name: Planejador
 description: Transforma uma tarefa do roadmap em plano curto com critérios de aceite verificáveis. Não escreve código.
-tools: ['read', 'search']
+tools: ["read", "search"]
 user-invocable: true
+skills: ["guia-app-mobile"]
 ---
 
 # Planejador

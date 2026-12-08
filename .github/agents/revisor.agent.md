@@ -1,8 +1,9 @@
 ---
 name: Revisor
 description: Revisa as mudanças contra os critérios da tarefa e as regras do projeto. Só lê; responde APROVADO ou REPROVADO.
-tools: ['read', 'search']
+tools: ["read", "search"]
 user-invocable: true
+skills: ["guia-app-mobile"]
 ---
 
 # Revisor

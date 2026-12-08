@@ -103,14 +103,14 @@ Adapte aos nomes que já existirem no código.
 **Objetivo:** registrar Data, Valor, Descrição e Categoria, como na planilha, com menos digitação e menos erro.
 **Depende de:** 00.
 
-- [ ] Campo de descrição **opcional**, sem atrapalhar o lançamento rápido
-- [ ] Mostrar a descrição na lista (sem descrição, mostrar a categoria)
-- [ ] Permitir editar a descrição
-- [ ] Sugerir descrições já usadas ao digitar (ex.: "ub" sugere "uber") e marcar a categoria correspondente, permitindo trocar
-- [ ] Data em botões `Hoje | Ontem | 📅`
-- [ ] Destacar a data quando não for hoje
-- [ ] A data escolhida permanece nos próximos lançamentos e volta para hoje ao reabrir o app (inclusive ao voltar do segundo plano em outro dia)
-- [ ] Excluir deslizando o item, com "Desfazer"
+- [x] Campo de descrição **opcional**, sem atrapalhar o lançamento rápido
+- [x] Mostrar a descrição na lista (sem descrição, mostrar a categoria)
+- [x] Permitir editar a descrição
+- [x] Sugerir descrições já usadas ao digitar (ex.: "ub" sugere "uber") e marcar a categoria correspondente, permitindo trocar
+- [x] Data em botões `Hoje | Ontem | 📅`
+- [x] Destacar a data quando não for hoje
+- [x] A data escolhida permanece nos próximos lançamentos e volta para hoje ao reabrir o app (inclusive ao voltar do segundo plano em outro dia)
+- [x] Excluir deslizando o item, com "Desfazer"
 
 **Aceite:** continua possível lançar um gasto em menos de 10 segundos sem descrição. Dois lançamentos seguidos com "Ontem" ficam em ontem; ao fechar e reabrir, o padrão é hoje. "Desfazer" restaura o gasto excluído.
 

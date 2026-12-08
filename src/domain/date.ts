@@ -20,3 +20,13 @@ export function isValidDateString(date: string): boolean {
     && parsed.getMonth() === month - 1
     && parsed.getDate() === day;
 }
+
+/** Soma dias civis sem converter a data armazenada por fuso horário. */
+export function shiftDateString(date: string, days: number): string {
+  if (!isValidDateString(date) || !Number.isInteger(days)) {
+    throw new TypeError('Informe uma data válida e um número inteiro de dias.');
+  }
+  const [year, month, day] = date.split('-').map(Number);
+  const shifted = new Date(year, month - 1, day + days, 12);
+  return localDateString(shifted);
+}
