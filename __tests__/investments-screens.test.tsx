@@ -253,7 +253,7 @@ describe('tela do investimento', () => {
     await waitFor(() => expect(screen.getByLabelText('Registrar retirada')).toBeTruthy());
     await press(screen.getByLabelText('Registrar retirada'));
     expect(screen.getByLabelText('Retirada').props.accessibilityState.selected).toBe(true);
-    await type(screen.getByLabelText('Valor do movimento'), '10');
+    await type(screen.getByLabelText('Valor do movimento'), '10,00');
     await press(screen.getByLabelText('Salvar movimento'));
     await waitFor(() => expect(insertMovement).toHaveBeenCalledWith(expect.anything(), 1, expect.objectContaining({
       kind: 'withdrawal', amountCents: 1000,
@@ -264,7 +264,7 @@ describe('tela do investimento', () => {
     const screen = await render(<InvestmentScreen />);
     await waitFor(() => expect(screen.getByText('Atualizar valor')).toBeTruthy());
     await press(screen.getByText('Atualizar valor'));
-    expect(screen.getByLabelText('Novo valor atual').props.value).toBe('1400,00');
+    expect(screen.getByLabelText('Novo valor atual').props.value).toBe('R$ 1.400,00');
     await type(screen.getByLabelText('Novo valor atual'), '1432,10');
     await press(screen.getByLabelText('Salvar valor atual'));
     await waitFor(() => expect(insertValuation).toHaveBeenCalledWith(
@@ -277,8 +277,8 @@ describe('tela do investimento', () => {
     await waitFor(() => expect(screen.getByText('13º')).toBeTruthy());
     await press(screen.getByLabelText(/^Editar aporte de R\$\s500,00/));
     expect(screen.getByText('Editar movimento')).toBeTruthy();
-    expect(screen.getByLabelText('Valor do movimento').props.value).toBe('500,00');
-    await type(screen.getByLabelText('Valor do movimento'), '600');
+    expect(screen.getByLabelText('Valor do movimento').props.value).toBe('R$ 500,00');
+    await type(screen.getByLabelText('Valor do movimento'), '600,00');
     await press(screen.getByLabelText('Salvar movimento'));
     await waitFor(() => expect(updateMovement).toHaveBeenCalledWith(expect.anything(), 2, {
       kind: 'deposit', amountCents: 60000, date: '2026-11-10', note: '13º',

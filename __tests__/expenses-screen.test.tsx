@@ -197,7 +197,7 @@ describe('aba Gastos', () => {
     );
   });
 
-  it('usa teclado decimal no valor da edição', async () => {
+  it('usa teclado numérico no valor da edição', async () => {
     const screen = await renderLoaded();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));
@@ -205,7 +205,7 @@ describe('aba Gastos', () => {
 
     expect(screen.getByLabelText('Valor do gasto em edição')).toHaveProp(
       'keyboardType',
-      'decimal-pad',
+      'number-pad',
     );
   });
 
@@ -241,22 +241,19 @@ describe('aba Gastos', () => {
     );
   });
 
-  it('rejeita valor decimal com mais de duas casas na edição', async () => {
+  it('preenche o valor da edição pela direita, como app de banco', async () => {
     const screen = await renderLoaded();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));
     });
-    await act(async () => {
-      fireEvent.changeText(screen.getByLabelText('Valor do gasto em edição'), '20,501');
-    });
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Salvar edição'));
-    });
-
-    expect(updateTransaction).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      /^Digite um valor válido, como 12,34\.$/,
-    );
+    const input = screen.getByLabelText('Valor do gasto em edição');
+    expect(input.props.value).toBe('R$ 12,34');
+    // Um dígito a mais entra pela direita: 12,34 → 123,45.
+    await act(async () => { fireEvent.changeText(input, 'R$ 12,345'); });
+    expect(screen.getByLabelText('Valor do gasto em edição').props.value).toBe('R$ 123,45');
+    // Apagar tira o último dígito.
+    await act(async () => { fireEvent.changeText(input, 'R$ 123,4'); });
+    expect(screen.getByLabelText('Valor do gasto em edição').props.value).toBe('R$ 12,34');
   });
 
   it('rejeita valor vazio na edição', async () => {
@@ -275,7 +272,7 @@ describe('aba Gastos', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/^Digite um valor válido, como 12,34\.$/);
   });
 
-  it('rejeita valor negativo na edição', async () => {
+  it('ignora sinal de menos no valor da edição', async () => {
     const screen = await renderLoaded();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));
@@ -283,12 +280,8 @@ describe('aba Gastos', () => {
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText('Valor do gasto em edição'), '-1,00');
     });
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Salvar edição'));
-    });
 
-    expect(updateTransaction).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent(/^Digite um valor válido, como 12,34\.$/);
+    expect(screen.getByLabelText('Valor do gasto em edição').props.value).toBe('R$ 1,00');
   });
 
   it('rejeita valor inválido na edição', async () => {
