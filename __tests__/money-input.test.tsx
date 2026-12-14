@@ -61,6 +61,16 @@ describe('máscara de valor (centavos pela direita)', () => {
     expect(applyMoneyInput('50,00', 'R$ 0,00')).toBe('5,00');
   });
 
+  it('no Planejamento, partindo de R$ 0,00 com o cursor no meio, 6 e 8 viram R$ 0,68', () => {
+    // O caso do print: antes virava "0,0680".
+    const six = applyMoneyInput('0,00', 'R$ 0,060');
+    expect(six).toBe('0,06');
+    expect(applyMoneyInput(six, 'R$ 0,086')).toBe('0,68');
+    // Vírgula ou ponto do teclado não mudam nada.
+    expect(applyMoneyInput('0,68', 'R$ 0,6,8')).toBe('0,68');
+    expect(applyMoneyInput('0,68', 'R$ 0,68.')).toBe('0,68');
+  });
+
   it('trocar o texto todo vale como novo valor', () => {
     expect(applyMoneyInput('12,34', '12,34')).toBe('12,34');
     expect(applyMoneyInput('25,00', '30,00')).toBe('30,00');
