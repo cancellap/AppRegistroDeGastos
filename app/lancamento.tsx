@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   getActiveCategories,
+  getCategoryUsage,
   getDescriptionSuggestions,
   applyRecurringExpenses,
   getLastCategoryId,
@@ -32,7 +33,9 @@ import {
   installmentPreview,
 } from '@/../src/domain/installments';
 import { isValidMonthString, monthFromDate } from '@/../src/domain/month';
+import { alertAfterSave } from '@/../src/domain/insights';
 import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
+import { successHaptic } from '@/../src/feedback/haptics';
 import { nextMonth, occurrenceDate } from '@/../src/domain/recurrence';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
@@ -41,6 +44,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
+import { SuccessNote } from '@/components/ui/success-note';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -84,6 +88,10 @@ function QuickExpenseForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  // Aviso de 80% do planejado da categoria, mostrado junto do "Gasto salvo".
+  const [budgetNote, setBudgetNote] = useState<string | null>(null);
+  // Muda a cada salvamento para o check animar de novo.
+  const [savedCount, setSavedCount] = useState(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -180,6 +188,21 @@ function QuickExpenseForm() {
       } else {
         await insertTransaction(db, cents, categoryId, date, description);
       }
+      successHaptic();
+      let note: string | null = null;
+      if (!installmentsOn) {
+        try {
+          const usage = await getCategoryUsage(db, categoryId, monthFromDate(date));
+          const name = categories.find((category) => category.id === categoryId)?.name ?? 'A categoria';
+          note = usage
+            ? alertAfterSave(name, usage.spentCents - cents, usage.spentCents, usage.plannedCents)
+            : null;
+        } catch {
+          // O aviso é um extra; o gasto já foi salvo.
+        }
+      }
+      setBudgetNote(note);
+      setSavedCount((count) => count + 1);
       setValue('');
       setDescription('');
       setSuggestions([]);
@@ -536,11 +559,7 @@ function QuickExpenseForm() {
           </View>
 
           {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
-          {message ? (
-            <ThemedText accessibilityRole="text" accessibilityLiveRegion="polite" style={[styles.success, { color: colors.success }]}>
-              {message}
-            </ThemedText>
-          ) : null}
+          {message ? <SuccessNote key={savedCount} message={message} detail={budgetNote} /> : null}
           <Button
             onPress={() => void save()}
             disabled={saving || categories.length === 0}
@@ -613,5 +632,4 @@ const styles = StyleSheet.create({
   save: { marginTop: Spacing.four },
   disabled: { opacity: 0.45 },
   error: { marginTop: Spacing.two },
-  success: { marginTop: Spacing.two },
 });

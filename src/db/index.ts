@@ -23,8 +23,8 @@ export {
   updateTransaction,
 } from './transactions';
 export type { DescriptionSuggestion, Transaction } from './transactions';
-export { getMonthlyReport, getMonthSummary } from './reports';
-export type { MonthlyCategoryTotal, MonthlyReport } from './reports';
+export { getCategoryUsage, getMonthlyReport, getMonthSummary, getSpendingHistory } from './reports';
+export type { MonthHistoryPoint, MonthlyCategoryTotal, MonthlyReport } from './reports';
 export {
   copyPlanFromPreviousMonth,
   getMonth,

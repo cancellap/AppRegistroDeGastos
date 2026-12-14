@@ -3,6 +3,7 @@ import {
   DefaultTheme,
   Stack,
   ThemeProvider,
+  useRouter,
   useSegments,
 } from "expo-router";
 import {
@@ -23,11 +24,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Platform, useColorScheme } from "react-native";
 
 import { initializeDatabase } from "@/../src/db";
+import {
+  configureNotifications,
+  useReminderTap,
+} from "@/../src/notifications/reminder";
 import { OpeningSplash } from "@/components/opening-splash";
 import { Colors } from "@/constants/theme";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 SplashScreen.preventAutoHideAsync();
+configureNotifications();
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
@@ -54,6 +60,15 @@ export default function TabLayout() {
       setDatabaseReady(true);
     }
   }, []);
+  const router = useRouter();
+  const appReady = databaseReady && (fontsLoaded || Boolean(fontError));
+  useReminderTap(
+    useCallback(() => {
+      if (!appReady) return false;
+      router.push("/lancamento");
+      return true;
+    }, [appReady, router]),
+  );
   const dark = colorScheme === "dark";
   const palette = Colors[dark ? "dark" : "light"];
   const base = dark ? DarkTheme : DefaultTheme;

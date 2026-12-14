@@ -1,11 +1,12 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef, type ReactNode } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Animated,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,6 +32,7 @@ import {
   localDateString,
   shiftDateString,
 } from '@/../src/domain/date';
+import { searchTransactions } from '@/../src/domain/insights';
 import {
   formatCents,
   formatCentsForInput,
@@ -122,11 +124,20 @@ function groupByDate(items: Transaction[]): [string, Transaction[]][] {
 
 export default function ExpensesScreen() {
   const db = useSQLiteContext();
-  const { month, categoryId } = useLocalSearchParams<{ month?: string; categoryId?: string }>();
+  const { month, categoryId, busca } = useLocalSearchParams<{
+    month?: string;
+    categoryId?: string;
+    busca?: string;
+  }>();
   const router = useRouter();
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const [items, setItems] = useState<Transaction[]>([]);
+  // Busca: procura em todos os meses, não só no período da tela.
+  const [query, setQuery] = useState('');
+  const [allItems, setAllItems] = useState<Transaction[] | null>(null);
+  const searchRef = useRef<ElementRef<typeof TextInput>>(null);
+  const searching = query.trim().length > 0;
   const [filterName, setFilterName] = useState<string | null>(null);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -180,6 +191,7 @@ export default function ExpensesScreen() {
     try {
       await deleteTransaction(db, item.id);
       setItems((current) => current.filter((entry) => entry.id !== item.id));
+      setAllItems((current) => current?.filter((entry) => entry.id !== item.id) ?? null);
       setPendingDelete((current) => current?.id === item.id ? null : current);
       if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
     } catch {
@@ -257,6 +269,7 @@ export default function ExpensesScreen() {
     try {
       await updateTransaction(db, edit.id, cents, edit.categoryId, edit.date, edit.description);
       setEdit(null);
+      setAllItems(null);
       await load();
     } catch {
       setError('Não foi possível editar o gasto. Tente novamente.');
@@ -278,6 +291,26 @@ export default function ExpensesScreen() {
       });
     return () => { active = false; };
   }, [db, edit?.description]);
+
+  useEffect(() => {
+    if (!searching || allItems !== null) return;
+    let active = true;
+    void getTransactions(db)
+      .then((all) => { if (active) setAllItems(all); })
+      .catch(() => {
+        if (active) setError('Não foi possível buscar os gastos. Tente novamente.');
+      });
+    return () => { active = false; };
+  }, [db, searching, allItems]);
+
+  useEffect(() => {
+    if (busca !== '1' || loading) return;
+    const timer = setTimeout(() => searchRef.current?.focus(), 150);
+    return () => clearTimeout(timer);
+  }, [busca, loading]);
+
+  const results = searching ? searchTransactions(allItems ?? [], query) : null;
+  const visible = results ?? items;
 
   if (loading) {
     return <ActivityIndicator accessibilityLabel="Carregando gastos" style={styles.loader} color={colors.text} />;
@@ -307,8 +340,42 @@ export default function ExpensesScreen() {
               </Pressable>
             </View>
           ) : null}
+          <View style={[styles.search, { backgroundColor: colors.backgroundElement }]}>
+            <AppIcon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} color={colors.textSecondary} size={18} />
+            <TextInput
+              ref={searchRef}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Buscar por descrição, categoria ou valor"
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel="Buscar gastos em todos os meses"
+              returnKeyType="search"
+              autoCorrect={false}
+              style={[styles.searchInput, { color: colors.text }]}
+            />
+            {searching ? (
+              <Pressable
+                onPress={() => setQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel="Limpar busca"
+                hitSlop={8}
+                style={styles.searchClear}
+              >
+                <AppIcon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} color={colors.textSecondary} size={18} />
+              </Pressable>
+            ) : null}
+          </View>
+          {results ? (
+            <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
+              {allItems === null
+                ? 'Buscando…'
+                : results.length === 0
+                  ? 'Nada encontrado em nenhum mês.'
+                  : `${results.length === 1 ? '1 gasto' : `${results.length} gastos`} em todos os meses · ${formatCents(results.reduce((sum, item) => sum + item.valueCents, 0))}`}
+            </ThemedText>
+          ) : null}
           {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
-          {items.length === 0 && !pendingDelete ? (
+          {results ? null : items.length === 0 && !pendingDelete ? (
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               {filterName
                 ? 'Nenhum gasto desta categoria no período.'
@@ -316,7 +383,8 @@ export default function ExpensesScreen() {
                   ? 'Nenhum gasto neste mês.'
                   : 'Nenhum gasto lançado ainda.'}
             </ThemedText>
-          ) : groupByDate(items.filter((item) => item.id !== pendingDelete?.id)).map(([date, dayItems]) => (
+          ) : null}
+          {results === null && items.length === 0 && !pendingDelete ? null : groupByDate(visible.filter((item) => item.id !== pendingDelete?.id)).map(([date, dayItems]) => (
             <View key={date} style={styles.group}>
               <ThemedText type="smallBold" themeColor="textSecondary" style={styles.dateHeading}>{formatDateForDisplay(date)}</ThemedText>
               {dayItems.map((item) => (
@@ -515,6 +583,9 @@ const styles = StyleSheet.create({
   screenTitle: { marginTop: Spacing.two },
   titleBlock: { gap: Spacing.half },
   flexShrink: { flexShrink: 1 },
+  search: { minHeight: 48, borderRadius: Radius.pill, paddingLeft: Spacing.three, paddingRight: Spacing.one, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  searchInput: { flex: 1, minHeight: 48, fontFamily: FontFamily.body, fontSize: 16, ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null) },
+  searchClear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   filterChip: { minHeight: 52, borderRadius: Radius.medium, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   filterClear: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.three },
   dateHeading: { marginTop: Spacing.two, marginLeft: Spacing.one },

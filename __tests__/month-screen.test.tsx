@@ -178,7 +178,7 @@ describe('tela Mês', () => {
     });
     const screen = await renderScreen();
 
-    await waitFor(() => expect(screen.getByText('Treco')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('Treco').length).toBeGreaterThan(0));
     expect(screen.getByText('passou R$ 1254')).toBeTruthy();
   });
 
@@ -198,7 +198,7 @@ describe('tela Mês', () => {
     });
     const screen = await renderScreen();
 
-    await waitFor(() => expect(screen.getByText('Treco')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('Treco').length).toBeGreaterThan(0));
     expect(screen.getByText('sobram R$ 30000')).toBeTruthy();
   });
 
@@ -228,11 +228,17 @@ describe('tela Mês', () => {
     });
     const screen = await renderScreen();
 
-    await waitFor(() => expect(screen.getByText('Lazer')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('Lazer').length).toBeGreaterThan(0));
     expect(screen.getByText('passou R$ 5000')).toBeTruthy();
     expect(screen.getByText('R$ 20000')).toBeTruthy();
     expect(screen.getByText('faltam guardar R$ 150000')).toBeTruthy();
     expect(screen.getByText('R$ 40000 de R$ 35000')).toBeTruthy();
+    // Alerta de 80%: só Lazer (114%); Transporte usou 28%.
+    expect(screen.getByText('Uma categoria perto do limite')).toBeTruthy();
+    expect(screen.getByText('passou · 114%')).toBeTruthy();
+    // Resumo da rosca leva aos gráficos do mês.
+    await fireEvent.press(screen.getByLabelText('Ver gráficos do mês'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/graficos', params: { month: '2027-01' } });
 
     fireEvent.press(screen.getByLabelText('Ver detalhe do mês'));
     await waitFor(() => {
