@@ -86,7 +86,7 @@ describe('tela inicial', () => {
   it('exibe valor categoria e data em português brasileiro', async () => {
     const screen = await renderLoaded();
 
-    expect(screen.getByLabelText('Valor do gasto')).toHaveProp('keyboardType', 'decimal-pad');
+    expect(screen.getByLabelText('Valor do gasto')).toHaveProp('keyboardType', 'number-pad');
     expect(screen.getByText('Valor')).toBeTruthy();
     expect(screen.getByText('Categoria')).toBeTruthy();
     expect(screen.getByText('Data')).toBeTruthy();

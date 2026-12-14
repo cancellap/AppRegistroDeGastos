@@ -120,7 +120,7 @@ describe('Repetir todo mês no lançamento', () => {
     const screen = await render(<QuickExpenseScreen />);
     await waitFor(() => expect(screen.getByLabelText('Categoria Mensalidades')).toBeTruthy());
 
-    await type(screen.getByLabelText('Valor do gasto'), '12');
+    await type(screen.getByLabelText('Valor do gasto'), '12,00');
     await press(screen.getByLabelText('Salvar gasto'));
 
     await waitFor(() => expect(insertTransaction).toHaveBeenCalled());

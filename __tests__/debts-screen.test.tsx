@@ -139,8 +139,8 @@ describe('aba Pendências', () => {
     await waitFor(() => expect(screen.getByLabelText('Editar Eu devo de Bia')).toBeTruthy());
 
     await press(screen.getByLabelText('Editar Eu devo de Bia'));
-    expect(screen.getByLabelText('Valor da pendência').props.value).toBe('25,00');
-    await type(screen.getByLabelText('Valor da pendência'), '30');
+    expect(screen.getByLabelText('Valor da pendência').props.value).toBe('R$ 25,00');
+    await type(screen.getByLabelText('Valor da pendência'), '30,00');
     await press(screen.getByLabelText('Salvar alterações da pendência'));
     await waitFor(() => expect(updateDebt).toHaveBeenCalledWith(expect.anything(), 2, {
       kind: 'owe', person: 'Bia', description: '', amountCents: 3000, date: '2026-12-01',

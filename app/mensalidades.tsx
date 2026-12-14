@@ -32,6 +32,7 @@ import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { fieldStyles } from '@/components/ui/field-styles';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -252,10 +253,9 @@ export default function RecurringExpensesScreen() {
                             <View style={styles.editorRow}>
                               <View style={styles.editorField}>
                                 <ThemedText type="small" themeColor="textSecondary">Valor</ThemedText>
-                                <TextInput
+                                <MoneyInput
                                   value={draft.value}
                                   onChangeText={(value) => setDraft({ ...draft, value })}
-                                  keyboardType="decimal-pad"
                                   accessibilityLabel="Valor da mensalidade"
                                   style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.background }]}
                                 />

@@ -43,6 +43,7 @@ import { AppIcon } from '@/components/app-icon';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, IconButton } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
@@ -392,10 +393,9 @@ export default function ExpensesScreen() {
                 <View style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
                   {edit?.id === item.id ? (
                     <>
-                      <TextInput
+                      <MoneyInput
                         value={edit.value}
                         onChangeText={(value) => setEdit({ ...edit, value })}
-                        keyboardType="decimal-pad"
                         accessibilityLabel="Valor do gasto em edição"
                         style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.background }]}
                       />

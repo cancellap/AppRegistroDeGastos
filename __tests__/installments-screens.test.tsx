@@ -96,7 +96,7 @@ describe('Parcelar no lançamento', () => {
     const screen = await render(<QuickExpenseScreen />);
     await waitFor(() => expect(screen.getByLabelText('Categoria Compras')).toBeTruthy());
 
-    await type(screen.getByLabelText('Valor do gasto'), '100');
+    await type(screen.getByLabelText('Valor do gasto'), '100,00');
     await type(screen.getByLabelText('Descrição do gasto'), 'Fone');
     await press(screen.getByLabelText('Parcelar'));
     expect(screen.getByText('Valor total da compra')).toBeTruthy();
@@ -120,7 +120,7 @@ describe('Parcelar no lançamento', () => {
     const screen = await render(<QuickExpenseScreen />);
     await waitFor(() => expect(screen.getByLabelText('Categoria Compras')).toBeTruthy());
 
-    await type(screen.getByLabelText('Valor do gasto'), '1000');
+    await type(screen.getByLabelText('Valor do gasto'), '1000,00');
     await press(screen.getByLabelText('Parcelar'));
     await press(screen.getByLabelText('Parcelar em 10x'));
     for (let step = 0; step < 7; step += 1) {

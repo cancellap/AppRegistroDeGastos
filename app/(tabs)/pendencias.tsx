@@ -33,6 +33,7 @@ import { AddExpenseButton } from '@/components/ui/add-expense-button';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fieldStyles } from '@/components/ui/field-styles';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -280,13 +281,10 @@ export default function PendingScreen() {
         ) : null}
 
         <ThemedText type="smallBold" themeColor="textSecondary" style={fieldStyles.label}>Valor</ThemedText>
-        <TextInput
+        <MoneyInput
           ref={valueRef}
           value={current.value}
           onChangeText={(value) => { setForm({ ...current, value }); setError(''); }}
-          keyboardType="decimal-pad"
-          placeholder="R$ 0,00"
-          placeholderTextColor={colors.textSecondary}
           accessibilityLabel="Valor da pendência"
           style={[fieldStyles.input, { backgroundColor: colors.background, color: colors.text }]}
         />

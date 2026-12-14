@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +24,7 @@ import {
 import { localDateString } from '@/../src/domain/date';
 import { formatCentsForInput, parseCents } from '@/../src/domain/money';
 import { fieldStyles } from '@/components/ui/field-styles';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
@@ -110,10 +110,10 @@ export default function PlanningScreen() {
   }
 
   async function save() {
-    const incomeCents = parseCents(income);
+    const incomeCents = parseCents(income || '0');
     const parsedBudgets = categories.map((category) => ({
       categoryId: category.id,
-      cents: parseCents(budgets[category.id] ?? '0'),
+      cents: parseCents(budgets[category.id] || '0'),
     }));
     if (incomeCents === null || parsedBudgets.some((budget) => budget.cents === null)) {
       setError('Informe valores válidos, como 1200,00.');
@@ -172,10 +172,9 @@ export default function PlanningScreen() {
               <ThemedText type="smallBold">Copiar do mês anterior</ThemedText>
             </Pressable>
             <ThemedText type="smallBold" style={styles.fieldLabel}>Renda mensal</ThemedText>
-            <TextInput
+            <MoneyInput
               value={income}
               onChangeText={setIncome}
-              keyboardType="decimal-pad"
               accessibilityLabel="Renda mensal"
               style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.backgroundElement }]}
             />
@@ -190,10 +189,9 @@ export default function PlanningScreen() {
                 <ThemedText style={styles.categoryName} numberOfLines={1}>
                   {category.name}{category.archivedAt ? ' (arquivada)' : ''}
                 </ThemedText>
-                <TextInput
-                  value={budgets[category.id] ?? '0,00'}
+                <MoneyInput
+                  value={budgets[category.id] ?? ''}
                   onChangeText={(value) => setBudgets((current) => ({ ...current, [category.id]: value }))}
-                  keyboardType="decimal-pad"
                   accessibilityLabel={`Planejado para ${category.name}`}
                   style={[fieldStyles.input, styles.budgetInput, { color: colors.text, backgroundColor: colors.backgroundElement }]}
                 />

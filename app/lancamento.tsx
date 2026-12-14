@@ -34,7 +34,7 @@ import {
 } from '@/../src/domain/installments';
 import { isValidMonthString, monthFromDate } from '@/../src/domain/month';
 import { alertAfterSave } from '@/../src/domain/insights';
-import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
+import { formatCents, formatMoneyInputDisplay, isPositiveCents, parseCents } from '@/../src/domain/money';
 import { successHaptic } from '@/../src/feedback/haptics';
 import { nextMonth, occurrenceDate } from '@/../src/domain/recurrence';
 import { AppIcon } from '@/components/app-icon';
@@ -44,6 +44,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
+import { MoneyInput } from '@/components/ui/money-input';
 import { SuccessNote } from '@/components/ui/success-note';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
@@ -273,17 +274,14 @@ function QuickExpenseForm() {
           <ThemedText themeColor="textSecondary" type="small" style={styles.amountLabel}>
             {installmentsOn ? 'Valor total da compra' : 'Valor'}
           </ThemedText>
-          <TextInput
+          <MoneyInput
             ref={inputRef}
             value={value}
             onChangeText={(text) => { setValue(text); setMessage(''); setError(''); }}
-            keyboardType="decimal-pad"
-            placeholder="R$ 0,00"
-            placeholderTextColor={colors.textSecondary}
             accessibilityLabel="Valor do gasto"
             returnKeyType="done"
             onSubmitEditing={() => void save()}
-            style={[styles.valueInput, { color: colors.text }]}
+            style={[styles.valueInput, { color: colors.text, fontSize: valueFontSize(formatMoneyInputDisplay(value).length) }]}
           />
           </View>
 
@@ -633,3 +631,10 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   error: { marginTop: Spacing.two },
 });
+
+/** Valores grandes encolhem para caber na largura do celular sem cortar o "R$". */
+function valueFontSize(length: number): number {
+  if (length <= 11) return 52;
+  if (length <= 14) return 40;
+  return 30;
+}
