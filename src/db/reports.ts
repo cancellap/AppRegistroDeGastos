@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { monthDateRange } from '../domain/month';
+import { monthDateRange, shiftMonthString } from '../domain/month';
 
 export type MonthlyCategoryTotal = {
   categoryId: number;
@@ -53,3 +53,58 @@ export async function getMonthlyReport(
 
 // Nome explícito para consumidores que preferem a terminologia "resumo".
 export const getMonthSummary = getMonthlyReport;
+
+export type MonthHistoryPoint = {
+  month: string;
+  spentCents: number;
+};
+
+/**
+ * Total gasto em cada um dos `count` meses que terminam em `lastMonth`
+ * (meses sem gasto vêm com zero), do mais antigo para o mais recente.
+ */
+export async function getSpendingHistory(
+  db: SQLiteDatabase,
+  lastMonth: string,
+  count: number,
+): Promise<MonthHistoryPoint[]> {
+  const months = Array.from({ length: count }, (_, index) =>
+    shiftMonthString(lastMonth, index - count + 1),
+  );
+  const { start } = monthDateRange(months[0]);
+  const { end } = monthDateRange(lastMonth);
+  const rows = await db.getAllAsync<{ month: string; spentCents: number }>(
+    `SELECT substr(date, 1, 7) AS month, SUM(value_cents) AS spentCents
+       FROM transactions
+      WHERE date >= ? AND date < ?
+      GROUP BY substr(date, 1, 7)`,
+    start,
+    end,
+  );
+  const byMonth = new Map(rows.map((row) => [row.month, row.spentCents]));
+  return months.map((month) => ({ month, spentCents: byMonth.get(month) ?? 0 }));
+}
+
+/** Planejado e gasto de uma categoria num mês; null se o mês não tem plano para ela. */
+export async function getCategoryUsage(
+  db: SQLiteDatabase,
+  categoryId: number,
+  month: string,
+): Promise<{ plannedCents: number; spentCents: number } | null> {
+  const budget = await db.getFirstAsync<{ plannedCents: number }>(
+    'SELECT planned_cents AS plannedCents FROM monthly_budgets WHERE month = ? AND category_id = ?',
+    month,
+    categoryId,
+  );
+  if (!budget || budget.plannedCents <= 0) return null;
+  const { start, end } = monthDateRange(month);
+  const spent = await db.getFirstAsync<{ spentCents: number | null }>(
+    `SELECT COALESCE(SUM(value_cents), 0) AS spentCents
+       FROM transactions
+      WHERE category_id = ? AND date >= ? AND date < ?`,
+    categoryId,
+    start,
+    end,
+  );
+  return { plannedCents: budget.plannedCents, spentCents: spent?.spentCents ?? 0 };
+}

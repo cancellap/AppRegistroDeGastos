@@ -32,15 +32,20 @@ import {
   type MonthCategorySummaryInput,
   type MonthSummary,
 } from "@/../src/domain/month";
+import { budgetAlerts, donutSlices } from "@/../src/domain/insights";
+import { getReminder, reminderSupported } from "@/../src/notifications/reminder";
+import { formatTime } from "@/../src/notifications/time";
 import type { SymbolViewProps } from "expo-symbols";
 
 import { AppIcon } from "@/components/app-icon";
 import { CategoryIcon } from "@/components/category-icon";
+import { Donut, sliceColor } from "@/components/charts/donut";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { AddExpenseButton } from "@/components/ui/add-expense-button";
 import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CountUpCents } from "@/components/ui/count-up";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import {
   Colors,
@@ -119,6 +124,21 @@ export default function MonthScreen() {
   const [monthOffset] = useState(() => new Animated.Value(16));
   const [loadedMonth, setLoadedMonth] = useState<string | null>(null);
   const loadSequence = useRef(0);
+  const [reminder, setReminder] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void getReminder()
+        .then((time) => {
+          if (active) setReminder(time ? formatTime(time) : null);
+        })
+        .catch(() => undefined);
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   useEffect(() => {
     if (!loadedMonth) return;
@@ -301,6 +321,19 @@ export default function MonthScreen() {
     },
   ];
 
+  const alerts = summary ? budgetAlerts(summary.categories) : [];
+  const chartSlices = summary
+    ? donutSlices(
+        summary.categories.map((category) => ({
+          key: String(category.categoryId),
+          label: category.categoryName,
+          cents: category.spentCents,
+          color: category.color ?? null,
+        })),
+        5,
+      )
+    : [];
+
   const usedPercent =
     summary && summary.plannedCents > 0
       ? Math.round((summary.spentCents / summary.plannedCents) * 100)
@@ -339,6 +372,11 @@ export default function MonthScreen() {
               </ThemedText>
             </Pressable>
             <View style={styles.arrows}>
+              <IconButton
+                onPress={() => router.push({ pathname: "/explore", params: { busca: "1" } } as never)}
+                accessibilityLabel="Buscar gastos"
+                icon={{ ios: "magnifyingglass", android: "search", web: "search" }}
+              />
               <IconButton
                 onPress={() => changeMonth(shiftMonth(month, -1))}
                 accessibilityLabel="Mês anterior"
@@ -467,17 +505,17 @@ export default function MonthScreen() {
                       size={18}
                     />
                   </View>
-                  <ThemedText
+                  <CountUpCents
+                    cents={summary.freeToSpendCents}
                     type="display"
                     adjustsFontSizeToFit
                     numberOfLines={1}
                     style={[
                       styles.onAccent,
+                      styles.tabular,
                       summary.freeToSpendCents < 0 && { color: Colors.light.danger },
                     ]}
-                  >
-                    {formatCents(summary.freeToSpendCents)}
-                  </ThemedText>
+                  />
                   {usedPercent !== null ? (
                     <ProgressBar
                       value={usedPercent}
@@ -505,7 +543,7 @@ export default function MonthScreen() {
                       </ThemedText>
                     </View>
                     {usedPercent !== null ? (
-                      <View style={[styles.heroStat, styles.alignEnd]}>
+                      <View style={styles.heroStatEnd}>
                         <ThemedText type="caption" style={styles.onAccentMuted}>
                           Usado do plano
                         </ThemedText>
@@ -568,6 +606,49 @@ export default function MonthScreen() {
                 </Card>
               ) : null}
 
+              {alerts.length > 0 && !preview ? (
+                <Card style={styles.alerts} accessibilityRole="summary">
+                  <View style={styles.alertsHeader}>
+                    <View style={[styles.alertIcon, { backgroundColor: colors.accent }]}>
+                      <AppIcon
+                        name={{ ios: "exclamationmark", android: "priority_high", web: "priority_high" }}
+                        color={colors.onAccent}
+                        size={16}
+                      />
+                    </View>
+                    <ThemedText type="smallBold" style={styles.flexShrink}>
+                      {alerts.length === 1
+                        ? "Uma categoria perto do limite"
+                        : `${alerts.length} categorias perto do limite`}
+                    </ThemedText>
+                  </View>
+                  {alerts.slice(0, 3).map((alert) => (
+                    <Pressable
+                      key={alert.categoryId}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/explore",
+                          params: { month, categoryId: String(alert.categoryId) },
+                        } as never)
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`${alert.categoryName}: ${alert.percent}% do planejado${alert.over ? ", passou do limite" : ""}. Ver gastos`}
+                      style={({ pressed }) => [styles.alertRow, pressed && styles.pressed]}
+                    >
+                      <ThemedText type="small" numberOfLines={1} style={styles.flexShrink}>
+                        {alert.categoryName}
+                      </ThemedText>
+                      <ThemedText
+                        type="smallBold"
+                        style={[styles.tabular, { color: alert.over ? colors.danger : colors.text }]}
+                      >
+                        {alert.over ? `passou · ${alert.percent}%` : `${alert.percent}%`}
+                      </ThemedText>
+                    </Pressable>
+                  ))}
+                </Card>
+              ) : null}
+
               <View style={styles.shortcuts}>
                 {shortcuts.map((shortcut) => (
                   <Pressable
@@ -591,6 +672,52 @@ export default function MonthScreen() {
                   </Pressable>
                 ))}
               </View>
+
+              {chartSlices.length > 0 ? (
+                <Pressable
+                  onPress={() =>
+                    router.push({ pathname: "/graficos", params: { month } } as never)
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver gráficos do mês"
+                  style={({ pressed }) => [
+                    styles.chartCard,
+                    { backgroundColor: colors.backgroundElement },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Donut slices={chartSlices} size={84} thickness={12} />
+                  <View style={styles.chartLegend}>
+                    <ThemedText type="smallBold">Para onde foi o dinheiro</ThemedText>
+                    {chartSlices.slice(0, 3).map((slice) => (
+                      <View key={slice.key} style={styles.chartLegendRow}>
+                        <View
+                          style={[
+                            styles.swatch,
+                            { backgroundColor: sliceColor(slice, colors.textSecondary) },
+                          ]}
+                        />
+                        <ThemedText
+                          type="caption"
+                          themeColor="textSecondary"
+                          numberOfLines={1}
+                          style={styles.flexShrink}
+                        >
+                          {slice.label}
+                        </ThemedText>
+                        <ThemedText type="caption" style={[styles.pushRight, styles.tabular]}>
+                          {Math.round(slice.share * 100)}%
+                        </ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                  <AppIcon
+                    name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                    color={colors.textSecondary}
+                    size={18}
+                  />
+                </Pressable>
+              ) : null}
 
               {summary ? (
                 <>
@@ -789,12 +916,47 @@ export default function MonthScreen() {
                 </Card>
               )}
 
+              {reminderSupported ? (
+                <Pressable
+                  onPress={() => router.push("/lembrete" as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    reminder ? `Lembrete diário às ${reminder}` : "Lembrete diário desligado"
+                  }
+                  style={({ pressed }) => [
+                    styles.dataLink,
+                    { backgroundColor: colors.backgroundElement },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View style={[styles.dataLinkIcon, { backgroundColor: colors.dataSoft }]}>
+                    <AppIcon
+                      name={{ ios: "bell", android: "notifications", web: "notifications" }}
+                      color={colors.data}
+                      size={20}
+                    />
+                  </View>
+                  <View style={styles.dataLinkText}>
+                    <ThemedText type="smallBold">Lembrete diário</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {reminder ? `Todo dia às ${reminder}` : "Desligado"}
+                    </ThemedText>
+                  </View>
+                  <AppIcon
+                    name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                    color={colors.textSecondary}
+                    size={18}
+                  />
+                </Pressable>
+              ) : null}
+
               <Pressable
                 onPress={() => router.push("/dados" as never)}
                 accessibilityRole="button"
                 accessibilityLabel="Importar da planilha e fazer backup"
                 style={({ pressed }) => [
                   styles.dataLink,
+                  reminderSupported && styles.dataLinkFollowing,
                   { backgroundColor: colors.backgroundElement },
                   pressed && styles.pressed,
                 ]}
@@ -853,7 +1015,6 @@ const styles = StyleSheet.create({
   loader: { marginTop: Spacing.five },
   stateBlock: { gap: Spacing.three },
   alignStart: { alignSelf: "flex-start" },
-  alignEnd: { alignItems: "flex-end" },
   hero: {
     borderRadius: Radius.hero,
     padding: Spacing.four - 2,
@@ -870,6 +1031,8 @@ const styles = StyleSheet.create({
   onAccentMuted: { color: Colors.light.onAccent, opacity: 0.72 },
   heroStats: { flexDirection: "row", gap: Spacing.two },
   heroStat: { flex: 1 },
+  // "Usado do plano" ocupa só o necessário, para Renda e Gastos caberem numa linha.
+  heroStatEnd: { alignItems: "flex-end" },
   details: {
     borderTopWidth: 1,
     paddingTop: Spacing.two,
@@ -911,6 +1074,35 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dataLinkText: { flex: 1, gap: 2 },
+  dataLinkFollowing: { marginTop: -Spacing.one },
+  tabular: { fontVariant: ["tabular-nums"] },
+  alerts: { gap: Spacing.one, paddingVertical: Spacing.three - 4 },
+  alertsHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.two, marginBottom: Spacing.one },
+  alertIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  alertRow: {
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Spacing.two,
+    paddingLeft: 26 + Spacing.two,
+  },
+  chartCard: {
+    borderRadius: Radius.large,
+    padding: Spacing.three,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+  },
+  chartLegend: { flex: 1, minWidth: 0, gap: Spacing.one },
+  chartLegendRow: { flexDirection: "row", alignItems: "center", gap: Spacing.two },
+  swatch: { width: 10, height: 10, borderRadius: 3 },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",

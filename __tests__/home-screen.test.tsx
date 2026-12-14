@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import HomeScreen from '@/lancamento';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
+import { successHaptic } from '@/../src/feedback/haptics';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 
@@ -27,6 +28,8 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
     DateTimePicker: MockDateTimePicker,
   };
 });
+
+jest.mock('@/../src/feedback/haptics', () => ({ successHaptic: jest.fn() }));
 
 let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
@@ -158,6 +161,30 @@ describe('tela inicial', () => {
     );
     expect(screen.getByText('Gasto salvo')).toBeTruthy();
     expect(input).toHaveProp('value', '');
+  });
+
+  it('ao salvar vibra e avisa quando a categoria passa de 80% do planejado', async () => {
+    jest.mocked(successHaptic).mockClear();
+    const db = useSQLiteContext() as unknown as { getFirstAsync: jest.Mock };
+    const original = db.getFirstAsync.getMockImplementation();
+    db.getFirstAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes('FROM monthly_budgets')) return { plannedCents: 10000 };
+      if (sql.includes('COALESCE(SUM(value_cents), 0) AS spentCents')) return { spentCents: 8500 };
+      return original ? original(sql) : null;
+    });
+    const screen = await renderLoaded();
+    await act(async () => {
+      await fireEvent.changeText(screen.getByLabelText('Valor do gasto'), '12,34');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('Salvar gasto'));
+    });
+
+    await waitFor(() => expect(screen.getByText('Gasto salvo')).toBeTruthy());
+    expect(successHaptic).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Alimentação já usou 85% do planejado.')).toBeTruthy();
+    db.getFirstAsync.mockImplementation(original);
   });
 
   it('aberto a partir de um mês passado, começa naquele mês', async () => {
