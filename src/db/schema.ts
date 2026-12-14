@@ -12,6 +12,7 @@ import * as categorySavingsMigration from './migrations/010_category_savings';
 import * as recurringExpensesMigration from './migrations/011_recurring_expenses';
 import * as installmentsMigration from './migrations/012_installments';
 import * as debtsMigration from './migrations/013_debts';
+import * as investmentsMigration from './migrations/014_investments';
 
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
@@ -30,6 +31,7 @@ export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
     recurringExpensesMigration,
     installmentsMigration,
     debtsMigration,
+    investmentsMigration,
   ];
   const migrationTable = await db.getFirstAsync<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
