@@ -33,3 +33,13 @@ export {
   updateMonthlyIncome,
 } from './months';
 export type { MonthlyBudget, MonthlyPlan } from './months';
+export {
+  applyRecurringExpenses,
+  endRecurringExpense,
+  getRecurringExpenses,
+  insertRecurringTransaction,
+  pauseRecurringExpense,
+  resumeRecurringExpense,
+  updateRecurringExpense,
+} from './recurring';
+export type { RecurringExpense, RecurringExpenseInput, RecurringStatus } from './recurring';

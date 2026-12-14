@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
+  applyRecurringExpenses,
   getCategories,
   getMonth,
   getMonthlyReport,
@@ -26,6 +27,7 @@ import { formatDateForDisplay, localDateString } from "@/../src/domain/date";
 import { formatCents } from "@/../src/domain/money";
 import {
   calculateMonthSummary,
+  monthFromDate,
   type MonthCategorySummaryInput,
   type MonthSummary,
 } from "@/../src/domain/month";
@@ -140,6 +142,12 @@ export default function MonthScreen() {
     setError("");
     setCopied(false);
     try {
+      try {
+        // Mensalidades: lança o que faltar até o mês atual, sem duplicar.
+        await applyRecurringExpenses(db, monthFromDate(localDateString()));
+      } catch {
+        // Uma falha aqui não impede de ver o mês; tenta de novo no próximo foco.
+      }
       const existing = await getMonth(db, month);
       const loadedPlan = existing ?? (await getOrCreateMonth(db, month));
       const [loadedTransactions, loadedReport, loadedCategories, savingsIds] =
@@ -444,6 +452,17 @@ export default function MonthScreen() {
                   ]}
                 >
                   <ThemedText type="smallBold">Categorias</ThemedText>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push("/mensalidades" as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver mensalidades"
+                  style={[
+                    styles.quickLink,
+                    { backgroundColor: colors.backgroundElement },
+                  ]}
+                >
+                  <ThemedText type="smallBold">Mensalidades</ThemedText>
                 </Pressable>
                 <Pressable
                   onPress={() =>

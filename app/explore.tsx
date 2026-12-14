@@ -439,6 +439,9 @@ export default function ExpensesScreen() {
                         <ThemedText themeColor="textSecondary">
                           {item.description || `${item.categoryName}${item.categoryArchived ? ' (arquivada)' : ''}`}
                         </ThemedText>
+                        {item.recurrenceId ? (
+                          <ThemedText type="small" themeColor="textSecondary">↻ Mensalidade</ThemedText>
+                        ) : null}
                       </View>
                       <Pressable onPress={() => startEdit(item)} accessibilityRole="button" accessibilityLabel={`Editar gasto de ${formatCents(item.valueCents)}`} style={styles.iconAction}>
                         <ThemedText>Editar</ThemedText>

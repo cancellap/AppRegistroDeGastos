@@ -16,12 +16,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   getActiveCategories,
   getDescriptionSuggestions,
+  applyRecurringExpenses,
   getLastCategoryId,
+  insertRecurringTransaction,
   insertTransaction,
   type Category,
   type DescriptionSuggestion,
 } from '@/../src/db';
 import { formatDateForDisplay, localDateString, shiftDateString } from '@/../src/domain/date';
+import { monthFromDate } from '@/../src/domain/month';
 import { isPositiveCents, parseCents } from '@/../src/domain/money';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
@@ -46,6 +49,7 @@ function QuickExpenseForm() {
   // Só mostra sugestões enquanto o usuário digita; escolher uma ou salvar fecha a lista.
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -116,12 +120,21 @@ function QuickExpenseForm() {
     setError('');
     setSaving(true);
     try {
-      await insertTransaction(db, cents, categoryId, date, description);
+      if (repeatMonthly) {
+        await insertRecurringTransaction(db, cents, categoryId, date, description);
+        // Gasto retroativo de outro mês: lança também os meses seguintes até hoje.
+        await applyRecurringExpenses(db, monthFromDate(today));
+      } else {
+        await insertTransaction(db, cents, categoryId, date, description);
+      }
       setValue('');
       setDescription('');
       setSuggestions([]);
       setSuggestionsOpen(false);
-      setMessage('Gasto salvo');
+      setMessage(repeatMonthly
+        ? `Gasto salvo. Ele se repete todo dia ${Number(date.slice(8, 10))}.`
+        : 'Gasto salvo');
+      setRepeatMonthly(false);
       inputRef.current?.focus();
     } catch {
       setError('Não foi possível salvar. Tente novamente.');
@@ -274,6 +287,40 @@ function QuickExpenseForm() {
             />
           ) : null}
 
+          <Pressable
+            onPress={() => { setRepeatMonthly((current) => !current); setMessage(''); }}
+            accessibilityRole="switch"
+            accessibilityLabel="Repetir todo mês"
+            accessibilityState={{ checked: repeatMonthly }}
+            style={[
+              styles.repeatRow,
+              { backgroundColor: repeatMonthly ? colors.backgroundSelected : colors.backgroundElement },
+            ]}
+          >
+            <View style={styles.repeatText}>
+              <ThemedText type="smallBold">↻ Repetir todo mês</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {repeatMonthly
+                  ? `Lança sozinho todo dia ${Number(date.slice(8, 10))}${Number(date.slice(8, 10)) > 28 ? ' (ou no último dia do mês)' : ''}.`
+                  : 'Para assinaturas e contas fixas.'}
+              </ThemedText>
+            </View>
+            <View
+              style={[
+                styles.toggleTrack,
+                { backgroundColor: repeatMonthly ? colors.text : colors.textSecondary },
+              ]}
+            >
+              <View
+                style={[
+                  styles.toggleThumb,
+                  { backgroundColor: colors.background },
+                  repeatMonthly && styles.toggleThumbOn,
+                ]}
+              />
+            </View>
+          </Pressable>
+
           {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
           {message ? (
             <ThemedText accessibilityRole="text" accessibilityLiveRegion="polite" style={styles.success}>
@@ -314,6 +361,11 @@ const styles = StyleSheet.create({
   dateOptions: { flexDirection: 'row', gap: Spacing.two },
   dateChoice: { minHeight: 48, minWidth: 64, paddingHorizontal: Spacing.three, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   selectedDate: { fontWeight: '700' },
+  repeatRow: { minHeight: 56, borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.two },
+  repeatText: { flex: 1, gap: 2 },
+  toggleTrack: { width: 44, height: 26, borderRadius: 13, padding: 3, justifyContent: 'center' },
+  toggleThumb: { width: 20, height: 20, borderRadius: 10 },
+  toggleThumbOn: { alignSelf: 'flex-end' },
   save: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.three },
   disabled: { opacity: 0.45 },
   error: { color: '#c62828', marginTop: Spacing.two },
