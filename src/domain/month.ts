@@ -117,3 +117,21 @@ export function calculateMonthSummary(
     categories: ordered,
   };
 }
+
+const MONTH_TITLES = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
+
+/** "2026-11" → "Novembro 2026". */
+export function monthTitle(month: string): string {
+  const [year, monthNumber] = month.split('-');
+  return `${MONTH_TITLES[Number(monthNumber) - 1]} ${year}`;
+}
+
+/** Soma meses a um AAAA-MM, sem passar por fuso horário. */
+export function shiftMonthString(month: string, offset: number): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const index = year * 12 + (monthNumber - 1) + offset;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}

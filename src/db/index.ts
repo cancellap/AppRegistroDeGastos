@@ -79,3 +79,18 @@ export type {
   InvestmentMovementInput,
   InvestmentValuation,
 } from './investments';
+export { MIGRATION_NAMES } from './schema';
+export {
+  getExpenseImportContext,
+  getMovementImportContext,
+  importExpenses,
+  importMovements,
+  rowsToImport,
+} from './import';
+export type {
+  ExpenseImportContext,
+  ExpenseImportResult,
+  MovementImportContext,
+  MovementImportResult,
+} from './import';
+export { exportBackup, restoreBackup } from './backup';

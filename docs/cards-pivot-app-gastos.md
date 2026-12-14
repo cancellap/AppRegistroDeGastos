@@ -206,7 +206,7 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** aportes de R$ 1.000 e R$ 500, retirada de R$ 200 e valor atual de R$ 1.400 resultam em total investido de R$ 1.300 e rendimento de R$ 100.
 
-## CARD 09: Painel de investimentos
+## CARD 09: Painel de investimentos ✅
 
 **Objetivo:** visão consolidada, como os gráficos da planilha.
 **Depende de:** 08.
@@ -218,17 +218,19 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** os totais são a soma exata dos investimentos, e um investimento muito pequeno continua visível na lista.
 
-## CARD 10: Importar a planilha e fazer backup
+## CARD 10: Importar a planilha e fazer backup ✅
 
 **Objetivo:** trazer o histórico e não perder dados.
 **Depende de:** 04 e 08.
 
-- [ ] Importar CSV de gastos: `data;valor;descricao;categoria`
-- [ ] Importar CSV de movimentos: `investimento;tipo;valor;data`
-- [ ] Aceitar valores no formato `R$ 1.234,56`
-- [ ] Linhas sem data: pedir o mês e usar o dia 1
-- [ ] Pré-visualizar antes de gravar, apontando erros e duplicados
-- [ ] Exportar e importar backup completo em JSON
+- [x] Importar CSV de gastos: `data;valor;descricao;categoria`
+- [x] Importar CSV de movimentos: `investimento;tipo;valor;data`
+- [x] Aceitar valores no formato `R$ 1.234,56`
+- [x] Linhas sem data: pedir o mês e usar o dia 1
+- [x] Pré-visualizar antes de gravar, apontando erros e duplicados
+- [x] Exportar e importar backup completo em JSON
+
+**Formato real da planilha (Google Sheets, lido em 14/12/2026):** uma aba por mês (`NOV/26`), com resumo à esquerda (Renda, Planejado, Gastos e a tabela Planejado · Gastos · Diferença por categoria), gastos no meio (Data · Valor · Descrição · Categoria, muitas linhas sem data) e Devedores/Devendo à direita; aba `Poupança` com colunas Valor + Mês (`jun./25`) de aportes e retiradas por investimento. Por isso o app aceita colar a aba do mês inteira (acha a tabela de gastos pela coluna "Categoria" e importa também renda e planejado) e colar as colunas da aba Poupança escolhendo o investimento e o tipo na tela. A lista Devedores/Devendo das abas não é importada (ela se repete mês a mês).
 
 **Aceite:** um mês importado tem os mesmos totais da planilha. Trocar de celular e restaurar o backup não perde nada.
 

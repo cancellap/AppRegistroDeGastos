@@ -771,6 +771,36 @@ export default function MonthScreen() {
                   ))}
                 </Card>
               )}
+
+              <Pressable
+                onPress={() => router.push("/dados" as never)}
+                accessibilityRole="button"
+                accessibilityLabel="Importar da planilha e fazer backup"
+                style={({ pressed }) => [
+                  styles.dataLink,
+                  { backgroundColor: colors.backgroundElement },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={[styles.dataLinkIcon, { backgroundColor: colors.dataSoft }]}>
+                  <AppIcon
+                    name={{ ios: "square.and.arrow.down", android: "upload_file", web: "upload_file" }}
+                    color={colors.data}
+                    size={20}
+                  />
+                </View>
+                <View style={styles.dataLinkText}>
+                  <ThemedText type="smallBold">Planilha e backup</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Importar da planilha e guardar uma cópia
+                  </ThemedText>
+                </View>
+                <AppIcon
+                  name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                  color={colors.textSecondary}
+                  size={18}
+                />
+              </Pressable>
             </Animated.View>
           ) : null}
         </ScrollView>
@@ -846,6 +876,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   shortcutLabel: { fontSize: 12 },
+  dataLink: {
+    minHeight: 64,
+    marginTop: Spacing.four,
+    borderRadius: Radius.large,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+  },
+  dataLinkIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.small,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dataLinkText: { flex: 1, gap: 2 },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
