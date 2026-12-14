@@ -95,6 +95,41 @@ describe('mensalidades (Card 05)', () => {
       .sort((a, b) => a.date.localeCompare(b.date));
   }
 
+  it('conserta a tabela de ocorrências deixada pelo protótipo antigo de mensalidades', async () => {
+    // Aparelho que rodou o protótipo (migração 010_recurring_expenses): a 011
+    // manteve a recurring_occurrences dele, com rule_id em vez de recurrence_id.
+    await sqlite.db.execAsync(`
+      DROP TABLE recurring_occurrences;
+      CREATE TABLE recurring_occurrences (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        rule_id INTEGER NOT NULL,
+        month TEXT NOT NULL,
+        transaction_id INTEGER,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (rule_id, month)
+      );
+      INSERT INTO recurring_occurrences (rule_id, month) VALUES (1, '2026-11');
+      DELETE FROM schema_migrations WHERE name = '015_repair_recurring_occurrences';
+      INSERT INTO schema_migrations (name) VALUES ('010_recurring_expenses');
+    `);
+    await expect(insertRecurringTransaction(sqlite.db, 11000, 1, '2026-12-14', 'Claude'))
+      .rejects.toThrow(/recurrence_id/);
+
+    await initializeDatabase(sqlite.db);
+
+    const id = await insertRecurringTransaction(sqlite.db, 11000, 1, '2026-12-14', 'Claude');
+    expect(await getRecurringExpenses(sqlite.db)).toEqual([
+      expect.objectContaining({ id, valueCents: 11000, lastMonth: '2026-12' }),
+    ]);
+    expect(await applyRecurringExpenses(sqlite.db, '2026-12')).toBe(0);
+    // Os dados do protótipo ficam guardados à parte, e ele sai da lista de migrações.
+    expect(await sqlite.db.getAllAsync('SELECT rule_id AS ruleId, month FROM recurring_occurrences_prototipo'))
+      .toEqual([{ ruleId: 1, month: '2026-11' }]);
+    expect(await sqlite.db.getAllAsync(
+      "SELECT name FROM schema_migrations WHERE name IN ('010_recurring_expenses', '015_repair_recurring_occurrences')",
+    )).toEqual([{ name: '015_repair_recurring_occurrences' }]);
+  });
+
   it('o gasto lançado com "Repetir todo mês" já é a ocorrência do mês', async () => {
     const id = await insertRecurringTransaction(sqlite.db, 3990, 1, '2026-12-10', ' Netflix ');
 
