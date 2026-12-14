@@ -9,6 +9,7 @@ import {
   copyPlanFromPreviousMonth,
   getMonth,
   getOrCreateMonth,
+  previewMonth,
   setMonthlyBudget,
   updateMonthlyIncome,
 } from '@/../src/db/months';
@@ -110,6 +111,31 @@ describe('meses e planejados mensais', () => {
     expect(await sqlite.getFirstAsync(
       'SELECT COUNT(*) AS count FROM monthly_budgets WHERE month = ?', '2026-04',
     )).toEqual({ count: 1 });
+  });
+
+  it('mostra a prévia de um mês sem criá-lo, acompanhando o mês anterior', async () => {
+    await updateMonthlyIncome(sqlite.db, '2026-12', 300000);
+    await setMonthlyBudget(sqlite.db, '2026-12', 1, 45000);
+
+    await expect(previewMonth(sqlite.db, '2027-02')).resolves.toEqual({
+      plan: { month: '2027-02', incomeCents: 300000, budgets: [{ categoryId: 1, plannedCents: 45000 }] },
+      exists: false,
+      source: '2026-12',
+    });
+    expect(await getMonth(sqlite.db, '2027-02')).toBeNull();
+
+    await updateMonthlyIncome(sqlite.db, '2026-12', 320000);
+    expect((await previewMonth(sqlite.db, '2027-02')).plan.incomeCents).toBe(320000);
+
+    await getOrCreateMonth(sqlite.db, '2027-02');
+    await expect(previewMonth(sqlite.db, '2027-02')).resolves.toEqual(
+      expect.objectContaining({ exists: true, source: null }),
+    );
+    await expect(previewMonth(sqlite.db, '2020-01')).resolves.toEqual({
+      plan: { month: '2020-01', incomeCents: 0, budgets: [] },
+      exists: false,
+      source: null,
+    });
   });
 
   it('mantém renda e planejados isolados entre meses', async () => {

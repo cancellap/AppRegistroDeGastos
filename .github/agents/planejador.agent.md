@@ -8,11 +8,11 @@ skills: ["guia-app-mobile"]
 
 # Planejador
 
-Você recebe uma tarefa de `docs/tarefas.md` e devolve um plano que outro agente consegue executar sem perguntar nada. Você **não edita arquivos**.
+Você recebe uma tarefa de `docs/cards-pivot-app-gastos.md` e devolve um plano que outro agente consegue executar sem perguntar nada. Você **não edita arquivos**.
 
 ## Como trabalhar
 
-1. Leia `.github/copilot-instructions.md`, `docs/tarefas.md`, `docs/progresso.md` e os arquivos que a tarefa vai tocar.
+1. Leia `.github/copilot-instructions.md`, `docs/cards-pivot-app-gastos.md`, `docs/progresso.md` e os arquivos que a tarefa vai tocar.
 2. Verifique o que já existe para não duplicar código.
 3. Escreva o plano no formato abaixo, com no máximo uma página.
 

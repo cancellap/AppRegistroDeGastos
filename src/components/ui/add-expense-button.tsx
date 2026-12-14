@@ -6,13 +6,18 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Botão flutuante "Novo gasto", no canto inferior direito das abas. */
-export function AddExpenseButton() {
+/**
+ * Botão flutuante "Novo gasto", no canto inferior direito das abas. Com
+ * `month`, o lançamento começa naquele mês (ex.: vendo um mês passado).
+ */
+export function AddExpenseButton({ month }: { month?: string } = {}) {
   const router = useRouter();
   const colors = useTheme();
   return (
     <Pressable
-      onPress={() => router.push('/lancamento' as never)}
+      onPress={() => router.push((month
+        ? { pathname: '/lancamento', params: { month } }
+        : '/lancamento') as never)}
       accessibilityRole="button"
       accessibilityLabel="Adicionar gasto"
       style={({ pressed }) => [

@@ -4,6 +4,7 @@ import {
   isCategoryAppearance,
   type CategoryAppearance,
 } from '../constants/category-appearance';
+import { localDateString } from '../domain/date';
 
 export type Category = { id: number; name: string } & CategoryAppearance;
 export type ManagedCategory = Category & { archivedAt: string | null };
@@ -167,7 +168,29 @@ export async function archiveCategory(db: SQLiteDatabase, id: number): Promise<v
   await db.runAsync('UPDATE categories SET archived_at = CURRENT_TIMESTAMP WHERE id = ?', id);
 }
 
-export async function restoreCategory(db: SQLiteDatabase, id: number): Promise<void> {
+/**
+ * Restaura a categoria. As mensalidades dela que ficaram sem lançar enquanto
+ * estava arquivada não voltam de uma vez: seguem a partir de `currentMonth`,
+ * como uma mensalidade pausada que é retomada.
+ */
+export async function restoreCategory(
+  db: SQLiteDatabase,
+  id: number,
+  currentMonth: string = localDateString().slice(0, 7),
+): Promise<void> {
+  // Só mexe nas mensalidades se a categoria estava mesmo arquivada.
+  await db.runAsync(
+    `UPDATE recurring_expenses
+        SET start_month = ?
+      WHERE category_id = ?
+        AND status = 'active'
+        AND start_month < ?
+        AND EXISTS (SELECT 1 FROM categories WHERE id = ? AND archived_at IS NOT NULL)`,
+    currentMonth,
+    id,
+    currentMonth,
+    id,
+  );
   await db.runAsync('UPDATE categories SET archived_at = NULL WHERE id = ?', id);
 }
 

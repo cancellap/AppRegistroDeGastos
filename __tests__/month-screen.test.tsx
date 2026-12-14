@@ -7,6 +7,7 @@ import {
   getMonth,
   getMonthlyReport,
   getOrCreateMonth,
+  previewMonth,
   getSavingsCategoryIds,
   getTransactionsForMonth,
 } from '@/../src/db';
@@ -49,6 +50,7 @@ jest.mock('@/../src/db', () => ({
   getOrCreateMonth: jest.fn(),
   getSavingsCategoryIds: jest.fn(),
   getTransactionsForMonth: jest.fn(),
+  previewMonth: jest.fn(),
 }));
 
 const plan = {
@@ -62,6 +64,11 @@ describe('tela Mês', () => {
     jest.clearAllMocks();
     jest.mocked(getMonth).mockResolvedValue(null);
     jest.mocked(getOrCreateMonth).mockResolvedValue(plan);
+    jest.mocked(previewMonth).mockImplementation(async (_db, month) => ({
+      plan: { ...plan, month },
+      exists: false,
+      source: '2027-01',
+    }));
     jest.mocked(getTransactionsForMonth).mockResolvedValue([]);
     jest.mocked(getMonthlyReport).mockResolvedValue({
       month: '2027-01',
@@ -288,6 +295,20 @@ describe('tela Mês', () => {
     });
   });
 
+  it('mês futuro aparece como prévia, sem ser criado', async () => {
+    const screen = await renderScreen();
+    await waitFor(() => expect(getOrCreateMonth).toHaveBeenCalledWith(expect.anything(), '2027-01'));
+    jest.mocked(getOrCreateMonth).mockClear();
+
+    fireEvent.press(screen.getByLabelText('Próximo mês'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Prévia com a renda e o planejado do mês anterior.')).toBeTruthy();
+    });
+    expect(previewMonth).toHaveBeenCalledWith(expect.anything(), '2027-02');
+    expect(getOrCreateMonth).not.toHaveBeenCalled();
+  });
+
   it('mostra erro recuperável quando os dados do mês não carregam', async () => {
     jest.mocked(getMonth).mockRejectedValueOnce(new Error('falha'));
     const screen = await renderScreen();
@@ -305,7 +326,7 @@ describe('tela Mês', () => {
     await waitFor(() => expect(screen.getByLabelText('Adicionar gasto')).toBeTruthy());
 
     fireEvent.press(screen.getByLabelText('Adicionar gasto'));
-    expect(mockPush).toHaveBeenCalledWith('/lancamento');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lancamento', params: { month: '2027-01' } });
   });
 
   it('mantém acessível o fluxo de consulta e edição de gastos', async () => {

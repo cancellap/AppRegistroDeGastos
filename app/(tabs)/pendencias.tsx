@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one + 2,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { minHeight: 36, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center' },
+  chip: { minHeight: MinTouch, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.two },
   saveButton: { minWidth: 140 },

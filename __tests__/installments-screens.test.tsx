@@ -16,11 +16,13 @@ import {
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
+let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
     React.useEffect(effect, []);
   },
+  useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ push: jest.fn() }),
 }));
 jest.mock('@/../src/db', () => ({

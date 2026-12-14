@@ -15,7 +15,7 @@
     testes.agent.md            testes, typecheck e lint
     revisor.agent.md           só lê; responde APROVADO ou REPROVADO
 docs/
-  tarefas.md                   as 38 tarefas (fonte da verdade do loop)
+  cards-pivot-app-gastos.md    roteiro em cards (fonte da verdade do loop)
   progresso.md                 registro do que foi aprovado
 ```
 
@@ -39,7 +39,7 @@ docs/
 escolher → planejar → implementar → testar → revisar
                            ↑                     |
                            └──── REPROVADO ──────┘   (máximo 3 voltas)
-APROVADO → marcar tarefa em docs/tarefas.md → registrar em docs/progresso.md → próxima
+APROVADO → marcar tarefa em docs/cards-pivot-app-gastos.md → registrar em docs/progresso.md → próxima
 ```
 
 O loop **para sozinho** quando uma tarefa é reprovada 3 vezes, quando falta decisão de produto, quando precisa de dependência nova ou mudança destrutiva no banco, e no fim de cada fase, para você validar no celular.

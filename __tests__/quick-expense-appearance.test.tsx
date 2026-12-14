@@ -4,11 +4,13 @@ import { getActiveCategories, getLastCategoryId } from '@/../src/db';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 
+let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
     React.useEffect(effect, []);
   },
+  useLocalSearchParams: () => mockSearchParams,
 }));
 
 // Substitui somente a ponte nativa, mantendo CategoryIcon e seu mapeamento reais.

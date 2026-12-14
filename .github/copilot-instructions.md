@@ -27,7 +27,7 @@ src/domain/          regras de negócio puras (sem React, sem SQL)
 src/stores/          estado de interface
 src/theme/           cores, espaçamentos, tipografia
 __tests__/           testes
-docs/                tarefas.md, progresso.md e decisões
+docs/                cards-pivot-app-gastos.md (roteiro), progresso.md e decisões
 ```
 
 ## Regras de dados (não quebrar)
@@ -48,7 +48,7 @@ docs/                tarefas.md, progresso.md e decisões
 
 ## Definição de pronto (vale para cada tarefa)
 
-- A tarefa de `docs/tarefas.md` está implementada.
+- A tarefa de `docs/cards-pivot-app-gastos.md` está implementada.
 - Há teste automatizado cobrindo a regra principal, e `npm test` passa.
 - `npx tsc --noEmit` e o lint passam sem erros.
 - O revisor aprovou contra os critérios da tarefa.
@@ -56,6 +56,6 @@ docs/                tarefas.md, progresso.md e decisões
 
 ## Fonte da verdade
 
-- Lista de tarefas: `docs/tarefas.md`
+- Lista de tarefas: `docs/cards-pivot-app-gastos.md`
 - Registro do que foi feito: `docs/progresso.md`
 - Roadmap completo: o documento "Roadmap: App de Controle de Gastos Pessoais"

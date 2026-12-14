@@ -2,7 +2,7 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { initializeDatabase } from '@/../src/db/schema';
-import { archiveCategory } from '@/../src/db/categories';
+import { archiveCategory, restoreCategory } from '@/../src/db/categories';
 import { getMonth } from '@/../src/db/months';
 import {
   applyRecurringExpenses,
@@ -193,6 +193,17 @@ describe('mensalidades (Card 05)', () => {
     expect(await getRecurringExpenses(sqlite.db)).toEqual([
       expect.objectContaining({ categoryArchived: 1, status: 'active' }),
     ]);
+  });
+
+  it('restaurar a categoria não lança de uma vez os meses em que ficou arquivada', async () => {
+    await insertRecurringTransaction(sqlite.db, 1000, 1, '2026-12-01', 'Jornal');
+    await archiveCategory(sqlite.db, 1);
+    await applyRecurringExpenses(sqlite.db, '2027-02');
+
+    await restoreCategory(sqlite.db, 1, '2027-03');
+    expect(await applyRecurringExpenses(sqlite.db, '2027-03')).toBe(1);
+
+    expect((await recurringRows()).map((row) => row.date)).toEqual(['2026-12-01', '2027-03-01']);
   });
 
   it('gastos comuns continuam sem recorrência', async () => {
