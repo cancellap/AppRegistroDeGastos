@@ -176,15 +176,15 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** R$ 100,00 em 3x gera 33,33, 33,33 e 33,34.
 
-## CARD 07: Devendo / A receber
+## CARD 07: Devendo / A receber ✅
 
 **Objetivo:** controlar valores por pessoa.
 **Depende de:** 00.
 
-- [ ] Registrar valor, descrição, pessoa e tipo (devo ou me devem)
-- [ ] Marcar como quitado
-- [ ] Totais em aberto por tipo
-- [ ] A lista é única: itens em aberto não somem na virada do mês
+- [x] Registrar valor, descrição, pessoa e tipo (devo ou me devem)
+- [x] Marcar como quitado
+- [x] Totais em aberto por tipo
+- [x] A lista é única: itens em aberto não somem na virada do mês
 
 **Aceite:** esses valores não alteram o total de gastos do mês.
 
