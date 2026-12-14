@@ -71,6 +71,7 @@ describe('migração numérica da aparência em SQLite real', () => {
       { name: '006_flatten_categories' },
       { name: '007_monthly_planning' },
       { name: '008_transaction_description' },
+      { name: '009_minha_planilha_categories' },
     ]);
   });
 
@@ -140,24 +141,27 @@ describe('migração numérica da aparência em SQLite real', () => {
       await createCategory(sqlite.db, '  Nova  ');
 
       expect(await getActiveCategories(sqlite.db)).toContainEqual({
-        id: 3, name: 'Nova', icon: 'tag', color: '#6B7280',
+        id: expect.any(Number), name: 'Nova', icon: 'tag', color: '#6B7280',
       });
     });
 
     it('promove categorias existentes para a lista plana preservando ids, aparência e gastos', async () => {
         await sqlite.db.runAsync(
           "INSERT INTO categories (name, icon, color, category_order, parent_id) VALUES (?, ?, ?, ?, ?)",
-          'Mercado', chosen.icon, chosen.color, 3, 1,
+          'Mercado', chosen.icon, chosen.color, 100, 1,
         );
-        await insertTransaction(sqlite.db, 1234, 3, '2026-10-26');
+        const mercado = (await sqlite.getFirstAsync<{ id: number }>(
+          'SELECT id FROM categories WHERE name = ?', 'Mercado',
+        ))!.id;
+        await insertTransaction(sqlite.db, 1234, mercado, '2026-10-26');
         await flattenCategories.up(sqlite.db);
 
         expect(await sqlite.getFirstAsync(
-          'SELECT id, parent_id, icon, color, category_order FROM categories WHERE id = ?', 3,
-        )).toEqual({ id: 3, parent_id: null, icon: chosen.icon, color: chosen.color, category_order: 3 });
+          'SELECT id, parent_id, icon, color, category_order FROM categories WHERE id = ?', mercado,
+        )).toEqual({ id: mercado, parent_id: null, icon: chosen.icon, color: chosen.color, category_order: 100 });
         expect(await sqlite.getFirstAsync(
-          'SELECT category_id FROM transactions WHERE category_id = ?', 3,
-        )).toEqual({ category_id: 3 });
+          'SELECT category_id FROM transactions WHERE category_id = ?', mercado,
+        )).toEqual({ category_id: mercado });
     });
 
     it('rejeita nomes repetidos entre todas as categorias', async () => {
@@ -167,25 +171,29 @@ describe('migração numérica da aparência em SQLite real', () => {
     });
 
     it('persiste a ordem, acrescenta novas categorias ao final e a recupera após reinicializar', async () => {
-        await reorderCategories(sqlite.db, [2, 1]);
+        const [first, second, ...rest] = (await getActiveCategories(sqlite.db)).map((category) => category.id);
+        await reorderCategories(sqlite.db, [second, first, ...rest]);
         await createCategory(sqlite.db, 'Nova');
-        await archiveCategory(sqlite.db, 2);
-        await restoreCategory(sqlite.db, 2);
+        await archiveCategory(sqlite.db, second);
+        await restoreCategory(sqlite.db, second);
         await initializeDatabase(sqlite.db);
 
-        expect((await getActiveCategories(sqlite.db)).map((category) => category.id))
-          .toEqual([2, 1, 3]);
+        const ids = (await getActiveCategories(sqlite.db)).map((category) => category.id);
+        const nova = (await sqlite.getFirstAsync<{ id: number }>('SELECT id FROM categories WHERE name = ?', 'Nova'))!.id;
+        expect(ids).toEqual([second, first, ...rest, nova]);
     });
 
     it('cria uma categoria depois da última posição existente', async () => {
-      await reorderCategories(sqlite.db, [2, 1]);
+      const [first, second, ...rest] = (await getActiveCategories(sqlite.db)).map((category) => category.id);
+      await reorderCategories(sqlite.db, [second, first, ...rest]);
+      const last = (await sqlite.getFirstAsync<{ max: number }>('SELECT MAX(category_order) AS max FROM categories'))!.max;
 
       await createCategory(sqlite.db, 'Nova');
 
       expect(await sqlite.getFirstAsync(
-        'SELECT id, category_order FROM categories WHERE name = ?',
+        'SELECT category_order FROM categories WHERE name = ?',
         'Nova',
-      )).toEqual({ id: 3, category_order: 3 });
+      )).toEqual({ category_order: last + 1 });
     });
 
     it('recarrega do banco a aparência escolhida ao criar a categoria', async () => {
@@ -194,7 +202,7 @@ describe('migração numérica da aparência em SQLite real', () => {
       await initializeDatabase(sqlite.db);
 
       expect(await getCategories(sqlite.db)).toContainEqual({
-        id: 3, name: 'Casa', archivedAt: null, ...chosen,
+        id: expect.any(Number), name: 'Casa', archivedAt: null, ...chosen,
       });
     });
 
@@ -496,11 +504,12 @@ describe('migração numérica da aparência em SQLite real', () => {
 
   it('preserva integralmente os identificadores nomes e arquivamento das categorias legadas', async () => {
     await legacyDatabase();
-    const before = await sqlite.getAllAsync('SELECT id, name, archived_at FROM categories ORDER BY id');
+    const legacyQuery = 'SELECT id, name, archived_at FROM categories WHERE id IN (7, 19) ORDER BY id';
+    const before = await sqlite.getAllAsync(legacyQuery);
 
     await initializeDatabase(sqlite.db);
 
-    expect(await sqlite.getAllAsync('SELECT id, name, archived_at FROM categories ORDER BY id')).toEqual(before);
+    expect(await sqlite.getAllAsync(legacyQuery)).toEqual(before);
   });
 
   it('preserva todas as colunas e identificadores das transações legadas', async () => {
@@ -527,7 +536,8 @@ describe('migração numérica da aparência em SQLite real', () => {
     await createCategory(sqlite.db, 'Nova');
 
     expect(await sqlite.getFirstAsync('SELECT id FROM categories WHERE name = ?', 'Nova'))
-      .toEqual({ id: 20 });
+      // 19 legadas + 11 da "Minha planilha" (ids 20 a 30).
+      .toEqual({ id: 31 });
   });
 
   it('mantém os vínculos dos gastos com categorias arquivadas após migrar', async () => {
@@ -546,7 +556,7 @@ describe('migração numérica da aparência em SQLite real', () => {
 
     await initializeDatabase(sqlite.db);
     expect(await sqlite.getAllAsync(
-      'SELECT id, category_order FROM categories ORDER BY category_order',
+      'SELECT id, category_order FROM categories WHERE id IN (7, 19) ORDER BY category_order',
     )).toEqual([
       { id: 7, category_order: 1 },
       { id: 19, category_order: 2 },
@@ -554,7 +564,7 @@ describe('migração numérica da aparência em SQLite real', () => {
 
     await initializeDatabase(sqlite.db);
     expect(await sqlite.getAllAsync(
-      'SELECT id, category_order FROM categories ORDER BY category_order',
+      'SELECT id, category_order FROM categories WHERE id IN (7, 19) ORDER BY category_order',
     )).toEqual([
       { id: 7, category_order: 1 },
       { id: 19, category_order: 2 },
@@ -568,7 +578,7 @@ describe('migração numérica da aparência em SQLite real', () => {
     await initializeDatabase(sqlite.db);
 
     expect(await sqlite.getAllAsync('SELECT * FROM categories ORDER BY id')).toEqual(before);
-    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 8 });
+    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 9 });
   });
 
   it('não redefine a escolha salva na inicialização repetida nem na reexecução direta', async () => {
