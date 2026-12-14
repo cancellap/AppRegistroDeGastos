@@ -16,7 +16,14 @@ import {
   updateMovement,
 } from '@/../src/db/investments';
 import { getMonthSummary } from '@/../src/db/reports';
-import { formatSignedCents, latestValuation, summarizeInvestment } from '@/../src/domain/investments';
+import {
+  comparisonBar,
+  formatPercent,
+  formatSignedCents,
+  latestValuation,
+  summarizeInvestment,
+  summarizePortfolio,
+} from '@/../src/domain/investments';
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');
   readonly db = this as unknown as SQLiteDatabase;
@@ -115,6 +122,64 @@ describe('cálculos do investimento (funções puras)', () => {
     expect(plain(formatSignedCents(-1234))).toBe('−R$ 12,34');
     expect(plain(formatSignedCents(1234))).toBe('+R$ 12,34');
     expect(plain(formatSignedCents(0))).toBe('R$ 0,00');
+  });
+});
+
+describe('painel (funções puras)', () => {
+  const summary = (investedCents: number, currentCents: number | null) => ({
+    depositsCents: investedCents,
+    withdrawnCents: 0,
+    investedCents,
+    currentCents,
+    valuationDate: currentCents === null ? null : '2026-12-01',
+    yieldCents: currentCents === null ? null : currentCents - investedCents,
+    movementsAfterValuation: 0,
+  });
+
+  it('soma exata dos investimentos e fatias do maior para o menor', () => {
+    const portfolio = summarizePortfolio([
+      { id: 1, summary: summary(130000, 140000) },
+      { id: 2, summary: summary(50000, null) },
+      { id: 3, summary: summary(1000, 1) },
+    ]);
+    expect(portfolio.totalCents).toBe(140000 + 50000 + 1);
+    expect(portfolio.investedCents).toBe(181000);
+    expect(portfolio.yieldCents).toBe(10000 - 999);
+    expect(portfolio.totalCents).toBe(portfolio.investedCents + portfolio.yieldCents);
+    expect(portfolio.withoutValuation).toBe(1);
+    expect(portfolio.items.map((item) => item.id)).toEqual([1, 2, 3]);
+    expect(portfolio.items[1].estimated).toBe(true);
+    expect(portfolio.items[2].share).toBeGreaterThan(0);
+    expect(formatPercent(portfolio.items[2].share)).toBe('<0,1%');
+    expect(portfolio.items.reduce((sum, item) => sum + item.share, 0)).toBeCloseTo(1);
+  });
+
+  it('valor zerado ou negativo não ganha fatia', () => {
+    const portfolio = summarizePortfolio([
+      { id: 1, summary: summary(-5000, null) },
+      { id: 2, summary: summary(1000, 1000) },
+    ]);
+    expect(portfolio.items.find((item) => item.id === 1)?.share).toBe(0);
+    expect(portfolio.items.find((item) => item.id === 2)?.share).toBe(1);
+    expect(summarizePortfolio([]).yieldRate).toBeNull();
+  });
+
+  it('formata percentuais em pt-BR', () => {
+    expect(formatPercent(0.125)).toBe('12,5%');
+    expect(formatPercent(0.0004)).toBe('<0,1%');
+    expect(formatPercent(0)).toBe('0,0%');
+    expect(formatPercent(9100 / 131000, { signed: true })).toBe('+6,9%');
+    expect(formatPercent(-0.1, { signed: true })).toBe('−10,0%');
+    expect(formatPercent(12.3456)).toBe('1.234,6%');
+  });
+
+  it('barra investido x rendimento', () => {
+    expect(comparisonBar(0, 0)).toBeNull();
+    expect(comparisonBar(100000, 0)).toEqual({ keptPercent: 100, gainPercent: 0, lossPercent: 0 });
+    expect(comparisonBar(75000, 25000)).toEqual({ keptPercent: 75, gainPercent: 25, lossPercent: 0 });
+    expect(comparisonBar(100000, 1)?.gainPercent).toBe(2);
+    expect(comparisonBar(100000, -10000)).toEqual({ keptPercent: 90, gainPercent: 0, lossPercent: 10 });
+    expect(comparisonBar(100000, -200000)?.lossPercent).toBe(100);
   });
 });
 

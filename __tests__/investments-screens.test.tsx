@@ -145,7 +145,7 @@ describe('aba Investimentos', () => {
     await waitFor(() => expect(screen.getByText('Caixinha')).toBeTruthy());
 
     expect(label(screen.getByLabelText(/^Valor atual de Caixinha/))).toBe('Valor atual de Caixinha: R$ 1.400,00');
-    expect(plain(screen.getAllByText(/^Rendimento/)[0].props.children)).toBe('Rendimento +R$ 100,00');
+    expect(plain(screen.getAllByText(/^Rendimento /)[0].props.children)).toBe('Rendimento +R$ 100,00');
     expect(screen.getAllByText('Desatualizado')).toHaveLength(1);
     expect(screen.queryByText('Ações')).toBeNull();
     await press(screen.getByLabelText('Ver arquivados (1)'));
@@ -154,6 +154,50 @@ describe('aba Investimentos', () => {
 
     await press(screen.getByLabelText('Abrir Caixinha'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/investimento/[id]', params: { id: '1' } });
+  });
+});
+
+describe('painel de investimentos', () => {
+  it('não mostra o painel sem investimentos ativos', async () => {
+    const screen = await render(<InvestmentsScreen />);
+    await waitFor(() => expect(screen.getByText('Nenhum investimento')).toBeTruthy());
+    expect(screen.queryByText('Valor total')).toBeNull();
+  });
+
+  it('aceite: totais somam os investimentos e o pequeno continua visível', async () => {
+    const tiny = summarizeInvestment([{ kind: 'deposit', amountCents: 1000, date: '2026-12-01' }], [{ id: 9, valueCents: 100, date: '2026-12-02' }]);
+    const novo = summarizeInvestment([{ kind: 'deposit', amountCents: 60000, date: '2026-12-01' }], []);
+    jest.mocked(getInvestments).mockResolvedValue([
+      { id: 2, name: 'Moedinha', archivedAt: null, summary: tiny },
+      caixinha,
+      { id: 4, name: 'Tesouro', archivedAt: null, summary: novo },
+      { id: 3, name: 'Ações', archivedAt: '2026-12-01', summary: summarizeInvestment([{ kind: 'deposit', amountCents: 999900, date: '2026-01-01' }], []) },
+    ]);
+    const screen = await render(<InvestmentsScreen />);
+    await waitFor(() => expect(screen.getByText('Valor total')).toBeTruthy());
+
+    // 1.400 (Caixinha) + 600 (Tesouro, sem valor atual) + 1 (Moedinha); arquivado fica de fora.
+    expect(label(screen.getByLabelText(/^Valor total dos/))).toBe('Valor total dos investimentos R$ 2.001,00');
+    expect(label(screen.getByLabelText(/^Total investido/))).toBe('Total investido R$ 1.910,00');
+    // +100 da Caixinha e −9 da Moedinha, sobre 1.310 investidos com valor atual.
+    expect(label(screen.getByLabelText(/^Rendimento total/))).toBe('Rendimento total +R$ 91,00 (+6,9%)');
+    expect(screen.getByText('1 investimento sem valor atual: entra no total pelo valor investido.')).toBeTruthy();
+
+    expect(label(screen.getByLabelText(/^Caixinha: /))).toBe('Caixinha: 70,0% do patrimônio');
+    expect(label(screen.getByLabelText(/^Tesouro: /))).toBe('Tesouro: 30,0% do patrimônio');
+    expect(label(screen.getByLabelText(/^Moedinha: /))).toBe('Moedinha: <0,1% do patrimônio');
+    const order = screen.getAllByLabelText(/^Abrir /).map(label);
+    expect(order.slice(0, 3)).toEqual(['Abrir Caixinha', 'Abrir Tesouro', 'Abrir Moedinha']);
+  });
+
+  it('rendimento negativo aparece com sinal e texto', async () => {
+    const loss = summarizeInvestment([{ kind: 'deposit', amountCents: 100000, date: '2026-12-01' }], [{ id: 1, valueCents: 90000, date: '2026-12-05' }]);
+    jest.mocked(getInvestments).mockResolvedValue([{ id: 1, name: 'Bitcoin', archivedAt: null, summary: loss }]);
+    const screen = await render(<InvestmentsScreen />);
+    await waitFor(() => expect(screen.getByText('Valor total')).toBeTruthy());
+    expect(screen.getByText('Rendimento (perda)')).toBeTruthy();
+    expect(label(screen.getByLabelText(/^Rendimento total/))).toBe('Rendimento total −R$ 100,00 (−10,0%)');
+    expect(plain(screen.getByText(/^Rendimento −/).props.children)).toBe('Rendimento −R$ 100,00');
   });
 });
 
