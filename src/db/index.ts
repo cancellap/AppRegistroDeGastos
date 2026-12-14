@@ -49,3 +49,13 @@ export {
   insertInstallmentPurchase,
 } from './installments';
 export type { InstallmentPlan, InstallmentPurchaseInput, InstallmentStatus } from './installments';
+export {
+  deleteDebt,
+  getDebtPeople,
+  getDebts,
+  insertDebt,
+  reopenDebt,
+  settleDebt,
+  updateDebt,
+} from './debts';
+export type { Debt, DebtInput } from './debts';

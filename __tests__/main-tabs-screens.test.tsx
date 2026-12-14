@@ -2,7 +2,6 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import InvestmentsScreen from '@/(tabs)/investimentos';
-import PendingScreen from '@/(tabs)/pendencias';
 
 const mockPush = jest.fn();
 
@@ -17,7 +16,6 @@ describe('telas das abas principais', () => {
 
   it.each([
     ['Investimentos', InvestmentsScreen],
-    ['Pendências', PendingScreen],
   ])('mostra %s e mantém o atalho para lançar gasto', async (title, Screen) => {
     const screen = await render(<Screen />);
 

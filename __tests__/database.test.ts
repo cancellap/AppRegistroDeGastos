@@ -75,6 +75,7 @@ describe('migração numérica da aparência em SQLite real', () => {
       { name: '010_category_savings' },
       { name: '011_recurring_expenses' },
       { name: '012_installments' },
+      { name: '013_debts' },
     ]);
   });
 
@@ -584,7 +585,7 @@ describe('migração numérica da aparência em SQLite real', () => {
     await initializeDatabase(sqlite.db);
 
     expect(await sqlite.getAllAsync('SELECT * FROM categories ORDER BY id')).toEqual(before);
-    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 12 });
+    expect(await sqlite.getFirstAsync('SELECT COUNT(*) AS total FROM schema_migrations')).toEqual({ total: 13 });
   });
 
   it('não redefine a escolha salva na inicialização repetida nem na reexecução direta', async () => {
