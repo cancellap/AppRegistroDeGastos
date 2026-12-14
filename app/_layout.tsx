@@ -4,7 +4,6 @@ import {
   Stack,
   ThemeProvider,
   useRouter,
-  useSegments,
 } from "expo-router";
 import {
   BricolageGrotesque_700Bold,
@@ -19,9 +18,10 @@ import {
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Platform, useColorScheme } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { useColorScheme } from "react-native";
 
 import { initializeDatabase } from "@/../src/db";
 import {
@@ -38,10 +38,6 @@ configureNotifications();
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const reduceMotion = useReducedMotion();
-  const segments = useSegments();
-  const routeKey = segments.join("/");
-  const previousRoute = useRef(routeKey);
-  const [routeOpacity] = useState(() => new Animated.Value(1));
   const [databaseReady, setDatabaseReady] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_700Bold,
@@ -84,18 +80,13 @@ export default function TabLayout() {
     },
   };
 
+  // A janela por trás das telas (branca ou preta por padrão) aparecia
+  // durante as transições como uma piscada; pinta ela com o fundo do app.
   useEffect(() => {
-    if (routeKey === previousRoute.current) return;
-    previousRoute.current = routeKey;
-    if (Platform.OS !== "web" || reduceMotion !== false) return;
-
-    routeOpacity.setValue(0);
-    Animated.timing(routeOpacity, {
-      toValue: 1,
-      duration: 200,
-      useNativeDriver: false,
-    }).start();
-  }, [reduceMotion, routeKey, routeOpacity]);
+    void SystemUI.setBackgroundColorAsync(palette.background).catch(
+      () => undefined,
+    );
+  }, [palette.background]);
 
   // Mantém a splash até as fontes carregarem (ou falharem, com fonte do sistema).
   if (!fontsLoaded && !fontError) return null;
@@ -107,21 +98,16 @@ export default function TabLayout() {
         databaseName="gastos.db"
         onInit={onDatabaseInit}
       >
-        <Animated.View
-          style={{
-            flex: 1,
-            opacity: Platform.OS === "web" ? routeOpacity : 1,
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: palette.background },
+            // "fade" esmaecia as duas telas ao mesmo tempo e deixa o fundo
+            // aparecer no meio (a piscada). O deslize padrão mantém as duas
+            // telas opacas o tempo todo.
+            animation: reduceMotion === false ? "default" : "none",
           }}
-        >
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: palette.background },
-              animation: reduceMotion === false ? "fade" : "none",
-              animationDuration: 200,
-            }}
-          />
-        </Animated.View>
+        />
       </SQLiteProvider>
       {/* Fora do provedor: aparece já e encobre a abertura e a migração do banco. */}
       <OpeningSplash

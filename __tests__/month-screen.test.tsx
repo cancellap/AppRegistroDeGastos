@@ -13,12 +13,14 @@ import {
 } from '@/../src/db';
 
 const mockPush = jest.fn();
+let mockFocusEffect: (() => void | (() => void)) | null = null;
 
 jest.mock('expo-router', () => {
   const mockReact = jest.requireActual<typeof React>('react');
   return {
     useRouter: () => ({ push: mockPush }),
     useFocusEffect: (effect: () => void | (() => void)) => {
+      mockFocusEffect = effect;
       mockReact.useEffect(() => effect(), [effect]);
     },
   };
@@ -107,6 +109,29 @@ describe('tela Mês', () => {
     expect(screen.getByText('R$ 20000')).toBeTruthy();
     expect(screen.getByText('R$ 500000')).toBeTruthy();
     expect(screen.getByText('Nenhum gasto neste mês.')).toBeTruthy();
+  });
+
+  it('ao voltar para a tela recarrega sem trocar o conteúdo por um carregando', async () => {
+    const screen = await renderScreen();
+    await waitFor(() => expect(screen.getByText('Livre para gastar')).toBeTruthy());
+
+    let finish: (value: never[]) => void = () => undefined;
+    jest.mocked(getTransactionsForMonth).mockImplementationOnce(
+      () => new Promise((resolve) => { finish = resolve; }),
+    );
+    await act(async () => {
+      mockFocusEffect?.();
+      await Promise.resolve();
+    });
+
+    expect(getTransactionsForMonth).toHaveBeenCalledTimes(2);
+    expect(screen.queryByLabelText('Carregando mês')).toBeNull();
+    expect(screen.getByText('Livre para gastar')).toBeTruthy();
+
+    await act(async () => {
+      finish([]);
+      await Promise.resolve();
+    });
   });
 
   it('mostra descrição do gasto no mês e usa categoria como fallback', async () => {

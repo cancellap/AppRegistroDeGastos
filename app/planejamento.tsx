@@ -141,7 +141,7 @@ export default function PlanningScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        {loading ? (
+        {loading && !plan ? (
           <ActivityIndicator accessibilityLabel="Carregando planejamento" color={colors.text} style={styles.loader} />
         ) : !plan ? (
           <View style={styles.loadError}>

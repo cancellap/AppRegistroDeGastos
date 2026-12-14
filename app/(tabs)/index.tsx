@@ -447,7 +447,10 @@ export default function MonthScreen() {
             </Card>
           ) : null}
 
-          {loading ? (
+          {/* Ao voltar para a tela o mês recarrega por baixo, sem trocar
+              o conteúdo por um carregando (isso fazia a tela piscar e o
+              valor contar do zero de novo). */}
+          {loading && loadedMonth !== month ? (
             <ActivityIndicator
               accessibilityLabel="Carregando mês"
               color={colors.text}
