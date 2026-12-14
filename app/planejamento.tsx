@@ -23,7 +23,8 @@ import {
 } from '@/../src/db';
 import { localDateString } from '@/../src/domain/date';
 import { formatCentsForInput, parseCents } from '@/../src/domain/money';
-import { Colors, Spacing } from '@/constants/theme';
+import { fieldStyles } from '@/components/ui/field-styles';
+import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
@@ -139,7 +140,7 @@ export default function PlanningScreen() {
           <ActivityIndicator accessibilityLabel="Carregando planejamento" color={colors.text} style={styles.loader} />
         ) : !plan ? (
           <View style={styles.loadError}>
-            <ThemedText accessibilityRole="alert" style={styles.error}>
+            <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
               {error || 'Não foi possível carregar o planejamento.'}
             </ThemedText>
             <Pressable
@@ -165,21 +166,23 @@ export default function PlanningScreen() {
             >
               <ThemedText type="smallBold">Copiar do mês anterior</ThemedText>
             </Pressable>
-            <ThemedText style={styles.fieldLabel}>Renda mensal</ThemedText>
+            <ThemedText type="smallBold" style={styles.fieldLabel}>Renda mensal</ThemedText>
             <TextInput
               value={income}
               onChangeText={setIncome}
               keyboardType="decimal-pad"
               accessibilityLabel="Renda mensal"
-              style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
+              style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.backgroundElement }]}
             />
             <ThemedText type="subtitle" style={styles.sectionTitle}>Planejado por categoria</ThemedText>
             {categories.length === 0 ? (
               <ThemedText themeColor="textSecondary">Nenhuma categoria ativa. Crie uma em Categorias.</ThemedText>
             ) : categories.map((category) => (
               <View key={category.id} style={styles.budgetRow}>
-                <CategoryIcon icon={category.icon} color={category.color} size={20} />
-                <ThemedText style={styles.categoryName}>
+                <View style={[styles.iconTile, { backgroundColor: `${category.color}1F` }]}>
+                  <CategoryIcon icon={category.icon} color={category.color} size={18} />
+                </View>
+                <ThemedText style={styles.categoryName} numberOfLines={1}>
                   {category.name}{category.archivedAt ? ' (arquivada)' : ''}
                 </ThemedText>
                 <TextInput
@@ -187,20 +190,20 @@ export default function PlanningScreen() {
                   onChangeText={(value) => setBudgets((current) => ({ ...current, [category.id]: value }))}
                   keyboardType="decimal-pad"
                   accessibilityLabel={`Planejado para ${category.name}`}
-                  style={[styles.budgetInput, { color: colors.text, borderColor: colors.textSecondary }]}
+                  style={[fieldStyles.input, styles.budgetInput, { color: colors.text, backgroundColor: colors.backgroundElement }]}
                 />
               </View>
             ))}
-            {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
-            {message ? <ThemedText accessibilityLiveRegion="polite" style={styles.success}>{message}</ThemedText> : null}
+            {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
+            {message ? <ThemedText accessibilityLiveRegion="polite" style={[styles.success, { color: colors.success }]}>{message}</ThemedText> : null}
             <Pressable
               onPress={() => void save()}
               disabled={saving}
               accessibilityRole="button"
               accessibilityLabel="Salvar planejamento"
-              style={[styles.saveButton, { backgroundColor: colors.text }, saving && styles.disabled]}
+              style={[styles.saveButton, { backgroundColor: colors.primary }, saving && styles.disabled]}
             >
-              <ThemedText style={{ color: colors.background }}>{saving ? 'Salvando…' : 'Salvar'}</ThemedText>
+              <ThemedText style={{ color: colors.onPrimary }}>{saving ? 'Salvando…' : 'Salvar'}</ThemedText>
             </Pressable>
           </ScrollView>
         )}
@@ -212,20 +215,21 @@ export default function PlanningScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  content: { padding: Spacing.four, paddingBottom: Spacing.five, gap: Spacing.two },
-  title: { fontSize: 34, lineHeight: 40 },
+  content: { paddingHorizontal: ScreenPadding, paddingTop: Spacing.two, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingBottom: Spacing.five, gap: Spacing.two },
+  title: { marginTop: Spacing.three },
   fieldLabel: { marginTop: Spacing.three },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: Spacing.three, fontSize: 18 },
-  sectionTitle: { fontSize: 22, lineHeight: 28, marginTop: Spacing.three },
-  budgetRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  categoryName: { flex: 1 },
-  budgetInput: { width: 120, minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: Spacing.two, textAlign: 'right' },
+  input: { fontSize: 18, fontVariant: ['tabular-nums'] },
+  sectionTitle: { marginTop: Spacing.four },
+  budgetRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
+  iconTile: { width: 40, height: 40, borderRadius: Radius.small + 2, alignItems: 'center', justifyContent: 'center' },
+  categoryName: { flex: 1, minWidth: 0 },
+  budgetInput: { width: 128, textAlign: 'right', fontVariant: ['tabular-nums'] },
   loader: { flex: 1 },
   loadError: { flex: 1, padding: Spacing.four, justifyContent: 'center', gap: Spacing.two },
   retry: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: Spacing.two },
-  copyButton: { minHeight: 44, alignSelf: 'flex-start', borderRadius: 22, paddingHorizontal: Spacing.three, justifyContent: 'center', marginTop: Spacing.two },
-  saveButton: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.three },
-  error: { color: '#c62828' },
-  success: { color: '#18794e' },
+  copyButton: { minHeight: 44, alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: Spacing.three, justifyContent: 'center', marginTop: Spacing.two },
+  saveButton: { minHeight: 56, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.three },
+  error: {  },
+  success: {  },
   disabled: { opacity: 0.5 },
 });

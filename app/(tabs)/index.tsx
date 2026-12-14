@@ -31,10 +31,23 @@ import {
   type MonthCategorySummaryInput,
   type MonthSummary,
 } from "@/../src/domain/month";
+import type { SymbolViewProps } from "expo-symbols";
+
+import { AppIcon } from "@/components/app-icon";
 import { CategoryIcon } from "@/components/category-icon";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Colors, Spacing } from "@/constants/theme";
+import { AddExpenseButton } from "@/components/ui/add-expense-button";
+import { Button, IconButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import {
+  Colors,
+  MaxContentWidth,
+  Radius,
+  ScreenPadding,
+  Spacing,
+} from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
@@ -238,132 +251,151 @@ export default function MonthScreen() {
     }, [load]),
   );
 
+  const shortcuts: {
+    label: string;
+    accessibilityLabel: string;
+    icon: SymbolViewProps["name"];
+    onPress: () => void;
+  }[] = [
+    {
+      label: "Gastos",
+      accessibilityLabel: "Ver e editar gastos",
+      icon: { ios: "list.bullet.rectangle", android: "receipt_long", web: "receipt_long" },
+      onPress: () => router.push("/explore"),
+    },
+    {
+      label: "Planejar",
+      accessibilityLabel: "Ajustar renda e planejados do mês",
+      icon: { ios: "target", android: "track_changes", web: "track_changes" },
+      onPress: () =>
+        router.push({ pathname: "/planejamento", params: { month } } as never),
+    },
+    {
+      label: "Mensais",
+      accessibilityLabel: "Ver mensalidades",
+      icon: { ios: "arrow.triangle.2.circlepath", android: "autorenew", web: "autorenew" },
+      onPress: () => router.push("/mensalidades" as never),
+    },
+    {
+      label: "Parcelas",
+      accessibilityLabel: "Ver parcelamentos",
+      icon: { ios: "creditcard", android: "credit_card", web: "credit_card" },
+      onPress: () => router.push("/parcelamentos" as never),
+    },
+    {
+      label: "Categorias",
+      accessibilityLabel: "Gerenciar categorias",
+      icon: { ios: "tag", android: "sell", web: "sell" },
+      onPress: () => router.push("/categorias"),
+    },
+  ];
+
+  const usedPercent =
+    summary && summary.plannedCents > 0
+      ? Math.round((summary.spentCents / summary.plannedCents) * 100)
+      : null;
+
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <ScrollView
           contentContainerStyle={styles.content}
           accessibilityLabel="Conteúdo do mês"
         >
           <View style={styles.header}>
-            <ThemedText type="title" style={styles.title}>
-              Mês
-            </ThemedText>
-          </View>
-
-          <View
-            style={[
-              styles.monthSelector,
-              { backgroundColor: colors.backgroundElement },
-            ]}
-          >
-            <Pressable
-              onPress={() => changeMonth(shiftMonth(month, -1))}
-              accessibilityRole="button"
-              accessibilityLabel="Mês anterior"
-              style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-            >
-              <ThemedText type="subtitle" style={styles.arrowText}>
-                ‹
-              </ThemedText>
-            </Pressable>
             <Pressable
               onPress={() => {
                 setPickerYear(Number(month.slice(0, 4)));
-                setShowMonthPicker(true);
+                setShowMonthPicker((open) => !open);
               }}
               accessibilityRole="button"
               accessibilityLabel={`Selecionar mês, ${monthLabel(month)}`}
-              style={styles.selectedMonth}
+              accessibilityState={{ expanded: showMonthPicker }}
+              style={({ pressed }) => [styles.selectedMonth, pressed && styles.pressed]}
             >
-              <ThemedText type="subtitle" style={styles.monthText}>
-                {capitalize(MONTH_NAMES[Number(month.slice(5, 7)) - 1])}
-              </ThemedText>
-              <ThemedText themeColor="textSecondary">
+              <View style={styles.monthTitleRow}>
+                <ThemedText type="title">
+                  {capitalize(MONTH_NAMES[Number(month.slice(5, 7)) - 1])}
+                </ThemedText>
+                <AppIcon
+                  name={{ ios: "chevron.down", android: "expand_more", web: "expand_more" }}
+                  color={colors.textSecondary}
+                  size={18}
+                />
+              </View>
+              <ThemedText themeColor="textSecondary" type="small">
                 {month.slice(0, 4)}
               </ThemedText>
             </Pressable>
-            <Pressable
-              onPress={() => changeMonth(shiftMonth(month, 1))}
-              accessibilityRole="button"
-              accessibilityLabel="Próximo mês"
-              style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-            >
-              <ThemedText type="subtitle" style={styles.arrowText}>
-                ›
-              </ThemedText>
-            </Pressable>
+            <View style={styles.arrows}>
+              <IconButton
+                onPress={() => changeMonth(shiftMonth(month, -1))}
+                accessibilityLabel="Mês anterior"
+                icon={{ ios: "chevron.left", android: "chevron_left", web: "chevron_left" }}
+              />
+              <IconButton
+                onPress={() => changeMonth(shiftMonth(month, 1))}
+                accessibilityLabel="Próximo mês"
+                icon={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+              />
+            </View>
           </View>
 
           {showMonthPicker ? (
-            <View
-              style={[
-                styles.webPicker,
-                { backgroundColor: colors.backgroundElement },
-              ]}
-            >
+            <Card style={styles.picker}>
               <View style={styles.yearSelector}>
-                <Pressable
+                <IconButton
                   onPress={() => setPickerYear((year) => year - 1)}
-                  accessibilityRole="button"
                   accessibilityLabel="Ano anterior"
-                  style={styles.yearArrow}
-                >
-                  <ThemedText type="subtitle" style={styles.arrowText}>
-                    ‹
-                  </ThemedText>
-                </Pressable>
-                <ThemedText type="subtitle" style={styles.yearText}>
-                  {pickerYear}
-                </ThemedText>
-                <Pressable
+                  icon={{ ios: "chevron.left", android: "chevron_left", web: "chevron_left" }}
+                  style={{ backgroundColor: colors.background }}
+                />
+                <ThemedText type="subtitle">{pickerYear}</ThemedText>
+                <IconButton
                   onPress={() => setPickerYear((year) => year + 1)}
-                  accessibilityRole="button"
                   accessibilityLabel="Próximo ano"
-                  style={styles.yearArrow}
-                >
-                  <ThemedText type="subtitle" style={styles.arrowText}>
-                    ›
-                  </ThemedText>
-                </Pressable>
+                  icon={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                  style={{ backgroundColor: colors.background }}
+                />
               </View>
               <View style={styles.monthGrid}>
                 {MONTH_NAMES.map((name, index) => {
                   const value = `${pickerYear}-${String(index + 1).padStart(2, "0")}`;
                   const selected = value === month;
                   return (
-                  <Pressable
-                    key={name}
-                    onPress={() => {
-                      changeMonth(value);
-                      setShowMonthPicker(false);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Selecionar ${name} de ${pickerYear}`}
-                    accessibilityState={{ selected }}
-                    style={[
-                      styles.monthChoice,
-                      selected && { backgroundColor: colors.text },
-                    ]}
-                  >
-                    <ThemedText
-                      style={selected ? { color: colors.background } : undefined}
+                    <Pressable
+                      key={name}
+                      onPress={() => {
+                        changeMonth(value);
+                        setShowMonthPicker(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Selecionar ${name} de ${pickerYear}`}
+                      accessibilityState={{ selected }}
+                      style={({ pressed }) => [
+                        styles.monthChoice,
+                        { backgroundColor: selected ? colors.accent : colors.background },
+                        pressed && styles.pressed,
+                      ]}
                     >
-                      {capitalize(name.slice(0, 3))}
-                    </ThemedText>
-                  </Pressable>
+                      <ThemedText
+                        type={selected ? "smallBold" : "small"}
+                        style={selected ? { color: colors.onAccent } : undefined}
+                      >
+                        {capitalize(name.slice(0, 3))}
+                      </ThemedText>
+                    </Pressable>
                   );
                 })}
               </View>
-              <Pressable
-                onPress={() => setShowMonthPicker(false)}
-                accessibilityRole="button"
+              <Button
+                variant="ghost"
+                label="Fechar"
                 accessibilityLabel="Fechar seletor de mês"
+                onPress={() => setShowMonthPicker(false)}
                 style={styles.closePicker}
-              >
-                <ThemedText themeColor="textSecondary">Fechar</ThemedText>
-              </Pressable>
-            </View>
+              />
+            </Card>
           ) : null}
 
           {loading ? (
@@ -373,19 +405,18 @@ export default function MonthScreen() {
               style={styles.loader}
             />
           ) : error ? (
-            <View style={styles.stateBlock}>
-              <ThemedText accessibilityRole="alert" style={styles.error}>
+            <Card style={styles.stateBlock}>
+              <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>
                 {error}
               </ThemedText>
-              <Pressable
-                onPress={() => void load()}
-                accessibilityRole="button"
+              <Button
+                label="Tentar novamente"
                 accessibilityLabel="Tentar carregar o mês novamente"
-                style={styles.secondaryButton}
-              >
-                <ThemedText>Tentar novamente</ThemedText>
-              </Pressable>
-            </View>
+                onPress={() => void load()}
+                variant="primary"
+                style={styles.alignStart}
+              />
+            </Card>
           ) : plan ? (
             <Animated.View
               key={month}
@@ -397,321 +428,289 @@ export default function MonthScreen() {
                 },
               ]}
             >
-              {copied ? (
-                <View
-                  style={[
-                    styles.notice,
-                    { backgroundColor: colors.backgroundSelected },
+              {summary ? (
+                <Pressable
+                  onPress={() => setShowDetails((current) => !current)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showDetails ? "Ocultar detalhe do mês" : "Ver detalhe do mês"
+                  }
+                  accessibilityState={{ expanded: showDetails }}
+                  style={({ pressed }) => [
+                    styles.hero,
+                    { backgroundColor: colors.accent },
+                    pressed && styles.heroPressed,
                   ]}
                 >
+                  <View style={styles.heroTop}>
+                    <ThemedText type="smallBold" style={styles.onAccentMuted}>
+                      Livre para gastar
+                    </ThemedText>
+                    <AppIcon
+                      name={
+                        showDetails
+                          ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
+                          : { ios: "chevron.down", android: "expand_more", web: "expand_more" }
+                      }
+                      color={Colors.light.onAccent}
+                      size={18}
+                    />
+                  </View>
+                  <ThemedText
+                    type="display"
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                    style={[
+                      styles.onAccent,
+                      summary.freeToSpendCents < 0 && { color: Colors.light.danger },
+                    ]}
+                  >
+                    {formatCents(summary.freeToSpendCents)}
+                  </ThemedText>
+                  {usedPercent !== null ? (
+                    <ProgressBar
+                      value={usedPercent}
+                      color={Colors.light.onAccent}
+                      trackColor="rgba(23, 24, 27, 0.14)"
+                      height={10}
+                      accessibilityLabel={`${usedPercent}% do planejado usado`}
+                    />
+                  ) : null}
+                  <View style={styles.heroStats}>
+                    <View style={styles.heroStat}>
+                      <ThemedText type="caption" style={styles.onAccentMuted}>
+                        Renda
+                      </ThemedText>
+                      <ThemedText type="defaultSemiBold" style={styles.onAccent}>
+                        {formatCents(summary.incomeCents)}
+                      </ThemedText>
+                    </View>
+                    <View style={styles.heroStat}>
+                      <ThemedText type="caption" style={styles.onAccentMuted}>
+                        Gastos
+                      </ThemedText>
+                      <ThemedText type="defaultSemiBold" style={styles.onAccent}>
+                        {formatCents(summary.spentCents)}
+                      </ThemedText>
+                    </View>
+                    {usedPercent !== null ? (
+                      <View style={[styles.heroStat, styles.alignEnd]}>
+                        <ThemedText type="caption" style={styles.onAccentMuted}>
+                          Usado do plano
+                        </ThemedText>
+                        <ThemedText type="defaultSemiBold" style={styles.onAccent}>
+                          {usedPercent}%
+                        </ThemedText>
+                      </View>
+                    ) : null}
+                  </View>
+                  {showDetails ? (
+                    <View style={[styles.details, { borderTopColor: "rgba(23, 24, 27, 0.15)" }]}>
+                      {[
+                        ["Planejado", summary.plannedCents],
+                        ["Diferença", summary.differenceCents],
+                        ["Não planejado", summary.unplannedCents],
+                      ].map(([label, value]) => (
+                        <View key={label} style={styles.detailRow}>
+                          <ThemedText type="small" style={styles.onAccentMuted}>
+                            {label}
+                          </ThemedText>
+                          <ThemedText type="smallBold" style={styles.onAccent}>
+                            {formatCents(value as number)}
+                          </ThemedText>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </Pressable>
+              ) : null}
+
+              {copied ? (
+                <Card style={styles.notice}>
                   <View style={styles.noticeCopy}>
                     <ThemedText type="smallBold">
                       {inherited
                         ? "Renda e planejado copiados do mês anterior."
                         : "Mês novo: defina a renda e o planejado."}
                     </ThemedText>
-                    <ThemedText themeColor="textSecondary">
+                    <ThemedText themeColor="textSecondary" type="small">
                       Ajuste os valores deste mês quando quiser.
                     </ThemedText>
                   </View>
-                  <Pressable
+                  <Button
+                    label="Ajustar"
+                    variant="accent"
+                    accessibilityLabel="Ajustar renda e planejados"
                     onPress={() =>
                       router.push({
                         pathname: "/planejamento",
                         params: { month },
                       } as never)
                     }
-                    accessibilityRole="button"
-                    accessibilityLabel="Ajustar renda e planejados"
-                    style={styles.adjustButton}
-                  >
-                    <ThemedText type="smallBold">Ajustar</ThemedText>
-                  </Pressable>
-                </View>
+                  />
+                </Card>
               ) : null}
 
-              <View style={styles.quickLinks}>
-                <Pressable
-                  onPress={() => router.push("/explore")}
-                  accessibilityRole="button"
-                  accessibilityLabel="Ver e editar gastos"
-                  style={[
-                    styles.quickLink,
-                    { backgroundColor: colors.backgroundElement },
-                  ]}
-                >
-                  <ThemedText type="smallBold">Gastos</ThemedText>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.push("/categorias")}
-                  accessibilityRole="button"
-                  accessibilityLabel="Gerenciar categorias"
-                  style={[
-                    styles.quickLink,
-                    { backgroundColor: colors.backgroundElement },
-                  ]}
-                >
-                  <ThemedText type="smallBold">Categorias</ThemedText>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.push("/mensalidades" as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Ver mensalidades"
-                  style={[
-                    styles.quickLink,
-                    { backgroundColor: colors.backgroundElement },
-                  ]}
-                >
-                  <ThemedText type="smallBold">Mensalidades</ThemedText>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.push("/parcelamentos" as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Ver parcelamentos"
-                  style={[
-                    styles.quickLink,
-                    { backgroundColor: colors.backgroundElement },
-                  ]}
-                >
-                  <ThemedText type="smallBold">Parcelamentos</ThemedText>
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    router.push({
-                      pathname: "/planejamento",
-                      params: { month },
-                    } as never)
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel="Ajustar renda e planejados do mês"
-                  style={[
-                    styles.quickLink,
-                    { backgroundColor: colors.backgroundElement },
-                  ]}
-                >
-                  <ThemedText type="smallBold">Planejamento</ThemedText>
-                </Pressable>
+              <View style={styles.shortcuts}>
+                {shortcuts.map((shortcut) => (
+                  <Pressable
+                    key={shortcut.label}
+                    onPress={shortcut.onPress}
+                    accessibilityRole="button"
+                    accessibilityLabel={shortcut.accessibilityLabel}
+                    style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}
+                  >
+                    <View
+                      style={[
+                        styles.shortcutIcon,
+                        { backgroundColor: colors.backgroundElement },
+                      ]}
+                    >
+                      <AppIcon name={shortcut.icon} color={colors.text} size={22} />
+                    </View>
+                    <ThemedText type="caption" numberOfLines={1} style={styles.shortcutLabel}>
+                      {shortcut.label}
+                    </ThemedText>
+                  </Pressable>
+                ))}
               </View>
 
               {summary ? (
                 <>
-                  <Pressable
-                    onPress={() => setShowDetails((current) => !current)}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      showDetails
-                        ? "Ocultar detalhe do mês"
-                        : "Ver detalhe do mês"
-                    }
-                    accessibilityState={{ expanded: showDetails }}
-                    style={[
-                      styles.summaryCard,
-                      { backgroundColor: colors.backgroundElement },
-                    ]}
-                  >
-                    <ThemedText themeColor="textSecondary">
-                      Livre para gastar
-                    </ThemedText>
-                    <ThemedText type="title" style={styles.freeAmount}>
-                      {formatCents(summary.freeToSpendCents)}
-                    </ThemedText>
-                    <ThemedText themeColor="textSecondary">
-                      Gastos {formatCents(summary.spentCents)}
-                    </ThemedText>
-                    <View style={styles.summaryDetails}>
-                      <ThemedText themeColor="textSecondary">Renda</ThemedText>
-                      <ThemedText>
-                        {formatCents(summary.incomeCents)}
-                      </ThemedText>
-                    </View>
-                  </Pressable>
-
-                  {showDetails ? (
-                    <View
-                      style={[
-                        styles.detailsCard,
-                        { backgroundColor: colors.backgroundElement },
-                      ]}
-                    >
-                      <View style={styles.summaryDetails}>
-                        <ThemedText themeColor="textSecondary">
-                          Renda
-                        </ThemedText>
-                        <ThemedText>
-                          {formatCents(summary.incomeCents)}
-                        </ThemedText>
-                      </View>
-                      <View style={styles.summaryDetails}>
-                        <ThemedText themeColor="textSecondary">
-                          Planejado
-                        </ThemedText>
-                        <ThemedText>
-                          {formatCents(summary.plannedCents)}
-                        </ThemedText>
-                      </View>
-                      <View style={styles.summaryDetails}>
-                        <ThemedText themeColor="textSecondary">
-                          Gastos
-                        </ThemedText>
-                        <ThemedText>
-                          {formatCents(summary.spentCents)}
-                        </ThemedText>
-                      </View>
-                      <View style={styles.summaryDetails}>
-                        <ThemedText themeColor="textSecondary">
-                          Diferença
-                        </ThemedText>
-                        <ThemedText>
-                          {formatCents(summary.differenceCents)}
-                        </ThemedText>
-                      </View>
-                      <View style={styles.summaryDetails}>
-                        <ThemedText themeColor="textSecondary">
-                          Não planejado
-                        </ThemedText>
-                        <ThemedText>
-                          {formatCents(summary.unplannedCents)}
-                        </ThemedText>
-                      </View>
-                    </View>
-                  ) : null}
-
                   <ThemedText type="subtitle" style={styles.sectionTitle}>
                     Categorias
                   </ThemedText>
-                  {summary.categories.map((category) => {
-                    if (category.collapsed) {
+                  <Card style={styles.list}>
+                    {summary.categories.map((category, index) => {
+                      const divider = index > 0 && {
+                        borderTopWidth: StyleSheet.hairlineWidth,
+                        borderTopColor: colors.border,
+                      };
+                      const openCategory = () =>
+                        router.push({
+                          pathname: "/explore",
+                          params: {
+                            month,
+                            categoryId: String(category.categoryId),
+                          },
+                        } as never);
+                      const icon = (
+                        <View
+                          style={[
+                            styles.categoryIcon,
+                            {
+                              backgroundColor: category.color
+                                ? `${category.color}1F`
+                                : colors.backgroundSelected,
+                            },
+                          ]}
+                        >
+                          {category.icon ? (
+                            <CategoryIcon
+                              icon={category.icon}
+                              color={category.color ?? ""}
+                              size={18}
+                            />
+                          ) : null}
+                        </View>
+                      );
+                      if (category.collapsed) {
+                        return (
+                          <Pressable
+                            key={category.categoryId}
+                            onPress={openCategory}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Abrir gastos da categoria ${category.categoryName} no mês`}
+                            style={({ pressed }) => [
+                              styles.row,
+                              divider,
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            {icon}
+                            <ThemedText numberOfLines={1} style={styles.flexShrink}>
+                              {category.categoryName}
+                            </ThemedText>
+                            <ThemedText
+                              type="small"
+                              themeColor="textSecondary"
+                              style={styles.pushRight}
+                            >
+                              Sem valores no mês
+                            </ThemedText>
+                          </Pressable>
+                        );
+                      }
+                      const status = categoryStatus(
+                        category.savings,
+                        category.differenceCents,
+                      );
+                      const over = status.over;
+                      const progress =
+                        category.plannedCents > 0
+                          ? Math.min(
+                              100,
+                              Math.round(
+                                (category.spentCents / category.plannedCents) * 100,
+                              ),
+                            )
+                          : 0;
+                      const statusColor = over
+                        ? colors.danger
+                        : category.savings
+                          ? colors.success
+                          : colors.textSecondary;
                       return (
                         <Pressable
                           key={category.categoryId}
-                          onPress={() =>
-                            router.push({
-                              pathname: "/explore",
-                              params: {
-                                month,
-                                categoryId: String(category.categoryId),
-                              },
-                            } as never)
-                          }
+                          onPress={openCategory}
                           accessibilityRole="button"
                           accessibilityLabel={`Abrir gastos da categoria ${category.categoryName} no mês`}
-                          style={[
-                            styles.collapsedCategory,
-                            { backgroundColor: colors.backgroundElement },
+                          style={({ pressed }) => [
+                            styles.row,
+                            styles.rowTop,
+                            divider,
+                            pressed && styles.pressed,
                           ]}
                         >
-                          <View style={styles.categoryName}>
-                            {category.icon ? (
-                              <CategoryIcon
-                                icon={category.icon}
-                                color={category.color ?? ""}
-                                size={18}
+                          {icon}
+                          <View style={styles.categoryBody}>
+                            <View style={styles.categoryHeader}>
+                              <ThemedText
+                                type="defaultSemiBold"
+                                numberOfLines={1}
+                                style={styles.flexShrink}
+                              >
+                                {category.categoryName}
+                              </ThemedText>
+                              <ThemedText type="smallBold" style={{ color: statusColor }}>
+                                {status.text}
+                              </ThemedText>
+                            </View>
+                            {category.plannedCents > 0 ? (
+                              <ProgressBar
+                                value={progress}
+                                color={
+                                  over
+                                    ? colors.danger
+                                    : category.savings
+                                      ? colors.success
+                                      : colors.data
+                                }
+                                trackColor={over ? colors.dangerSoft : colors.dataSoft}
+                                accessibilityLabel={`${progress}% do planejado usado`}
                               />
                             ) : null}
-                            <ThemedText numberOfLines={1} style={styles.nameText}>
-                              {category.categoryName}
+                            <ThemedText themeColor="textSecondary" type="caption">
+                              {category.plannedCents > 0
+                                ? `${formatCents(category.spentCents)} de ${formatCents(category.plannedCents)}`
+                                : `${formatCents(category.spentCents)} · sem planejado`}
                             </ThemedText>
                           </View>
-                          <ThemedText
-                            themeColor="textSecondary"
-                            style={styles.collapsedStatus}
-                          >
-                            Sem valores no mês
-                          </ThemedText>
                         </Pressable>
                       );
-                    }
-                    const status = categoryStatus(
-                      category.savings,
-                      category.differenceCents,
-                    );
-                    const over = status.over;
-                    const progress =
-                      category.plannedCents > 0
-                        ? Math.min(
-                            100,
-                            Math.round(
-                              (category.spentCents / category.plannedCents) *
-                                100,
-                            ),
-                          )
-                        : 0;
-                    return (
-                      <Pressable
-                        key={category.categoryId}
-                        onPress={() =>
-                          router.push({
-                            pathname: "/explore",
-                            params: {
-                              month,
-                              categoryId: String(category.categoryId),
-                            },
-                          } as never)
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`Abrir gastos da categoria ${category.categoryName} no mês`}
-                        style={[
-                          styles.categoryCard,
-                          { backgroundColor: colors.backgroundElement },
-                        ]}
-                      >
-                        <View style={styles.categoryHeader}>
-                          <View style={styles.categoryName}>
-                            {category.icon ? (
-                              <CategoryIcon
-                                icon={category.icon}
-                                color={category.color ?? ""}
-                                size={20}
-                              />
-                            ) : null}
-                            <ThemedText type="smallBold">
-                              {category.categoryName}
-                            </ThemedText>
-                          </View>
-                          <ThemedText
-                            type="smallBold"
-                            style={
-                              over
-                                ? styles.overText
-                                : category.savings
-                                  ? styles.savingsText
-                                  : undefined
-                            }
-                          >
-                            {status.text}
-                          </ThemedText>
-                        </View>
-                        {category.plannedCents > 0 ? (
-                          <View
-                            style={[
-                              styles.progressTrack,
-                              { backgroundColor: colors.backgroundSelected },
-                            ]}
-                            accessibilityLabel={`${progress}% do planejado usado`}
-                          >
-                            <View
-                              style={[
-                                styles.progressFill,
-                                {
-                                  width: `${progress}%`,
-                                  backgroundColor: over
-                                    ? "#C62828"
-                                    : category.savings
-                                      ? "#18794E"
-                                      : category.color ?? colors.text,
-                                },
-                              ]}
-                            />
-                          </View>
-                        ) : null}
-                        <ThemedText themeColor="textSecondary" type="small">
-                          {category.plannedCents > 0
-                            ? `${formatCents(category.spentCents)} de ${formatCents(category.plannedCents)}`
-                            : `${formatCents(category.spentCents)} · sem planejado`}
-                        </ThemedText>
-                      </Pressable>
-                    );
-                  })}
+                    })}
+                  </Card>
                 </>
               ) : null}
 
@@ -720,70 +719,62 @@ export default function MonthScreen() {
                   Gastos do mês
                 </ThemedText>
                 {transactions.length > 0 ? (
-                  <Pressable
+                  <Button
+                    variant="ghost"
+                    label={
+                      <ThemedText type="link" style={{ color: colors.data }}>
+                        Ver todos ({transactions.length})
+                      </ThemedText>
+                    }
+                    accessibilityLabel="Ver todos os gastos do mês"
                     onPress={() =>
                       router.push({
                         pathname: "/explore",
                         params: { month },
                       } as never)
                     }
-                    accessibilityRole="button"
-                    accessibilityLabel="Ver todos os gastos do mês"
-                    style={styles.headerLink}
-                  >
-                    <ThemedText themeColor="textSecondary">
-                      Ver todos ({transactions.length})
-                    </ThemedText>
-                  </Pressable>
+                  />
                 ) : null}
               </View>
               {transactions.length === 0 ? (
-                <ThemedText themeColor="textSecondary">
-                  Nenhum gasto neste mês.
-                </ThemedText>
+                <Card>
+                  <ThemedText themeColor="textSecondary">
+                    Nenhum gasto neste mês.
+                  </ThemedText>
+                </Card>
               ) : (
-                transactions.slice(0, 5).map((transaction) => (
-                  <View
-                    key={transaction.id}
-                    style={[
-                      styles.transaction,
-                      { backgroundColor: colors.backgroundElement },
-                    ]}
-                    accessibilityLabel={`${transaction.description || transaction.categoryName}, ${formatCents(transaction.valueCents)}, ${formatDateForDisplay(transaction.date)}`}
-                  >
-                    <View style={styles.transactionDetails}>
-                      <ThemedText type="smallBold">
-                        {transaction.description || transaction.categoryName}
-                      </ThemedText>
-                      <ThemedText themeColor="textSecondary">
-                        {formatDateForDisplay(transaction.date)}
+                <Card style={styles.list}>
+                  {transactions.slice(0, 5).map((transaction, index) => (
+                    <View
+                      key={transaction.id}
+                      style={[
+                        styles.row,
+                        index > 0 && {
+                          borderTopWidth: StyleSheet.hairlineWidth,
+                          borderTopColor: colors.border,
+                        },
+                      ]}
+                      accessibilityLabel={`${transaction.description || transaction.categoryName}, ${formatCents(transaction.valueCents)}, ${formatDateForDisplay(transaction.date)}`}
+                    >
+                      <View style={styles.transactionDetails}>
+                        <ThemedText type="defaultSemiBold" numberOfLines={1}>
+                          {transaction.description || transaction.categoryName}
+                        </ThemedText>
+                        <ThemedText themeColor="textSecondary" type="caption">
+                          {formatDateForDisplay(transaction.date)}
+                        </ThemedText>
+                      </View>
+                      <ThemedText type="defaultSemiBold" style={styles.amount}>
+                        {formatCents(transaction.valueCents)}
                       </ThemedText>
                     </View>
-                    <ThemedText type="smallBold">
-                      {formatCents(transaction.valueCents)}
-                    </ThemedText>
-                  </View>
-                ))
+                  ))}
+                </Card>
               )}
             </Animated.View>
           ) : null}
         </ScrollView>
-        <Pressable
-          onPress={() => router.push("/lancamento" as never)}
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar gasto"
-          style={({ pressed }) => [
-            styles.addButton,
-            { backgroundColor: colors.text },
-            pressed && styles.pressedAddButton,
-          ]}
-        >
-          <ThemedText
-            style={[styles.addButtonText, { color: colors.background }]}
-          >
-            +
-          </ThemedText>
-        </Pressable>
+        <AddExpenseButton />
       </SafeAreaView>
     </ThemedView>
   );
@@ -792,147 +783,108 @@ export default function MonthScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  content: { padding: Spacing.four, paddingBottom: 112, gap: Spacing.three },
+  content: {
+    paddingHorizontal: ScreenPadding,
+    paddingTop: Spacing.three,
+    paddingBottom: 104,
+    gap: Spacing.three,
+    width: "100%",
+    maxWidth: MaxContentWidth,
+    alignSelf: "center",
+  },
   monthContent: { gap: Spacing.three },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: Spacing.two,
   },
-  title: { fontSize: 36, lineHeight: 42 },
-  headerLink: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.two,
-  },
-  monthSelector: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 16,
-  },
-  arrow: {
-    width: 52,
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pressed: { opacity: 0.72 },
-  arrowText: { fontSize: 36, lineHeight: 42 },
-  selectedMonth: {
-    flex: 1,
-    minHeight: 56,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  monthText: { fontSize: 20, lineHeight: 26 },
+  selectedMonth: { flexShrink: 1, minHeight: 44, justifyContent: "center" },
+  monthTitleRow: { flexDirection: "row", alignItems: "center", gap: Spacing.one },
+  arrows: { flexDirection: "row", gap: Spacing.two },
+  pressed: { opacity: 0.7 },
   loader: { marginTop: Spacing.five },
-  stateBlock: { gap: Spacing.two },
-  notice: {
-    minHeight: 72,
-    borderRadius: 12,
-    padding: Spacing.three,
+  stateBlock: { gap: Spacing.three },
+  alignStart: { alignSelf: "flex-start" },
+  alignEnd: { alignItems: "flex-end" },
+  hero: {
+    borderRadius: Radius.hero,
+    padding: Spacing.four - 2,
+    gap: Spacing.three,
+  },
+  heroPressed: { transform: [{ scale: 0.99 }], opacity: 0.95 },
+  heroTop: {
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    gap: Spacing.two,
+    marginBottom: -Spacing.two,
   },
-  noticeCopy: { flex: 1, gap: Spacing.one },
-  adjustButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.two,
+  onAccent: { color: Colors.light.onAccent },
+  onAccentMuted: { color: Colors.light.onAccent, opacity: 0.72 },
+  heroStats: { flexDirection: "row", gap: Spacing.two },
+  heroStat: { flex: 1 },
+  details: {
+    borderTopWidth: 1,
+    paddingTop: Spacing.two,
+    gap: Spacing.one,
   },
-  quickLinks: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  quickLink: {
-    minHeight: 44,
-    borderRadius: 22,
-    paddingHorizontal: Spacing.three,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  summaryCard: {
-    minHeight: 120,
-    borderRadius: 16,
-    padding: Spacing.four,
-    gap: Spacing.two,
-  },
-  freeAmount: { fontSize: 36, lineHeight: 42 },
-  detailsCard: { borderRadius: 16, padding: Spacing.four, gap: Spacing.two },
-  summaryDetails: {
+  detailRow: {
     minHeight: 28,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  categoryCard: {
-    minHeight: 72,
-    borderRadius: 12,
-    padding: Spacing.three,
-    gap: Spacing.two,
+  notice: { flexDirection: "row", alignItems: "center", gap: Spacing.three },
+  noticeCopy: { flex: 1, gap: Spacing.half },
+  shortcuts: { flexDirection: "row", justifyContent: "space-between" },
+  shortcut: { flex: 1, maxWidth: 76, alignItems: "center", gap: Spacing.two - 2 },
+  shortcutIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: Radius.medium + 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  collapsedCategory: {
-    minHeight: 48,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
+  shortcutLabel: { fontSize: 12 },
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: Spacing.two,
   },
+  sectionTitle: { marginTop: Spacing.two },
+  list: { paddingVertical: Spacing.one },
+  row: {
+    minHeight: 56,
+    paddingVertical: Spacing.two + 4,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three - 4,
+  },
+  rowTop: { alignItems: "flex-start" },
+  categoryIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.small + 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  categoryBody: { flex: 1, minWidth: 0, gap: Spacing.two - 2 },
   categoryHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: Spacing.two,
   },
-  overText: { color: "#C62828" },
-  savingsText: { color: "#18794E" },
-  collapsedStatus: { flexShrink: 0 },
-  nameText: { flexShrink: 1 },
-  categoryName: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-  },
-  progressTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
-  progressFill: { height: 8, borderRadius: 4 },
-  sectionTitle: { fontSize: 22, lineHeight: 28, marginTop: Spacing.two },
-  transaction: {
-    minHeight: 60,
-    borderRadius: 12,
-    padding: Spacing.three,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  transactionDetails: { gap: Spacing.one },
-  error: { color: "#c62828" },
-  secondaryButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: Spacing.two,
-  },
-  webPicker: { borderRadius: 16, padding: Spacing.three, gap: Spacing.two },
+  flexShrink: { flexShrink: 1 },
+  pushRight: { marginLeft: "auto" },
+  transactionDetails: { flex: 1, minWidth: 0, gap: Spacing.half },
+  amount: { fontVariant: ["tabular-nums"] },
+  picker: { gap: Spacing.three },
   yearSelector: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  yearArrow: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  yearText: { fontSize: 24, lineHeight: 30 },
   monthGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
   monthChoice: {
     minHeight: 44,
@@ -941,29 +893,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: Spacing.two,
-    borderRadius: 10,
+    borderRadius: Radius.small,
   },
-  closePicker: {
-    minHeight: 44,
-    alignSelf: "flex-end",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.two,
-  },
-  addButton: {
-    position: "absolute",
-    right: Spacing.four,
-    bottom: Platform.OS === "web" ? 96 : Spacing.three,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  pressedAddButton: { opacity: 0.82, transform: [{ scale: 0.96 }] },
-  addButtonText: { fontSize: 36, lineHeight: 42, fontWeight: "400" },
+  closePicker: { alignSelf: "flex-end" },
 });

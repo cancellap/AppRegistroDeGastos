@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { CATEGORY_COLORS, CATEGORY_ICONS, type CategoryAppearance } from '@/constants/category-appearance';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 type Props = {
@@ -17,7 +17,7 @@ export function CategoryAppearancePicker({ value, onChange, disabled = false }: 
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   return (
     <View style={styles.container}>
-      <ThemedText>Ícone</ThemedText>
+      <ThemedText type="smallBold">Ícone</ThemedText>
       <View style={styles.options} accessibilityLabel="Ícones da categoria">
         {CATEGORY_ICONS.map((icon) => (
           <Pressable
@@ -28,15 +28,15 @@ export function CategoryAppearancePicker({ value, onChange, disabled = false }: 
             disabled={disabled}
             onPress={() => onChange({ ...value, icon: icon.id })}
             style={[styles.option, {
-              backgroundColor: colors.backgroundElement,
-              borderColor: value.icon === icon.id ? colors.text : 'transparent',
+              backgroundColor: value.icon === icon.id ? `${value.color}1F` : colors.background,
+              borderColor: value.icon === icon.id ? value.color : 'transparent',
             }, disabled && styles.disabled]}
           >
             <CategoryIcon icon={icon.id} color={value.color} />
           </Pressable>
         ))}
       </View>
-      <ThemedText>Cor</ThemedText>
+      <ThemedText type="smallBold">Cor</ThemedText>
       <View style={styles.options} accessibilityLabel="Cores da categoria">
         {CATEGORY_COLORS.map((color) => (
           <Pressable
@@ -46,7 +46,7 @@ export function CategoryAppearancePicker({ value, onChange, disabled = false }: 
             accessibilityState={{ selected: value.color === color.value, disabled }}
             disabled={disabled}
             onPress={() => onChange({ ...value, color: color.value })}
-            style={[styles.option, {
+            style={[styles.option, styles.colorOption, {
               borderColor: value.color === color.value ? colors.text : 'transparent',
             }, disabled && styles.disabled]}
           >
@@ -61,7 +61,8 @@ export function CategoryAppearancePicker({ value, onChange, disabled = false }: 
 const styles = StyleSheet.create({
   container: { gap: Spacing.two },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  option: { width: 48, height: 48, borderWidth: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  swatch: { width: 24, height: 24, borderRadius: 12 },
+  option: { width: 48, height: 48, borderWidth: 2, borderRadius: Radius.small + 2, alignItems: 'center', justifyContent: 'center' },
+  colorOption: { borderRadius: 24 },
+  swatch: { width: 30, height: 30, borderRadius: 15 },
   disabled: { opacity: 0.5 },
 });

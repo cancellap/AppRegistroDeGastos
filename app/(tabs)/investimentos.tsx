@@ -1,53 +1,51 @@
-import { useRouter } from 'expo-router';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Colors, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AddExpenseButton } from '@/components/ui/add-expense-button';
+import { Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function InvestmentsScreen() {
-  const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.content}>
-        <ThemedText type="title" style={styles.title}>Investimentos</ThemedText>
-        <ThemedText themeColor="textSecondary">Em breve.</ThemedText>
+      <SafeAreaView style={styles.content} edges={['top']}>
+        <ThemedText type="title">Investimentos</ThemedText>
+        <View style={[styles.empty, { backgroundColor: colors.backgroundElement }]}>
+          <View style={[styles.badge, { backgroundColor: colors.dataSoft }]}>
+            <AppIcon name={{ ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' }} color={colors.data} size={26} />
+          </View>
+          <ThemedText type="subtitle">Em breve.</ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.body}>
+            Acompanhe aqui seus investimentos e quanto eles rendem.
+          </ThemedText>
+        </View>
       </SafeAreaView>
-      <Pressable
-        onPress={() => router.push('/lancamento' as never)}
-        accessibilityRole="button"
-        accessibilityLabel="Adicionar gasto"
-        style={[styles.addButton, { backgroundColor: colors.text }]}
-      >
-        <ThemedText style={[styles.addButtonText, { color: colors.background }]}>+</ThemedText>
-      </Pressable>
+      <AddExpenseButton />
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { flex: 1, padding: Spacing.four, gap: Spacing.two },
-  title: { fontSize: 34, lineHeight: 40 },
-  addButton: {
-    position: 'absolute',
-    right: Spacing.four,
-    bottom: Platform.OS === 'web' ? 96 : Spacing.three,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  content: { flex: 1, padding: ScreenPadding, paddingTop: Spacing.three, gap: Spacing.four },
+  empty: {
+    borderRadius: Radius.hero,
+    padding: Spacing.four,
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  badge: {
+    width: 56,
+    height: 56,
+    borderRadius: Radius.medium,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
+    marginBottom: Spacing.one,
   },
-  addButtonText: { fontSize: 36, lineHeight: 42, fontWeight: '400' },
+  body: { textAlign: 'center', maxWidth: 280 },
 });

@@ -11,7 +11,8 @@ import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Colors, Spacing } from '@/constants/theme';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 function planName(plan: InstallmentPlan): string {
@@ -119,9 +120,7 @@ export default function InstallmentsScreen() {
           </View>
         </View>
 
-        <View style={[styles.track, { backgroundColor: colors.background }]}>
-          <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: plan.color }]} />
-        </View>
+        <ProgressBar value={progress * 100} color={colors.data} trackColor={colors.dataSoft} />
 
         {ongoingPlan ? (
           <View style={styles.footer}>
@@ -142,7 +141,7 @@ export default function InstallmentsScreen() {
               accessibilityLabel={confirmId === plan.id ? `Confirmar cancelar ${planName(plan)}` : `Cancelar ${planName(plan)}`}
               style={[styles.secondary, { backgroundColor: colors.background }, busy && styles.disabled]}
             >
-              <ThemedText type="smallBold" style={styles.danger}>
+              <ThemedText type="smallBold" style={{ color: colors.danger }}>
                 {confirmId === plan.id ? 'Tocar de novo para cancelar' : 'Cancelar'}
               </ThemedText>
             </Pressable>
@@ -169,8 +168,8 @@ export default function InstallmentsScreen() {
             </ThemedText>
           </View>
 
-          {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
-          {message ? <ThemedText accessibilityLiveRegion="polite" style={styles.success}>{message}</ThemedText> : null}
+          {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
+          {message ? <ThemedText accessibilityLiveRegion="polite" style={[styles.success, { color: colors.success }]}>{message}</ThemedText> : null}
 
           {plans.length === 0 ? (
             <View style={[styles.empty, { backgroundColor: colors.backgroundElement }]}>
@@ -182,9 +181,9 @@ export default function InstallmentsScreen() {
                 onPress={() => router.push('/lancamento' as never)}
                 accessibilityRole="button"
                 accessibilityLabel="Lançar um gasto"
-                style={[styles.primary, { backgroundColor: colors.text }]}
+                style={[styles.primary, { backgroundColor: colors.primary }]}
               >
-                <ThemedText style={{ color: colors.background }}>Lançar um gasto</ThemedText>
+                <ThemedText style={{ color: colors.onPrimary }}>Lançar um gasto</ThemedText>
               </Pressable>
             </View>
           ) : null}
@@ -211,27 +210,25 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
   loader: { flex: 1 },
-  content: { padding: Spacing.four, paddingBottom: Spacing.five, gap: Spacing.three },
-  title: { fontSize: 34, lineHeight: 40 },
-  hero: { borderRadius: 20, padding: Spacing.four, gap: Spacing.one },
-  heroValue: { fontSize: 34, lineHeight: 42, fontWeight: '700' },
-  empty: { borderRadius: 16, padding: Spacing.four, gap: Spacing.two },
+  content: { paddingHorizontal: ScreenPadding, paddingTop: Spacing.two, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingBottom: Spacing.five, gap: Spacing.three },
+  title: { marginTop: Spacing.three },
+  hero: { borderRadius: Radius.hero, padding: Spacing.four, gap: Spacing.one },
+  heroValue: { fontFamily: FontFamily.displayHeavy, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  empty: { borderRadius: Radius.large, padding: Spacing.four, gap: Spacing.two },
   section: { gap: Spacing.two },
   sectionTitle: { letterSpacing: 0.8, marginTop: Spacing.two },
-  card: { borderRadius: 16, padding: Spacing.three, gap: Spacing.two },
+  card: { borderRadius: Radius.large, padding: Spacing.three, gap: Spacing.two },
   inactive: { opacity: 0.7 },
   cardRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  iconBubble: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  iconBubble: { width: 40, height: 40, borderRadius: Radius.small + 2, alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, gap: 2 },
   cardValue: { alignItems: 'flex-end', gap: 2 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   footerText: { flex: 1 },
-  primary: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.one },
+  primary: { minHeight: 52, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.one },
   secondary: { minHeight: 44, borderRadius: 22, paddingHorizontal: Spacing.three, justifyContent: 'center' },
-  danger: { color: '#c62828' },
+  danger: {  },
   disabled: { opacity: 0.5 },
-  error: { color: '#c62828' },
-  success: { color: '#18794e' },
+  error: {  },
+  success: {  },
 });
