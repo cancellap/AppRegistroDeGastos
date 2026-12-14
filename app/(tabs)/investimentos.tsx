@@ -15,7 +15,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { createInvestment, getInvestments, restoreInvestment, type Investment } from '@/../src/db';
 import { formatDateForDisplay } from '@/../src/domain/date';
-import { yieldText } from '@/../src/domain/investments';
+import {
+  comparisonBar,
+  formatPercent,
+  formatSignedCents,
+  summarizePortfolio,
+  yieldText,
+  type Portfolio,
+  type PortfolioItem,
+} from '@/../src/domain/investments';
 import { formatCents } from '@/../src/domain/money';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
@@ -24,11 +32,25 @@ import { AddExpenseButton } from '@/components/ui/add-expense-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fieldStyles } from '@/components/ui/field-styles';
-import { MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { Colors, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const CHART_ICON = { ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' } as const;
+/** Trilho da barra sobre o cartão lima. */
+const HERO_TRACK = 'rgba(23, 24, 27, 0.14)';
 const WARNING_ICON = { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' } as const;
+
+/**
+ * O ajuste automático de fonte não existe na web; valores longos
+ * (R$ 18.845,45) diminuem um pouco para caber sem reticências.
+ */
+function displaySize(text: string) {
+  if (text.length > 15) return { fontSize: 30, lineHeight: 36 };
+  if (text.length > 12) return { fontSize: 36, lineHeight: 42 };
+  if (text.length > 10) return { fontSize: 42, lineHeight: 48 };
+  return null;
+}
 
 export default function InvestmentsScreen() {
   const db = useSQLiteContext();
@@ -102,9 +124,90 @@ export default function InvestmentsScreen() {
 
   const active = investments.filter((investment) => !investment.archivedAt);
   const archived = investments.filter((investment) => investment.archivedAt);
+  const portfolio = summarizePortfolio(active);
+  const byId = new Map(active.map((investment) => [investment.id, investment]));
 
-  function renderInvestment(investment: Investment) {
+  function renderHero({ totalCents, investedCents, yieldCents, yieldRate, withoutValuation }: Portfolio) {
+    const bar = comparisonBar(investedCents, yieldCents);
+    const negative = yieldCents < 0;
+    const yieldRateText = yieldRate === null ? '' : formatPercent(yieldRate, { signed: true });
+    const yieldLabel = `${formatSignedCents(yieldCents)}${yieldRateText ? ` (${yieldRateText})` : ''}`;
+    const totalText = formatCents(totalCents);
+    return (
+      <View style={[styles.hero, { backgroundColor: colors.accent }]}>
+        <ThemedText type="smallBold" style={styles.onAccentMuted}>Valor total</ThemedText>
+        <ThemedText
+          type="display"
+          adjustsFontSizeToFit
+          numberOfLines={1}
+          style={[styles.onAccent, styles.number, displaySize(totalText)]}
+          accessibilityLabel={`Valor total dos investimentos ${totalText}`}
+        >
+          {totalText}
+        </ThemedText>
+        {bar ? (
+          <View
+            style={[styles.compareTrack, { backgroundColor: HERO_TRACK }]}
+            accessibilityLabel={`Investido ${formatCents(investedCents)}, ${negative ? 'perda' : 'rendimento'} ${yieldLabel}`}
+          >
+            <View style={[styles.compareSegment, { width: `${bar.keptPercent}%`, backgroundColor: Colors.light.onAccent }]} />
+            {bar.gainPercent > 0 ? (
+              <View style={[styles.compareSegment, { width: `${bar.gainPercent}%`, backgroundColor: Colors.light.data }]} />
+            ) : null}
+            {bar.lossPercent > 0 ? (
+              <View style={[styles.compareSegment, { width: `${bar.lossPercent}%`, backgroundColor: Colors.light.danger }]} />
+            ) : null}
+          </View>
+        ) : null}
+        <View style={styles.heroStats}>
+          <View style={styles.heroStat}>
+            <View style={styles.legend}>
+              <View style={[styles.dot, { backgroundColor: Colors.light.onAccent }]} />
+              <ThemedText type="caption" style={styles.onAccentMuted}>Investido</ThemedText>
+            </View>
+            <ThemedText
+              type="defaultSemiBold"
+              style={[styles.onAccent, styles.number]}
+              accessibilityLabel={`Total investido ${formatCents(investedCents)}`}
+            >
+              {formatCents(investedCents)}
+            </ThemedText>
+          </View>
+          <View style={[styles.heroStat, styles.alignEnd]}>
+            <View style={styles.legend}>
+              <View style={[styles.dot, { backgroundColor: negative ? Colors.light.danger : Colors.light.data }]} />
+              <ThemedText type="caption" style={styles.onAccentMuted}>{negative ? 'Rendimento (perda)' : 'Rendimento'}</ThemedText>
+            </View>
+            <ThemedText
+              type="defaultSemiBold"
+              style={[styles.onAccent, styles.number]}
+              accessibilityLabel={`Rendimento total ${yieldLabel}`}
+            >
+              {formatSignedCents(yieldCents)}
+            </ThemedText>
+            {yieldRateText ? (
+              <ThemedText type="caption" style={[styles.onAccentMuted, styles.number]}>
+                {yieldRateText} sobre o investido
+              </ThemedText>
+            ) : null}
+          </View>
+        </View>
+        {withoutValuation > 0 ? (
+          <ThemedText type="caption" style={styles.onAccentMuted}>
+            {withoutValuation === 1
+              ? '1 investimento sem valor atual: entra no total pelo valor investido.'
+              : `${withoutValuation} investimentos sem valor atual: entram no total pelo valor investido.`}
+          </ThemedText>
+        ) : null}
+      </View>
+    );
+  }
+
+  function renderInvestment({ id, share }: PortfolioItem) {
+    const investment = byId.get(id);
+    if (!investment) return null;
     const { summary } = investment;
+    const shareText = formatPercent(share);
     const stale = summary.currentCents !== null && summary.movementsAfterValuation > 0;
     return (
       <Pressable
@@ -144,7 +247,29 @@ export default function InvestmentsScreen() {
               <ThemedText type="smallBold" style={styles.number}>{formatCents(summary.investedCents)}</ThemedText>
             </View>
           </View>
-          <ThemedText type="small" themeColor="textSecondary">{yieldText(summary.yieldCents)}</ThemedText>
+          <ThemedText
+            type="small"
+            style={{ color: summary.yieldCents !== null && summary.yieldCents < 0 ? colors.danger : colors.textSecondary }}
+          >
+            {yieldText(summary.yieldCents)}
+          </ThemedText>
+          <View style={styles.share}>
+            <View style={styles.flex}>
+              <ProgressBar
+                value={share > 0 ? Math.max(2, share * 100) : 0}
+                color={colors.data}
+                trackColor={colors.background}
+              />
+            </View>
+            <ThemedText
+              type="smallBold"
+              style={styles.number}
+              accessibilityLabel={`${investment.name}: ${shareText} do patrimônio`}
+            >
+              {shareText}
+            </ThemedText>
+            <ThemedText type="caption" themeColor="textSecondary">do patrimônio</ThemedText>
+          </View>
         </Card>
       </Pressable>
     );
@@ -156,6 +281,8 @@ export default function InvestmentsScreen() {
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <ThemedText type="title">Investimentos</ThemedText>
+
+            {active.length > 0 ? renderHero(portfolio) : null}
 
             {newName !== null ? (
               <Card style={styles.form}>
@@ -210,7 +337,7 @@ export default function InvestmentsScreen() {
               </Card>
             ) : null}
 
-            {active.map(renderInvestment)}
+            {portfolio.items.map(renderInvestment)}
 
             {archived.length > 0 ? (
               <View style={styles.section}>
@@ -314,6 +441,16 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.one,
     borderRadius: Radius.pill,
   },
+  hero: { borderRadius: Radius.hero, padding: Spacing.four - 2, gap: Spacing.two },
+  onAccent: { color: Colors.light.onAccent },
+  onAccentMuted: { color: Colors.light.onAccent, opacity: 0.72 },
+  heroStats: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.one },
+  heroStat: { flex: 1, gap: Spacing.half },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  compareTrack: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: Spacing.two },
+  compareSegment: { height: 10 },
+  share: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   section: { gap: Spacing.two },
   sectionTitle: { letterSpacing: 0.8 },
   sectionToggle: { minHeight: MinTouch, flexDirection: 'row', alignItems: 'center', gap: Spacing.one },

@@ -211,10 +211,10 @@ Adapte aos nomes que já existirem no código.
 **Objetivo:** visão consolidada, como os gráficos da planilha.
 **Depende de:** 08.
 
-- [ ] Valor total e valor investido somando todos os investimentos
-- [ ] Lista por investimento com valor atual, rendimento e percentual do patrimônio (sem gráfico de pizza)
-- [ ] Barra comparando total investido e rendimento total
-- [ ] Rendimento negativo aparece com sinal e texto
+- [x] Valor total e valor investido somando todos os investimentos
+- [x] Lista por investimento com valor atual, rendimento e percentual do patrimônio (sem gráfico de pizza)
+- [x] Barra comparando total investido e rendimento total
+- [x] Rendimento negativo aparece com sinal e texto
 
 **Aceite:** os totais são a soma exata dos investimentos, e um investimento muito pequeno continua visível na lista.
 
