@@ -30,6 +30,7 @@ import {
 import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { formatSignedCents, type MovementKind } from '@/../src/domain/investments';
 import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/../src/domain/money';
+import { hideToast, showToast } from '@/../src/feedback/toast';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
@@ -70,6 +71,11 @@ function kindLabel(kind: MovementKind): string {
   return kind === 'deposit' ? 'Aporte' : 'Retirada';
 }
 
+function movementSavedLabel(kind: MovementKind, edited: boolean): string {
+  if (kind === 'deposit') return edited ? 'Aporte atualizado' : 'Aporte salvo';
+  return edited ? 'Retirada atualizada' : 'Retirada salva';
+}
+
 export default function InvestmentScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
@@ -81,8 +87,7 @@ export default function InvestmentScreen() {
   const [form, setForm] = useState<Form | null>(null);
   const [rename, setRename] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [undo, setUndo] = useState<Undo | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoToast = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -98,24 +103,28 @@ export default function InvestmentScreen() {
     void load();
   }, [load]));
 
+  // O "Desfazer" é desta tela: ao sair dela, o aviso vai junto.
   useEffect(() => () => {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
+    if (undoToast.current !== null) hideToast(undoToast.current);
   }, []);
 
   function offerUndo(next: Undo) {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    setUndo(next);
-    undoTimer.current = setTimeout(() => setUndo(null), 6000);
+    undoToast.current = showToast({
+      message: next.text,
+      duration: 6000,
+      action: { label: 'Desfazer', onPress: () => void act(next.run, 'Não foi possível desfazer.') },
+    });
   }
 
-  async function act(task: () => Promise<void>, failure: string) {
+  async function act(task: () => Promise<void>, failure: string, success?: string) {
     setBusy(true);
     setError('');
     try {
       await task();
+      if (success) showToast({ message: success });
       await load();
     } catch (reason) {
-      setError(reason instanceof TypeError ? reason.message : failure);
+      showToast({ type: 'error', message: reason instanceof TypeError ? reason.message : failure });
     } finally {
       setBusy(false);
     }
@@ -183,7 +192,7 @@ export default function InvestmentScreen() {
       await act(async () => {
         await insertValuation(db, investment.id, cents, form.date);
         setForm(null);
-      }, 'Não foi possível salvar o valor. Tente novamente.');
+      }, 'Não foi possível salvar o valor. Tente novamente.', 'Valor atualizado');
       return;
     }
     if (!isPositiveCents(cents)) {
@@ -195,7 +204,7 @@ export default function InvestmentScreen() {
       if (form.id) await updateMovement(db, form.id, input);
       else await insertMovement(db, investment.id, input);
       setForm(null);
-    }, 'Não foi possível salvar. Tente novamente.');
+    }, 'Não foi possível salvar. Tente novamente.', movementSavedLabel(form.kind, form.id !== null));
   }
 
   function removeMovement(movement: InvestmentMovement) {
@@ -232,26 +241,18 @@ export default function InvestmentScreen() {
     void act(async () => {
       await renameInvestment(db, investment.id, rename);
       setRename(null);
-    }, 'Não foi possível renomear.');
+    }, 'Não foi possível renomear.', 'Nome atualizado');
   }
 
   function archive() {
     void act(async () => {
       await archiveInvestment(db, investment.id, localDateString());
       setForm(null);
-    }, 'Não foi possível arquivar.');
+    }, 'Não foi possível arquivar.', 'Investimento arquivado');
   }
 
   function restore() {
-    void act(() => restoreInvestment(db, investment.id), 'Não foi possível restaurar.');
-  }
-
-  function runUndo() {
-    if (!undo) return;
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    const pending = undo;
-    setUndo(null);
-    void act(pending.run, 'Não foi possível desfazer.');
+    void act(() => restoreInvestment(db, investment.id), 'Não foi possível restaurar.', 'Investimento restaurado');
   }
 
   const warning = summary.movementsAfterValuation > 0
@@ -578,16 +579,6 @@ export default function InvestmentScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
 
-        {undo ? (
-          <View style={[styles.undoNotice, { backgroundColor: colors.primary }]} accessibilityLiveRegion="polite">
-            <ThemedText type="small" style={[styles.flex, { color: colors.onPrimary }]} numberOfLines={2}>
-              {undo.text}
-            </ThemedText>
-            <Pressable onPress={runUndo} accessibilityRole="button" accessibilityLabel="Desfazer" style={styles.undoButton}>
-              <ThemedText type="smallBold" style={{ color: colors.accent }}>Desfazer</ThemedText>
-            </Pressable>
-          </View>
-        ) : null}
       </SafeAreaView>
     </ThemedView>
   );
@@ -637,16 +628,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: MinTouch },
   archiveButton: { alignSelf: 'center' },
-  undoNotice: {
-    position: 'absolute',
-    left: ScreenPadding,
-    right: ScreenPadding,
-    bottom: Spacing.three,
-    minHeight: 56,
-    borderRadius: Radius.medium,
-    paddingLeft: Spacing.three,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  undoButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing.three },
 });

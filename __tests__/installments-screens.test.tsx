@@ -14,6 +14,7 @@ import {
   type InstallmentPlan,
 } from '@/../src/db';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
+import { WithToast } from '../test-utils/with-toast';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 let mockSearchParams: { month?: string } = {};
@@ -93,7 +94,7 @@ afterEach(async () => {
 
 describe('Parcelar no lançamento', () => {
   it('mostra a prévia e salva o total parcelado', async () => {
-    const screen = await render(<QuickExpenseScreen />);
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Compras')).toBeTruthy());
 
     await type(screen.getByLabelText('Valor do gasto'), '100,00');
@@ -112,12 +113,13 @@ describe('Parcelar no lançamento', () => {
       totalCents: 10000, installments: 3, firstNumber: 1, categoryId: 2, date: '2026-12-14', description: 'Fone',
     }));
     expect(insertTransaction).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByText('Parcelamento salvo: 3 parcelas, até 02/2027.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Parcelamento salvo')).toBeTruthy());
+    expect(screen.getByText('3 parcelas, até 02/2027.')).toBeTruthy();
     expect(screen.getByLabelText('Parcelar').props.accessibilityState.checked).toBe(false);
   });
 
   it('cadastra parcelamento em andamento começando da parcela N', async () => {
-    const screen = await render(<QuickExpenseScreen />);
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Compras')).toBeTruthy());
 
     await type(screen.getByLabelText('Valor do gasto'), '1000,00');
@@ -137,7 +139,7 @@ describe('Parcelar no lançamento', () => {
   });
 
   it('não deixa Parcelar e Repetir todo mês ligados ao mesmo tempo', async () => {
-    const screen = await render(<QuickExpenseScreen />);
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Compras')).toBeTruthy());
 
     await press(screen.getByLabelText('Repetir todo mês'));
@@ -156,7 +158,7 @@ describe('Parcelar no lançamento', () => {
   });
 
   it('recusa total menor que um centavo por parcela', async () => {
-    const screen = await render(<QuickExpenseScreen />);
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Compras')).toBeTruthy());
 
     await type(screen.getByLabelText('Valor do gasto'), '0,02');
@@ -172,7 +174,7 @@ describe('Parcelar no lançamento', () => {
 describe('tela Parcelamentos', () => {
   it('mostra o estado vazio', async () => {
     jest.mocked(getInstallmentPlans).mockResolvedValue([]);
-    const screen = await render(<InstallmentsScreen />);
+    const screen = await render(<InstallmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Nenhum parcelamento ainda')).toBeTruthy());
   });
 
@@ -182,7 +184,7 @@ describe('tela Parcelamentos', () => {
       { ...tv, id: 8, description: 'Sofá', status: 'cancelled', paidCount: 2, futureCount: 0, futureCents: 0, nextDate: null },
     ]);
     jest.mocked(cancelInstallmentPlan).mockResolvedValue(7);
-    const screen = await render(<InstallmentsScreen />);
+    const screen = await render(<InstallmentsScreen />, { wrapper: WithToast });
 
     await waitFor(() => expect(screen.getByText('TV')).toBeTruthy());
     expect(screen.getByText('EM ANDAMENTO')).toBeTruthy();
@@ -195,6 +197,7 @@ describe('tela Parcelamentos', () => {
     expect(cancelInstallmentPlan).not.toHaveBeenCalled();
     await press(screen.getByLabelText('Confirmar cancelar TV'));
     await waitFor(() => expect(cancelInstallmentPlan).toHaveBeenCalledWith(expect.anything(), 7, expect.any(String)));
-    await waitFor(() => expect(screen.getByText('TV cancelado. 7 parcelas futuras removidas; as já pagas continuam.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('TV cancelado')).toBeTruthy());
+    expect(screen.getByText('7 parcelas futuras removidas; as já pagas continuam.')).toBeTruthy();
   });
 });

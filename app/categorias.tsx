@@ -33,6 +33,7 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BackButton } from '@/components/back-button';
@@ -56,7 +57,6 @@ export default function CategoriesScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   const [draggingId, setDraggingId] = useState<number | null>(null);
   // Estado mutável somente para eventos: diferente do estado de renderização,
   // ele garante que um segundo gesto veja o resultado do primeiro imediatamente.
@@ -101,11 +101,10 @@ export default function CategoriesScreen() {
   async function run(action: () => Promise<void>, success: string) {
     setSaving(true);
     setError('');
-    setMessage('');
     try {
       await action();
       await load();
-      setMessage(success);
+      showToast({ message: success });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível salvar a alteração.');
     } finally {
@@ -120,7 +119,7 @@ export default function CategoriesScreen() {
       setName('');
       setAppearance(DEFAULT_CATEGORY_APPEARANCE);
       setAppearanceOpen(false);
-    }, 'Categoria criada.');
+    }, 'Categoria criada');
   }
 
   function saveCategory(id: number) {
@@ -130,15 +129,15 @@ export default function CategoriesScreen() {
         await setCategorySavings(db, id, editingSavings);
       }
       setEditingId(null);
-    }, 'Categoria atualizada.');
+    }, 'Categoria atualizada');
   }
 
   function archiveOrRestore(category: ManagedCategory) {
     if (category.archivedAt) {
-      void run(() => restoreCategory(db, category.id), `Categoria "${category.name}" restaurada.`);
+      void run(() => restoreCategory(db, category.id), `Categoria "${category.name}" restaurada`);
       return;
     }
-    void run(() => archiveCategory(db, category.id), `Categoria "${category.name}" arquivada.`);
+    void run(() => archiveCategory(db, category.id), `Categoria "${category.name}" arquivada`);
   }
 
   function moveActiveCategory(id: number, dy: number) {
@@ -157,7 +156,6 @@ export default function CategoriesScreen() {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setCategories(nextCategories);
     setError('');
-    setMessage('');
     const version = ++reorderVersion.current;
     // A fila mantém a ordem das escritas no banco. O ref permite que dois
     // gestos no mesmo frame partam da intenção mais recente, e não de um
@@ -167,7 +165,7 @@ export default function CategoriesScreen() {
       .then(() => reorderCategories(db, next.map((category) => category.id)))
       .catch(() => {
         if (version === reorderVersion.current) {
-          setError('Não foi possível salvar a ordem das categorias.');
+          showToast({ type: 'error', message: 'Não foi possível salvar a ordem das categorias.' });
           void load();
         }
       });
@@ -287,7 +285,6 @@ export default function CategoriesScreen() {
                 setEditingAppearance({ icon: category.icon, color: category.color });
                 setEditingSavings(savingsIds.has(category.id));
                 setError('');
-                setMessage('');
               }}
               accessibilityLabel={`Editar ${category.name}`}
             />
@@ -370,7 +367,6 @@ export default function CategoriesScreen() {
             <Button variant="primary" label="Criar" onPress={add} disabled={saving} accessibilityLabel="Criar categoria" />
           </Card>
           {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
-          {message ? <ThemedText accessibilityLiveRegion="polite" style={{ color: colors.success }}>{message}</ThemedText> : null}
           <ThemedText type="subtitle" style={styles.sectionTitle}>Ativas</ThemedText>
           {/* eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto. */}
           {active.length ? active.map((category) => renderCategory(category)) : <ThemedText themeColor="textSecondary">Nenhuma categoria ativa.</ThemedText>}

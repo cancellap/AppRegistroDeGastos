@@ -12,6 +12,7 @@ import {
 } from '@/../src/db';
 import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
 import { BACKUP_TABLES, type Backup } from '@/../src/domain/backup';
+import { WithToast } from '../test-utils/with-toast';
 
 let mockParams: Record<string, string> = { tipo: 'gastos' };
 jest.mock('expo-router', () => ({
@@ -75,7 +76,7 @@ afterEach(cleanup);
 
 describe('Importar gastos', () => {
   it('pré-visualiza, pede o mês das linhas sem data e importa só as novas', async () => {
-    const screen = await render(<ImportScreen />);
+    const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
 
     await type(screen.getByLabelText('Texto da planilha'), [
@@ -110,7 +111,7 @@ describe('Importar gastos', () => {
   });
 
   it('duplicados entram só se pedir', async () => {
-    const screen = await render(<ImportScreen />);
+    const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
     await type(screen.getByLabelText('Texto da planilha'), '07/11/2026;24;Estacionamento;Lazer');
     expect(screen.getByLabelText('Nada novo para importar').props.accessibilityState.disabled).toBe(true);
@@ -128,7 +129,7 @@ describe('Importar gastos', () => {
       '\tLazer\t\tR$350\tR$10\tR$340',
       '\tTransporte\t\tR$50\tR$0\tR$50',
     ].join('\n');
-    const screen = await render(<ImportScreen />);
+    const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
     await type(screen.getByLabelText('Texto da planilha'), tab);
 
@@ -143,7 +144,7 @@ describe('Importar gastos', () => {
 
   it('lê um arquivo CSV escolhido', async () => {
     jest.mocked(pickTextFile).mockResolvedValue({ name: 'NOV-26.csv', text: 'data,valor,descricao,categoria\n10/11/2026,"5,00",Café,Lazer' });
-    const screen = await render(<ImportScreen />);
+    const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
     await press(screen.getByText('Escolher arquivo CSV'));
     expect(pickTextFile).toHaveBeenCalledWith('csv');
@@ -155,7 +156,7 @@ describe('Importar gastos', () => {
 describe('Importar aportes e retiradas', () => {
   it('colunas da aba Poupança com investimento e tipo escolhidos', async () => {
     mockParams = { tipo: 'movimentos' };
-    const screen = await render(<ImportScreen />);
+    const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getMovementImportContext).toHaveBeenCalled());
     await type(screen.getByLabelText('Texto da planilha'), 'Valor\tMês\nR$ 2.548,44\tjun./25\nR$ 550,00\tjul./25');
     expect(screen.getByText('Escolha de qual investimento são essas linhas.')).toBeTruthy();
@@ -174,7 +175,7 @@ describe('Importar aportes e retiradas', () => {
 
   it('CSV completo usa o investimento existente', async () => {
     mockParams = { tipo: 'movimentos' };
-    const screen = await render(<ImportScreen />);
+    const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getMovementImportContext).toHaveBeenCalled());
     await press(screen.getByLabelText('CSV completo'));
     await type(screen.getByLabelText('Texto da planilha'), 'tesouro;aporte;1.000;01/10/2026');
@@ -194,16 +195,17 @@ describe('Planilha e backup', () => {
 
   it('exporta o backup como arquivo JSON', async () => {
     jest.mocked(exportBackup).mockResolvedValue(backup);
-    const screen = await render(<DataScreen />);
+    const screen = await render(<DataScreen />, { wrapper: WithToast });
     await press(screen.getByText('Exportar backup'));
     await waitFor(() => expect(saveTextFile).toHaveBeenCalledWith('backup-gastos-2026-12-14.json', JSON.stringify(backup), 'application/json'));
-    expect(screen.getByText('Backup salvo: backup-gastos-2026-12-14.json. Guarde no Drive ou mande para você mesmo.')).toBeTruthy();
+    expect(screen.getByText('Backup salvo')).toBeTruthy();
+    expect(screen.getByText('backup-gastos-2026-12-14.json. Guarde no Drive ou mande para você mesmo.')).toBeTruthy();
   });
 
   it('mostra o conteúdo do backup e só restaura ao confirmar', async () => {
     const full = { ...backup, tables: { ...backup.tables, transactions: [{ id: 1 }, { id: 2 }], debts: [{ id: 1 }] } };
     jest.mocked(pickTextFile).mockResolvedValue({ name: 'backup-gastos-2026-12-14.json', text: JSON.stringify(full) });
-    const screen = await render(<DataScreen />);
+    const screen = await render(<DataScreen />, { wrapper: WithToast });
     await press(screen.getByText('Restaurar backup'));
     await waitFor(() => expect(screen.getByText('Backup de 14/12/2026 às 09:05')).toBeTruthy());
     expect(screen.getByText('2 gastos')).toBeTruthy();
@@ -212,12 +214,13 @@ describe('Planilha e backup', () => {
 
     await press(screen.getByText('Substituir meus dados'));
     expect(jest.mocked(restoreBackup).mock.calls[0][1].tables.transactions).toHaveLength(2);
-    await waitFor(() => expect(screen.getByText('Backup restaurado. Seus dados agora são os do arquivo.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Backup restaurado')).toBeTruthy());
+    expect(screen.getByText('Seus dados agora são os do arquivo.')).toBeTruthy();
   });
 
   it('recusa um arquivo que não é backup', async () => {
     jest.mocked(pickTextFile).mockResolvedValue({ name: 'planilha.json', text: '{"x":1}' });
-    const screen = await render(<DataScreen />);
+    const screen = await render(<DataScreen />, { wrapper: WithToast });
     await press(screen.getByText('Restaurar backup'));
     await waitFor(() => expect(screen.getByText('O arquivo não é um backup deste app.')).toBeTruthy());
     expect(screen.queryByText('Substituir meus dados')).toBeNull();

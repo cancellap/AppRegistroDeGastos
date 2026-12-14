@@ -11,6 +11,7 @@ import {
   getTransactionsForMonth,
   updateTransaction,
 } from '@/../src/db';
+import { WithToast } from '../test-utils/with-toast';
 
 let mockFocusEffect: (() => void | (() => void)) | undefined;
 let mockFocusCleanup: (() => void) | undefined;
@@ -85,7 +86,7 @@ describe('aba Gastos', () => {
   });
 
   async function renderLoaded() {
-    const result = await render(<ExpensesScreen />);
+    const result = await render(<ExpensesScreen />, { wrapper: WithToast });
     await waitFor(() => {
       expect(result.getByText('Gastos')).toBeTruthy();
     });
@@ -399,6 +400,10 @@ describe('aba Gastos', () => {
     });
 
     expect(deleteTransaction).toHaveBeenCalledWith(expect.anything(), 8);
+    // O aviso sai com uma animação curta.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(300);
+    });
     expect(screen.queryByLabelText('Desfazer exclusão do gasto')).toBeNull();
   });
 

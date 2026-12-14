@@ -33,6 +33,7 @@ import {
   shiftDateString,
 } from '@/../src/domain/date';
 import { searchTransactions } from '@/../src/domain/insights';
+import { hideToast, showToast } from '@/../src/feedback/toast';
 import {
   formatCents,
   formatCentsForInput,
@@ -148,6 +149,7 @@ export default function ExpensesScreen() {
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
   const pendingDeleteRef = useRef<Transaction | null>(null);
   const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deleteToast = useRef<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -198,9 +200,16 @@ export default function ExpensesScreen() {
     } catch {
       setPendingDelete((current) => current?.id === item.id ? null : current);
       if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
-      setError('Não foi possível excluir o gasto. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível excluir o gasto. Tente novamente.' });
     }
   }, [db]);
+
+  const undoDelete = useCallback(() => {
+    if (deleteTimer.current) clearTimeout(deleteTimer.current);
+    deleteTimer.current = null;
+    pendingDeleteRef.current = null;
+    setPendingDelete(null);
+  }, []);
 
   const stageDelete = useCallback((item: Transaction) => {
     if (deleteTimer.current) clearTimeout(deleteTimer.current);
@@ -212,14 +221,13 @@ export default function ExpensesScreen() {
       deleteTimer.current = null;
       void permanentlyDelete(item);
     }, 5000);
-  }, [permanentlyDelete]);
-
-  function undoDelete() {
-    if (deleteTimer.current) clearTimeout(deleteTimer.current);
-    deleteTimer.current = null;
-    pendingDeleteRef.current = null;
-    setPendingDelete(null);
-  }
+    deleteToast.current = showToast({
+      type: 'info',
+      message: 'Gasto excluído',
+      duration: 5000,
+      action: { label: 'Desfazer', accessibilityLabel: 'Desfazer exclusão do gasto', onPress: undoDelete },
+    });
+  }, [permanentlyDelete, undoDelete]);
 
   // Ao sair da tela, a exclusão pendente é confirmada na hora: o "Desfazer"
   // some junto com a tela, então não faz sentido manter um timer solto.
@@ -228,7 +236,10 @@ export default function ExpensesScreen() {
     deleteTimer.current = null;
     const pending = pendingDeleteRef.current;
     pendingDeleteRef.current = null;
-    if (pending) void deleteTransaction(db, pending.id).catch(() => undefined);
+    if (pending) {
+      if (deleteToast.current !== null) hideToast(deleteToast.current);
+      void deleteTransaction(db, pending.id).catch(() => undefined);
+    }
   }, [db]);
 
   // Keep the delayed delete alive across focus changes; the timer commits the action.
@@ -271,9 +282,10 @@ export default function ExpensesScreen() {
       await updateTransaction(db, edit.id, cents, edit.categoryId, edit.date, edit.description);
       setEdit(null);
       setAllItems(null);
+      showToast({ message: 'Gasto atualizado' });
       await load();
     } catch {
-      setError('Não foi possível editar o gasto. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível editar o gasto. Tente novamente.' });
     } finally {
       setSaving(false);
     }
@@ -547,19 +559,6 @@ export default function ExpensesScreen() {
               ))}
             </View>
           ))}
-          {pendingDelete ? (
-            <View style={[styles.undoNotice, { backgroundColor: colors.primary }]}>
-              <ThemedText style={{ color: colors.onPrimary }}>Gasto excluído</ThemedText>
-              <Pressable
-                onPress={undoDelete}
-                accessibilityRole="button"
-                accessibilityLabel="Desfazer exclusão do gasto"
-                style={styles.undoButton}
-              >
-                <ThemedText type="smallBold" style={{ color: colors.accent }}>Desfazer</ThemedText>
-              </Pressable>
-            </View>
-          ) : null}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -608,6 +607,4 @@ const styles = StyleSheet.create({
   suggestion: { minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.small, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   category: { minHeight: 44, paddingHorizontal: Spacing.three, justifyContent: 'center', borderRadius: Radius.pill },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.three },
-  undoNotice: { minHeight: 56, borderRadius: Radius.medium, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  undoButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing.three },
 });

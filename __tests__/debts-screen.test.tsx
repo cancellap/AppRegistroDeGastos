@@ -11,6 +11,7 @@ import {
   updateDebt,
   type Debt,
 } from '@/../src/db';
+import { WithToast } from '../test-utils/with-toast';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -64,7 +65,7 @@ afterEach(async () => {
 
 describe('aba Pendências', () => {
   it('mostra o estado vazio e mantém o atalho de novo gasto', async () => {
-    const screen = await render(<PendingScreen />);
+    const screen = await render(<PendingScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Nada pendente')).toBeTruthy());
     expect(screen.getByText('Pendências')).toBeTruthy();
     await press(screen.getByLabelText('Adicionar gasto'));
@@ -73,7 +74,7 @@ describe('aba Pendências', () => {
 
   it('mostra totais em aberto por tipo e agrupa por pessoa', async () => {
     jest.mocked(getDebts).mockResolvedValue([jantar, uber, show]);
-    const screen = await render(<PendingScreen />);
+    const screen = await render(<PendingScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Jantar')).toBeTruthy());
 
     expect(plain(screen.getByLabelText(/^Total que me devem/).props.accessibilityLabel)).toBe('Total que me devem R$ 80,00');
@@ -91,7 +92,7 @@ describe('aba Pendências', () => {
 
   it('registra uma pendência com pessoa, tipo, valor e descrição', async () => {
     jest.mocked(getDebtPeople).mockResolvedValue(['Ana']);
-    const screen = await render(<PendingScreen />);
+    const screen = await render(<PendingScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Nova pendência')).toBeTruthy());
 
     await press(screen.getByText('Nova pendência'));
@@ -108,7 +109,7 @@ describe('aba Pendências', () => {
   });
 
   it('valida pessoa e valor antes de salvar', async () => {
-    const screen = await render(<PendingScreen />);
+    const screen = await render(<PendingScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Nova pendência')).toBeTruthy());
     await press(screen.getByText('Nova pendência'));
 
@@ -123,7 +124,7 @@ describe('aba Pendências', () => {
 
   it('marca como quitado e permite desfazer', async () => {
     jest.mocked(getDebts).mockResolvedValue([jantar]);
-    const screen = await render(<PendingScreen />);
+    const screen = await render(<PendingScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Jantar')).toBeTruthy());
 
     await press(screen.getByLabelText('Marcar Jantar de Ana como quitado'));
@@ -135,7 +136,7 @@ describe('aba Pendências', () => {
 
   it('edita e exclui uma pendência', async () => {
     jest.mocked(getDebts).mockResolvedValue([uber]);
-    const screen = await render(<PendingScreen />);
+    const screen = await render(<PendingScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Editar Eu devo de Bia')).toBeTruthy());
 
     await press(screen.getByLabelText('Editar Eu devo de Bia'));

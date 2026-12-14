@@ -29,6 +29,7 @@ import {
   useReminderTap,
 } from "@/../src/notifications/reminder";
 import { OpeningSplash } from "@/components/opening-splash";
+import { ToastHost } from "@/components/ui/toast-host";
 import { Colors } from "@/constants/theme";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
@@ -109,6 +110,8 @@ export default function TabLayout() {
           }}
         />
       </SQLiteProvider>
+      {/* Avisos do app (showToast), por cima de todas as telas. */}
+      <ToastHost />
       {/* Fora do provedor: aparece já e encobre a abertura e a migração do banco. */}
       <OpeningSplash
         ready={databaseReady}

@@ -29,6 +29,7 @@ import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@
 import { monthFromDate } from '@/../src/domain/month';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
+import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { fieldStyles } from '@/components/ui/field-styles';
@@ -70,7 +71,6 @@ export default function RecurringExpensesScreen() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirmEndId, setConfirmEndId] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -91,17 +91,16 @@ export default function RecurringExpensesScreen() {
     void load();
   }, [load]));
 
-  async function run(action: () => Promise<void>, success: string) {
+  async function run(action: () => Promise<void>, success: string, detail?: string) {
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       await action();
-      setMessage(success);
+      showToast({ message: success, detail });
       setConfirmEndId(null);
       await load();
     } catch {
-      setError('Não foi possível salvar. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível salvar. Tente novamente.' });
     } finally {
       setBusy(false);
     }
@@ -109,7 +108,6 @@ export default function RecurringExpensesScreen() {
 
   function openEdit(item: RecurringExpense) {
     setConfirmEndId(null);
-    setMessage('');
     setError('');
     if (draft?.id === item.id) {
       setDraft(null);
@@ -144,7 +142,7 @@ export default function RecurringExpensesScreen() {
         description: draft.description,
       });
       setDraft(null);
-    }, 'Mensalidade atualizada. Vale a partir do próximo lançamento.');
+    }, 'Mensalidade atualizada', 'Vale a partir do próximo lançamento.');
   }
 
   const active = items.filter((item) => item.status === 'active');
@@ -178,7 +176,6 @@ export default function RecurringExpensesScreen() {
             </View>
 
             {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
-            {message ? <ThemedText accessibilityLiveRegion="polite" style={[styles.success, { color: colors.success }]}>{message}</ThemedText> : null}
 
             {items.length === 0 ? (
               <View style={[styles.empty, { backgroundColor: colors.backgroundElement }]}>
@@ -318,7 +315,7 @@ export default function RecurringExpensesScreen() {
                                   onPress={() => void run(async () => {
                                     await pauseRecurringExpense(db, item.id);
                                     setDraft(null);
-                                  }, `${recurrenceName(item)} pausada.`)}
+                                  }, `${recurrenceName(item)} pausada`)}
                                   disabled={busy}
                                   accessibilityRole="button"
                                   accessibilityLabel={`Pausar ${recurrenceName(item)}`}
@@ -331,7 +328,7 @@ export default function RecurringExpensesScreen() {
                                   onPress={() => void run(async () => {
                                     await resumeRecurringExpense(db, item.id, monthFromDate(localDateString()));
                                     setDraft(null);
-                                  }, `${recurrenceName(item)} retomada a partir deste mês.`)}
+                                  }, `${recurrenceName(item)} retomada a partir deste mês`)}
                                   disabled={busy}
                                   accessibilityRole="button"
                                   accessibilityLabel={`Retomar ${recurrenceName(item)}`}
@@ -349,7 +346,7 @@ export default function RecurringExpensesScreen() {
                                   void run(async () => {
                                     await endRecurringExpense(db, item.id);
                                     setDraft(null);
-                                  }, `${recurrenceName(item)} encerrada. Os gastos já lançados continuam.`);
+                                  }, `${recurrenceName(item)} encerrada`, 'Os gastos já lançados continuam.');
                                 }}
                                 disabled={busy}
                                 accessibilityRole="button"
@@ -406,5 +403,4 @@ const styles = StyleSheet.create({
   danger: {  },
   disabled: { opacity: 0.5 },
   error: {  },
-  success: {  },
 });

@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -28,6 +28,7 @@ import { formatCents } from '@/../src/domain/money';
 import { pickTextFile } from '@/../src/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
+import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button, IconButton } from '@/components/ui/button';
@@ -67,7 +68,6 @@ function rowSubtitle(row: AnyRow): string {
 
 export default function ImportScreen() {
   const db = useSQLiteContext();
-  const router = useRouter();
   const colors = useTheme();
   const params = useLocalSearchParams<{ tipo?: string }>();
   const kind: Kind = params.tipo === 'movimentos' ? 'movimentos' : 'gastos';
@@ -85,7 +85,6 @@ export default function ImportScreen() {
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -146,7 +145,6 @@ export default function ImportScreen() {
       setText(file.text);
       setFileName(file.name);
       setMonth(null);
-      setDone('');
     } catch {
       setError('Não foi possível ler o arquivo. Tente exportar a aba de novo como CSV.');
     }
@@ -156,7 +154,6 @@ export default function ImportScreen() {
     setText(value);
     setFileName(null);
     setMonth(null);
-    setDone('');
     setShowAll(false);
   }
 
@@ -173,12 +170,12 @@ export default function ImportScreen() {
         const parts = [`${plural(result.imported, 'gasto importado', 'gastos importados')}`];
         if (result.planMonth) parts.push(`renda e planejado de ${monthTitle(result.planMonth)} atualizados`);
         if (result.createdCategories > 0) parts.push(plural(result.createdCategories, 'categoria criada', 'categorias criadas'));
-        setDone(`${parts.join(', ')}.`);
+        showToast({ message: 'Importação concluída', detail: `${parts.join(', ')}.` });
       } else {
         const result = await importMovements(db, selected as MovementRow[]);
         const parts = [`${plural(result.imported, 'movimento importado', 'movimentos importados')}`];
         if (result.createdInvestments > 0) parts.push(plural(result.createdInvestments, 'investimento criado', 'investimentos criados'));
-        setDone(`${parts.join(', ')}.`);
+        showToast({ message: 'Importação concluída', detail: `${parts.join(', ')}.` });
       }
       setText('');
       setFileName(null);
@@ -415,15 +412,6 @@ export default function ImportScreen() {
           </Card>
 
           {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
-          {done ? (
-            <Card style={styles.doneCard}>
-              <View style={styles.doneRow}>
-                <AppIcon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} color={colors.success} size={22} />
-                <ThemedText accessibilityLiveRegion="polite" style={styles.flex}>{done}</ThemedText>
-              </View>
-              <Button label="Concluir" variant="primary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-            </Card>
-          ) : null}
 
           {kind === 'movimentos' && mode === 'colunas' && text.trim() && !investmentName.trim() ? (
             <ThemedText style={{ color: colors.danger }}>Escolha de qual investimento são essas linhas.</ThemedText>
@@ -603,6 +591,4 @@ const styles = StyleSheet.create({
   options: { gap: Spacing.two },
   toggle: { minHeight: MinTouch, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   toggleText: { flex: 1, gap: 2 },
-  doneCard: { gap: Spacing.three },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

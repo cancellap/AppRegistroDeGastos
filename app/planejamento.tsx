@@ -29,6 +29,7 @@ import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/const
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
+import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 
@@ -56,7 +57,6 @@ export default function PlanningScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -95,15 +95,14 @@ export default function PlanningScreen() {
   async function copyPrevious() {
     setSaving(true);
     setError('');
-    setMessage('');
     try {
       const source = await copyPlanFromPreviousMonth(db, month);
       await load();
-      setMessage(source
-        ? `Renda e planejado copiados de ${monthTitle(source).toLowerCase()}.`
-        : 'Não há mês anterior para copiar.');
+      showToast(source
+        ? { message: `Renda e planejado copiados de ${monthTitle(source).toLowerCase()}` }
+        : { type: 'info', message: 'Não há mês anterior para copiar' });
     } catch {
-      setError('Não foi possível copiar do mês anterior. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível copiar do mês anterior. Tente novamente.' });
     } finally {
       setSaving(false);
     }
@@ -121,7 +120,6 @@ export default function PlanningScreen() {
     }
     setSaving(true);
     setError('');
-    setMessage('');
     try {
       await updateMonthlyIncome(db, month, incomeCents);
       for (const budget of parsedBudgets) {
@@ -129,10 +127,10 @@ export default function PlanningScreen() {
           await setMonthlyBudget(db, month, budget.categoryId, budget.cents);
         }
       }
-      setMessage('Planejamento salvo.');
+      showToast({ message: 'Planejamento salvo' });
       await load();
     } catch {
-      setError('Não foi possível salvar. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível salvar. Tente novamente.' });
     } finally {
       setSaving(false);
     }
@@ -198,7 +196,6 @@ export default function PlanningScreen() {
               </View>
             ))}
             {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
-            {message ? <ThemedText accessibilityLiveRegion="polite" style={[styles.success, { color: colors.success }]}>{message}</ThemedText> : null}
             <Pressable
               onPress={() => void save()}
               disabled={saving}
@@ -233,6 +230,5 @@ const styles = StyleSheet.create({
   copyButton: { minHeight: 44, alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: Spacing.three, justifyContent: 'center', marginTop: Spacing.two },
   saveButton: { minHeight: 56, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.three },
   error: {  },
-  success: {  },
   disabled: { opacity: 0.5 },
 });
