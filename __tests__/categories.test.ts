@@ -95,6 +95,14 @@ describe('categorias do lançamento rápido', () => {
     );
     expect(mocked.runAsync).toHaveBeenNthCalledWith(
       4,
+      expect.stringContaining('UPDATE recurring_expenses'),
+      expect.stringMatching(/^\d{4}-\d{2}$/),
+      4,
+      expect.stringMatching(/^\d{4}-\d{2}$/),
+      4,
+    );
+    expect(mocked.runAsync).toHaveBeenNthCalledWith(
+      5,
       'UPDATE categories SET archived_at = NULL WHERE id = ?',
       4,
     );

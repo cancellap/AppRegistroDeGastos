@@ -19,6 +19,7 @@ import {
   getMonthlyReport,
   getOrCreateMonth,
   getSavingsCategoryIds,
+  previewMonth,
   getTransactionsForMonth,
   type MonthlyPlan,
   type Transaction,
@@ -110,6 +111,7 @@ export default function MonthScreen() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [inherited, setInherited] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => Number(month.slice(0, 4)));
   const reduceMotion = useReducedMotion();
@@ -161,8 +163,16 @@ export default function MonthScreen() {
       } catch {
         // Uma falha aqui não impede de ver o mês; tenta de novo no próximo foco.
       }
+      const currentMonth = monthFromDate(localDateString());
       const existing = await getMonth(db, month);
-      const loadedPlan = existing ?? (await getOrCreateMonth(db, month));
+      // Mês futuro só é mostrado como prévia: criá-lo agora congelaria uma
+      // cópia do plano de hoje. Ele nasce quando chegar ou quando for planejado.
+      const future = !existing && month > currentMonth;
+      const loadedPlan =
+        existing ??
+        (future
+          ? (await previewMonth(db, month)).plan
+          : await getOrCreateMonth(db, month));
       const [loadedTransactions, loadedReport, loadedCategories, savingsIds] =
         await Promise.all([
           getTransactionsForMonth(db, month),
@@ -230,6 +240,7 @@ export default function MonthScreen() {
       setLoadedMonth(month);
       setShowDetails(false);
       setCopied(!existing);
+      setPreview(future);
       setInherited(
         loadedPlan.incomeCents > 0 || loadedPlan.budgets.length > 0,
       );
@@ -529,12 +540,18 @@ export default function MonthScreen() {
                 <Card style={styles.notice}>
                   <View style={styles.noticeCopy}>
                     <ThemedText type="smallBold">
-                      {inherited
-                        ? "Renda e planejado copiados do mês anterior."
-                        : "Mês novo: defina a renda e o planejado."}
+                      {preview
+                        ? inherited
+                          ? "Prévia com a renda e o planejado do mês anterior."
+                          : "Prévia: este mês ainda não tem renda nem planejado."
+                        : inherited
+                          ? "Renda e planejado copiados do mês anterior."
+                          : "Mês novo: defina a renda e o planejado."}
                     </ThemedText>
                     <ThemedText themeColor="textSecondary" type="small">
-                      Ajuste os valores deste mês quando quiser.
+                      {preview
+                        ? "O mês é criado quando chegar ou quando você ajustar."
+                        : "Ajuste os valores deste mês quando quiser."}
                     </ThemedText>
                   </View>
                   <Button
@@ -804,7 +821,7 @@ export default function MonthScreen() {
             </Animated.View>
           ) : null}
         </ScrollView>
-        <AddExpenseButton />
+        <AddExpenseButton month={month} />
       </SafeAreaView>
     </ThemedView>
   );

@@ -29,6 +29,7 @@ export {
   copyPlanFromPreviousMonth,
   getMonth,
   getOrCreateMonth,
+  previewMonth,
   setMonthlyBudget,
   updateMonthlyIncome,
 } from './months';

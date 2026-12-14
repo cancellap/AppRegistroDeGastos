@@ -105,6 +105,47 @@ export async function copyPlanFromPreviousMonth(
 }
 
 /**
+ * Mostra um mês sem criá-lo: o existente, ou uma prévia com a renda e os
+ * planejados que ele herdaria do mês anterior mais próximo. Serve para olhar
+ * meses futuros sem congelar uma cópia do plano de hoje; o mês só nasce de
+ * fato quando chega ou quando é planejado.
+ */
+export async function previewMonth(
+  db: SQLiteDatabase,
+  month: string,
+): Promise<{ plan: MonthlyPlan; exists: boolean; source: string | null }> {
+  assertMonth(month);
+  const existing = await readMonth(db, month);
+  if (existing) return { plan: existing, exists: true, source: null };
+
+  const previous = await db.getFirstAsync<MonthRow>(
+    `SELECT month, income_cents AS incomeCents
+       FROM months
+      WHERE month < ?
+      ORDER BY month DESC
+      LIMIT 1`,
+    month,
+  );
+  if (!previous) {
+    return { plan: { month, incomeCents: 0, budgets: [] }, exists: false, source: null };
+  }
+  const budgets = await db.getAllAsync<MonthlyBudget>(
+    `SELECT b.category_id AS categoryId, b.planned_cents AS plannedCents
+       FROM monthly_budgets b
+       JOIN categories c ON c.id = b.category_id
+      WHERE b.month = ?
+        AND c.archived_at IS NULL
+      ORDER BY b.category_id`,
+    previous.month,
+  );
+  return {
+    plan: { month, incomeCents: previous.incomeCents, budgets },
+    exists: false,
+    source: previous.month,
+  };
+}
+
+/**
  * Cria um mês uma única vez. Um mês novo herda renda e planejados do mês
  * existente mais próximo que o antecede; a cópia e a criação são atômicas.
  */

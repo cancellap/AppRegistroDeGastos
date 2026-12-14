@@ -16,6 +16,7 @@ import {
   getCategories,
   getMonth,
   getOrCreateMonth,
+  previewMonth,
   setMonthlyBudget,
   updateMonthlyIncome,
   type ManagedCategory,
@@ -65,7 +66,11 @@ export default function PlanningScreen() {
         getMonth(db, month),
         getCategories(db),
       ]);
-      const loaded = existing ?? await getOrCreateMonth(db, month);
+      // Mês futuro abre como prévia; ele só é criado ao salvar.
+      const loaded = existing
+        ?? (month > localDateString().slice(0, 7)
+          ? (await previewMonth(db, month)).plan
+          : await getOrCreateMonth(db, month));
       // Arquivadas aparecem só se ainda têm planejado neste mês, para poder zerar.
       const activeCategories = allCategories.filter((category) => !category.archivedAt
         || loaded.budgets.some((budget) => budget.categoryId === category.id && budget.plannedCents > 0));

@@ -1,5 +1,5 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
 import {
@@ -31,9 +31,9 @@ import {
   MIN_INSTALLMENTS,
   installmentPreview,
 } from '@/../src/domain/installments';
-import { monthFromDate } from '@/../src/domain/month';
+import { isValidMonthString, monthFromDate } from '@/../src/domain/month';
 import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
-import { nextMonth } from '@/../src/domain/recurrence';
+import { nextMonth, occurrenceDate } from '@/../src/domain/recurrence';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
@@ -92,6 +92,16 @@ function QuickExpenseForm() {
     });
     return () => subscription.remove();
   }, [refreshToday]);
+
+  // Aberto a partir de outro mês na aba Mês: a data começa nesse mês, no mesmo
+  // dia de hoje (ou no último dia dele). No mês atual, vale a data guardada.
+  const { month: viewedMonth } = useLocalSearchParams<{ month?: string }>();
+  useEffect(() => {
+    if (!viewedMonth || !isValidMonthString(viewedMonth)) return;
+    const { date: current, observedToday } = useLaunchDateStore.getState();
+    if (viewedMonth === monthFromDate(observedToday) || monthFromDate(current) === viewedMonth) return;
+    setDate(occurrenceDate(viewedMonth, Number(observedToday.slice(8, 10))));
+  }, [viewedMonth, setDate]);
 
   useFocusEffect(useCallback(() => {
     refreshToday();

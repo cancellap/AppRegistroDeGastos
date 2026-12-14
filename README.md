@@ -1,56 +1,51 @@
-# Welcome to your Expo app 👋
+# Gerenciador de Gastos
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App pessoal de controle de gastos, feito para funcionar como a planilha mensal que ele substitui: cada mês é uma "aba", com renda, planejado por categoria, gastos e o quanto ainda está livre para gastar.
 
-## Get started
+## O que o app faz
 
-1. Install dependencies
+- **Mês:** "Livre para gastar" em destaque, renda, gastos e cada categoria com barra de progresso ("sobram R$ X" ou "passou R$ X"). Um mês novo herda a renda e o planejado do anterior.
+- **Lançamento rápido:** valor, categoria e data (Hoje, Ontem ou calendário) em poucos toques, com descrição opcional e sugestões.
+- **Mensalidades:** "Repetir todo mês" lança o gasto sozinho nos meses seguintes, com pausar, retomar e encerrar.
+- **Parcelamentos:** "Parcelar em N x" gera todas as parcelas de uma vez ("2/10"), com cancelamento das futuras.
+- **Pendências:** quem te deve e a quem você deve, agrupado por pessoa.
+- **Investimentos:** aportes, retiradas, histórico de valor atual, rendimento e painel com o total do patrimônio.
+- **Planilha e backup:** importa a aba do mês e a aba Poupança do Google Sheets (colando ou por CSV) e faz backup completo em JSON.
 
-   ```bash
-   npm install
-   ```
+## Stack
 
-2. Start the app
+Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router · SQLite local (`expo-sqlite`) · Zustand · Jest + React Native Testing Library.
 
-   ```bash
-   npx expo start
-   ```
+Os dados ficam só no aparelho (ou no navegador, na versão web). Use **Planilha e backup › Exportar backup** para guardar uma cópia.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Como rodar
 
 ```bash
-npm run reset-project
+npm install
+npx expo start          # abre o menu para Android, iOS ou web
+npm run web             # direto no navegador
 ```
 
-This command will move the starter code to the **example** directory and create a blank **app** directory where you can start developing.
+Para instalar no celular sem loja, há um perfil de build `preview` (APK) em `eas.json`.
 
-### Other setup steps
+## Verificações
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm test                # testes
+npx tsc --noEmit        # tipos
+npm run lint            # lint
+```
 
-## Learn more
+## Organização
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+app/                    telas (Expo Router); abas em app/(tabs)
+src/db/                 acesso ao SQLite; migrações em src/db/migrations
+src/domain/             cálculos puros (dinheiro em centavos, datas AAAA-MM-DD)
+src/components/         componentes; os compartilhados ficam em src/components/ui
+src/constants/theme.ts  cores (claro e escuro), fontes, espaços e raios
+__tests__/              testes
+docs/                   roteiro (cards-pivot-app-gastos.md) e registro (progresso.md)
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Regras do projeto: dinheiro sempre em centavos inteiros, datas salvas como data local sem fuso, toda mudança no banco por migração sem apagar dados. Detalhes em `docs/cards-pivot-app-gastos.md` e `.github/copilot-instructions.md`.

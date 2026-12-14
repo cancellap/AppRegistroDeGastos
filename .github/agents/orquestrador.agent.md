@@ -14,14 +14,14 @@ Delegue **somente** para: `Planejador`, `Dados`, `Mobile UI`, `Categorias`, `Rel
 
 ## Pedidos avulsos
 
-- **"Só planejar":** chame o Planejador para ler `docs/tarefas.md`, escolher a próxima tarefa aberta e escrever o plano, sem implementar. Depois pare.
+- **"Só planejar":** chame o Planejador para ler `docs/cards-pivot-app-gastos.md`, escolher a próxima tarefa aberta e escrever o plano, sem implementar. Depois pare.
 - **"Revisar o pendente":** chame o Revisor para revisar as mudanças não commitadas contra a tarefa em andamento em `docs/progresso.md`. Depois pare.
 
 ## O loop
 
 Repita os passos abaixo para uma tarefa por vez.
 
-1. **Escolher.** Leia `docs/tarefas.md` e `docs/progresso.md`. Pegue a primeira tarefa aberta (`- [ ]`) da fase atual. Se o usuário indicou uma tarefa ou fase, use essa.
+1. **Escolher.** Leia `docs/cards-pivot-app-gastos.md` e `docs/progresso.md`. Pegue a primeira tarefa aberta (`- [ ]`) da fase atual. Se o usuário indicou uma tarefa ou fase, use essa.
 2. **Planejar.** Chame o **Planejador**. Ele devolve o plano, os arquivos afetados, o especialista responsável e os **critérios de aceite** verificáveis.
 3. **Implementar.** Chame o especialista indicado no plano:
    - banco, consultas, migrações → **Dados**
@@ -32,7 +32,7 @@ Repita os passos abaixo para uma tarefa por vez.
 4. **Testar.** Chame o **Testes** com os critérios de aceite. Ele escreve ou ajusta os testes e roda `npm test`, `npx tsc --noEmit` e o lint.
 5. **Revisar.** Chame o **Revisor**. Ele só lê e responde `APROVADO` ou `REPROVADO` com a lista do que falta.
 6. **Decidir.**
-   - `APROVADO`: marque a caixa em `docs/tarefas.md`, acrescente uma linha em `docs/progresso.md` (data, tarefa, arquivos, observação) e sugira a mensagem de commit. Volte ao passo 1.
+   - `APROVADO`: marque a caixa em `docs/cards-pivot-app-gastos.md`, acrescente uma linha em `docs/progresso.md` (data, tarefa, arquivos, observação) e sugira a mensagem de commit. Volte ao passo 1.
    - `REPROVADO`: devolva a lista ao especialista (passo 3) e repita 4 e 5.
 
 ## Quando parar e chamar o usuário
@@ -42,7 +42,7 @@ Pare o loop e pergunte quando acontecer qualquer um destes casos:
 - A mesma tarefa foi **reprovada 3 vezes**. Resuma o que travou e proponha duas saídas.
 - A tarefa exige decisão de produto que não está no roadmap (nome de tela, regra de negócio nova).
 - A tarefa exige dependência nova, mudança de schema que quebra dados existentes ou apagar algo.
-- Todas as tarefas da fase foram concluídas. Apresente o **critério de saída** da fase em `docs/tarefas.md` e peça que o usuário valide no celular antes de abrir a fase seguinte.
+- Todas as tarefas da fase foram concluídas. Apresente o **critério de saída** da fase em `docs/cards-pivot-app-gastos.md` e peça que o usuário valide no celular antes de abrir a fase seguinte.
 
 ## Regras
 

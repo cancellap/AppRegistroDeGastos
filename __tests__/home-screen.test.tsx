@@ -28,15 +28,18 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
   };
 });
 
+let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
     React.useEffect(effect, []);
   },
+  useLocalSearchParams: () => mockSearchParams,
 }));
 
 describe('tela inicial', () => {
   beforeEach(() => {
+    mockSearchParams = {};
     jest.useFakeTimers().setSystemTime(new Date(2026, 9, 23, 23, 59));
     useLaunchDateStore.setState({
       date: '2026-10-23',
@@ -155,6 +158,21 @@ describe('tela inicial', () => {
     );
     expect(screen.getByText('Gasto salvo')).toBeTruthy();
     expect(input).toHaveProp('value', '');
+  });
+
+  it('aberto a partir de um mês passado, começa naquele mês', async () => {
+    mockSearchParams = { month: '2026-09' };
+    await renderLoaded();
+
+    expect(useLaunchDateStore.getState().date).toBe('2026-09-23');
+  });
+
+  it('aberto a partir do mês atual, mantém a data escolhida', async () => {
+    useLaunchDateStore.setState({ date: '2026-10-22' });
+    mockSearchParams = { month: '2026-10' };
+    await renderLoaded();
+
+    expect(useLaunchDateStore.getState().date).toBe('2026-10-22');
   });
 
   it('mantém Ontem em dois lançamentos seguidos e volta a Hoje depois de mudar o dia', async () => {
