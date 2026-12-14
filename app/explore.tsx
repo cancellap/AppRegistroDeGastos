@@ -442,6 +442,9 @@ export default function ExpensesScreen() {
                         {item.recurrenceId ? (
                           <ThemedText type="small" themeColor="textSecondary">↻ Mensalidade</ThemedText>
                         ) : null}
+                        {item.installmentId ? (
+                          <ThemedText type="small" themeColor="textSecondary">÷ Parcela</ThemedText>
+                        ) : null}
                       </View>
                       <Pressable onPress={() => startEdit(item)} accessibilityRole="button" accessibilityLabel={`Editar gasto de ${formatCents(item.valueCents)}`} style={styles.iconAction}>
                         <ThemedText>Editar</ThemedText>

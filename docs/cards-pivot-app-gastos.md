@@ -161,18 +161,18 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** reabrir o app várias vezes não duplica lançamentos, e um lançamento excluído não volta.
 
-## CARD 06: Parcelamentos
+## CARD 06: Parcelamentos ✅
 
 **Objetivo:** lançar uma compra parcelada uma única vez.
 **Depende de:** 01 e 02.
 
-- [ ] Opção **"Parcelar em \_\_x"** na própria tela de lançamento; o valor digitado é o total e a data define o mês inicial
-- [ ] Mostrar a prévia antes de salvar (ex.: "3x, a primeira de R$ 33,33")
-- [ ] Não permitir "Parcelar" e "Repetir todo mês" ao mesmo tempo
-- [ ] Gerar uma parcela por mês, exibindo "2/10" na descrição
-- [ ] A última parcela absorve a diferença de centavos
-- [ ] Permitir cadastrar parcelamento já em andamento (começar da parcela N)
-- [ ] Cancelar remove só as parcelas futuras
+- [x] Opção **"Parcelar em \_\_x"** na própria tela de lançamento; o valor digitado é o total e a data define o mês inicial
+- [x] Mostrar a prévia antes de salvar (ex.: "3x, a primeira de R$ 33,33")
+- [x] Não permitir "Parcelar" e "Repetir todo mês" ao mesmo tempo
+- [x] Gerar uma parcela por mês, exibindo "2/10" na descrição
+- [x] A última parcela absorve a diferença de centavos
+- [x] Permitir cadastrar parcelamento já em andamento (começar da parcela N)
+- [x] Cancelar remove só as parcelas futuras
 
 **Aceite:** R$ 100,00 em 3x gera 33,33, 33,33 e 33,34.
 

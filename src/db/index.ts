@@ -43,3 +43,9 @@ export {
   updateRecurringExpense,
 } from './recurring';
 export type { RecurringExpense, RecurringExpenseInput, RecurringStatus } from './recurring';
+export {
+  cancelInstallmentPlan,
+  getInstallmentPlans,
+  insertInstallmentPurchase,
+} from './installments';
+export type { InstallmentPlan, InstallmentPurchaseInput, InstallmentStatus } from './installments';
