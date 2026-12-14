@@ -465,6 +465,17 @@ export default function MonthScreen() {
                   <ThemedText type="smallBold">Mensalidades</ThemedText>
                 </Pressable>
                 <Pressable
+                  onPress={() => router.push("/parcelamentos" as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver parcelamentos"
+                  style={[
+                    styles.quickLink,
+                    { backgroundColor: colors.backgroundElement },
+                  ]}
+                >
+                  <ThemedText type="smallBold">Parcelamentos</ThemedText>
+                </Pressable>
+                <Pressable
                   onPress={() =>
                     router.push({
                       pathname: "/planejamento",

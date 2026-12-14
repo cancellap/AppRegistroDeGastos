@@ -11,6 +11,8 @@ export type Transaction = {
   categoryArchived: number;
   /** Mensalidade que lançou o gasto; null quando lançado à mão. */
   recurrenceId?: number | null;
+  /** Parcelamento que gerou o gasto; null quando não é parcela. */
+  installmentId?: number | null;
 };
 
 export type DescriptionSuggestion = {
@@ -24,7 +26,7 @@ export async function getTransactions(db: SQLiteDatabase): Promise<Transaction[]
     `SELECT t.id, t.value_cents AS valueCents, t.date, t.description,
             t.category_id AS categoryId, c.name AS categoryName,
             CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
-            t.recurrence_id AS recurrenceId
+            t.recurrence_id AS recurrenceId, t.installment_id AS installmentId
        FROM transactions t
        JOIN categories c ON c.id = t.category_id
       ORDER BY t.date DESC, t.id DESC`,
@@ -41,7 +43,7 @@ export async function getTransactionsForMonth(
     `SELECT t.id, t.value_cents AS valueCents, t.date, t.description,
             t.category_id AS categoryId, c.name AS categoryName,
             CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
-            t.recurrence_id AS recurrenceId
+            t.recurrence_id AS recurrenceId, t.installment_id AS installmentId
        FROM transactions t
        JOIN categories c ON c.id = t.category_id
       WHERE t.date >= ? AND t.date < ?
@@ -64,6 +66,7 @@ export async function getDescriptionSuggestions(
       WHERE t.description IS NOT NULL
         AND trim(t.description) <> ''
         AND c.archived_at IS NULL
+        AND t.installment_id IS NULL
         AND instr(lower(t.description), lower(?)) > 0
         AND t.id = (
           SELECT latest.id
