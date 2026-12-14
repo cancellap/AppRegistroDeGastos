@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { PanResponder } from 'react-native';
 
 import ExpensesScreen from '@/explore';
+import { localDateString, shiftDateString } from '@/../src/domain/date';
 import {
   deleteTransaction,
   getActiveCategories,
@@ -14,8 +15,26 @@ import {
 let mockFocusEffect: (() => void | (() => void)) | undefined;
 let mockFocusCleanup: (() => void) | undefined;
 
+let mockPickedDate = new Date(2027, 1, 28, 12);
+jest.mock('@expo/ui/community/datetime-picker', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
+  const MockDateTimePicker = ({ onValueChange }: { onValueChange: (event: unknown, date: Date) => void }) =>
+    React.createElement(Pressable, {
+      accessibilityRole: 'button',
+      accessibilityLabel: 'Calendário de datas',
+      onPress: () => onValueChange({}, mockPickedDate),
+    });
+  return { __esModule: true, default: MockDateTimePicker, DateTimePicker: MockDateTimePicker };
+});
+
+jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
+
+const mockSetParams = jest.fn();
+let mockParams: { month?: string; categoryId?: string } = {};
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({}),
+  useRouter: () => ({ setParams: mockSetParams }),
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
     React.useEffect(() => {
@@ -50,6 +69,7 @@ describe('aba Gastos', () => {
     jest.clearAllMocks();
     mockFocusEffect = undefined;
     mockFocusCleanup = undefined;
+    mockParams = {};
     jest.mocked(getTransactions).mockResolvedValue([transaction]);
     jest.mocked(getActiveCategories).mockResolvedValue([
       { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
@@ -160,8 +180,12 @@ describe('aba Gastos', () => {
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText('Valor do gasto em edição'), '12,34');
     });
+    mockPickedDate = new Date(2027, 1, 28, 12);
     await act(async () => {
-      fireEvent.changeText(screen.getByLabelText('Data do gasto em edição'), '2027-02-28');
+      fireEvent.press(screen.getByLabelText('Data do gasto em edição, 23/10/2026'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Calendário de datas'));
     });
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Salvar edição'));
@@ -197,8 +221,12 @@ describe('aba Gastos', () => {
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText('Valor do gasto em edição'), '43,21');
     });
+    mockPickedDate = new Date(2028, 1, 29, 12);
     await act(async () => {
-      fireEvent.changeText(screen.getByLabelText('Data do gasto em edição'), '2028-02-29');
+      fireEvent.press(screen.getByLabelText('Data do gasto em edição, 23/10/2026'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Calendário de datas'));
     });
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Categoria Transporte'));
@@ -295,36 +323,22 @@ describe('aba Gastos', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/^Digite um valor válido, como 12,34\.$/);
   });
 
-  it('rejeita data com formato inválido na edição', async () => {
+  it('troca a data da edição para Ontem sem digitar', async () => {
     const screen = await renderLoaded();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));
     });
     await act(async () => {
-      fireEvent.changeText(screen.getByLabelText('Data do gasto em edição'), '28/02/2028');
+      fireEvent.press(screen.getByLabelText('Data do gasto em edição: Ontem'));
     });
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Salvar edição'));
+      await Promise.resolve();
     });
 
-    expect(updateTransaction).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('Digite a data no formato AAAA-MM-DD.');
-  });
-
-  it('rejeita data inexistente na edição', async () => {
-    const screen = await renderLoaded();
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));
-    });
-    await act(async () => {
-      fireEvent.changeText(screen.getByLabelText('Data do gasto em edição'), '2028-02-30');
-    });
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Salvar edição'));
-    });
-
-    expect(updateTransaction).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('Digite a data no formato AAAA-MM-DD.');
+    expect(updateTransaction).toHaveBeenCalledWith(
+      expect.anything(), 8, 1234, 1, shiftDateString(localDateString(), -1), '',
+    );
   });
 
   it('oferece desfazer e adia a exclusão do gasto', async () => {
@@ -447,5 +461,36 @@ describe('aba Gastos', () => {
     expect(screen.getByLabelText('Categoria Transporte')).toHaveProp('accessibilityState', {
       selected: true,
     });
+  });
+
+  it('mostra o mês e o filtro de categoria, com atalho para ver todas', async () => {
+    mockParams = { month: '2026-10', categoryId: '2' };
+    jest.mocked(getTransactionsForMonth).mockResolvedValue([transaction]);
+    jest.mocked(getActiveCategories).mockResolvedValue([
+      { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+      { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
+    ]);
+    const screen = await renderLoaded();
+
+    await waitFor(() => expect(screen.getByText('Outubro de 2026')).toBeTruthy());
+    expect(screen.getByText('Categoria: Transporte')).toBeTruthy();
+    expect(screen.getByText('Nenhum gasto desta categoria no período.')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Mostrar todas as categorias'));
+    expect(mockSetParams).toHaveBeenCalledWith({ categoryId: undefined });
+  });
+
+  it('confirma a exclusão pendente ao sair da tela', async () => {
+    const screen = await renderLoaded();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Excluir gasto de R$ 12,34'));
+    });
+    expect(deleteTransaction).not.toHaveBeenCalled();
+
+    await act(async () => {
+      screen.unmount();
+    });
+
+    expect(deleteTransaction).toHaveBeenCalledWith(expect.anything(), 8);
   });
 });

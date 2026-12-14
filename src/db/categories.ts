@@ -146,6 +146,23 @@ export async function renameCategory(
   await db.runAsync('UPDATE categories SET name = ? WHERE id = ?', normalized, id);
 }
 
+/** Ids das categorias marcadas como poupança (ficam fora do "Livre para gastar"). */
+export async function getSavingsCategoryIds(db: SQLiteDatabase): Promise<Set<number>> {
+  const rows = await db.getAllAsync<{ id: number }>(
+    'SELECT id FROM categories WHERE is_savings = 1',
+  );
+  return new Set(rows.map((row) => row.id));
+}
+
+/** Define se a categoria é poupança. */
+export async function setCategorySavings(
+  db: SQLiteDatabase,
+  id: number,
+  savings: boolean,
+): Promise<void> {
+  await db.runAsync('UPDATE categories SET is_savings = ? WHERE id = ?', savings ? 1 : 0, id);
+}
+
 export async function archiveCategory(db: SQLiteDatabase, id: number): Promise<void> {
   await db.runAsync('UPDATE categories SET archived_at = CURRENT_TIMESTAMP WHERE id = ?', id);
 }

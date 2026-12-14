@@ -7,6 +7,7 @@ import {
   getMonth,
   getMonthlyReport,
   getOrCreateMonth,
+  getSavingsCategoryIds,
   getTransactionsForMonth,
 } from '@/../src/db';
 
@@ -31,22 +32,6 @@ jest.mock('@/hooks/use-color-scheme', () => ({
   useColorScheme: () => 'light',
 }));
 
-jest.mock('@expo/ui/community/datetime-picker', () => {
-  const MockPressable = jest.requireActual<typeof import('react-native')>('react-native').Pressable;
-  const MockDateTimePicker = ({ onValueChange }: { onValueChange: (_event: unknown, date: Date) => void }) => (
-    <MockPressable
-      accessibilityRole="button"
-      accessibilityLabel="Escolher fevereiro de 2027"
-      onPress={() => onValueChange({}, new Date(2027, 1, 1, 12))}
-    />
-  );
-  return {
-    __esModule: true,
-    default: MockDateTimePicker,
-    DateTimePicker: MockDateTimePicker,
-  };
-});
-
 jest.mock('@/../src/domain/date', () => ({
   localDateString: () => '2027-01-15',
   formatDateForDisplay: (date: string) => date,
@@ -61,6 +46,7 @@ jest.mock('@/../src/db', () => ({
   getMonth: jest.fn(),
   getMonthlyReport: jest.fn(),
   getOrCreateMonth: jest.fn(),
+  getSavingsCategoryIds: jest.fn(),
   getTransactionsForMonth: jest.fn(),
 }));
 
@@ -81,6 +67,7 @@ describe('tela Mês', () => {
       totalCents: 0,
       categories: [],
     });
+    jest.mocked(getSavingsCategoryIds).mockResolvedValue(new Set());
     jest.mocked(getCategories).mockResolvedValue([{
       id: 1,
       name: 'Lazer',
@@ -213,6 +200,7 @@ describe('tela Mês', () => {
       { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB', archivedAt: null },
       { id: 3, name: 'Poupança', icon: 'gift', color: '#16A34A', archivedAt: null },
     ]);
+    jest.mocked(getSavingsCategoryIds).mockResolvedValue(new Set([3]));
     jest.mocked(getMonthlyReport).mockResolvedValue({
       month: '2027-01',
       totalCents: 50000,
@@ -235,6 +223,8 @@ describe('tela Mês', () => {
     await waitFor(() => expect(screen.getByText('Lazer')).toBeTruthy());
     expect(screen.getByText('passou R$ 5000')).toBeTruthy();
     expect(screen.getByText('R$ 20000')).toBeTruthy();
+    expect(screen.getByText('faltam guardar R$ 150000')).toBeTruthy();
+    expect(screen.getByText('R$ 40000 de R$ 35000')).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText('Ver detalhe do mês'));
     await waitFor(() => {
@@ -272,9 +262,9 @@ describe('tela Mês', () => {
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Selecionar mês, janeiro de 2027'));
     });
-    expect(screen.getByLabelText('Escolher fevereiro de 2027')).toBeTruthy();
+    expect(screen.getByLabelText('Selecionar fevereiro de 2027')).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Escolher fevereiro de 2027'));
+      fireEvent.press(screen.getByLabelText('Selecionar fevereiro de 2027'));
     });
 
     await waitFor(() => expect(getTransactionsForMonth).toHaveBeenCalledWith(expect.anything(), '2027-02'));
@@ -287,7 +277,7 @@ describe('tela Mês', () => {
     const screen = await renderScreen();
 
     await waitFor(() => {
-      expect(screen.getByText('Mês novo: confira a renda e os planejados herdados, se houver.')).toBeTruthy();
+      expect(screen.getByText('Renda e planejado copiados do mês anterior.')).toBeTruthy();
     });
     fireEvent.press(screen.getByLabelText('Ajustar renda e planejados'));
 

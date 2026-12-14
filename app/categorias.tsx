@@ -19,7 +19,9 @@ import {
   archiveCategory,
   createCategory,
   getCategories,
+  getSavingsCategoryIds,
   reorderCategories,
+  setCategorySavings,
   updateCategory,
   restoreCategory,
   type ManagedCategory,
@@ -28,6 +30,7 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { BackButton } from '@/components/back-button';
 import { CategoryAppearancePicker } from '@/components/category-appearance-picker';
 import { CategoryIcon } from '@/components/category-icon';
 import { DEFAULT_CATEGORY_APPEARANCE, type CategoryAppearance } from '@/constants/category-appearance';
@@ -41,6 +44,8 @@ export default function CategoriesScreen() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState('');
   const [appearance, setAppearance] = useState<CategoryAppearance>(DEFAULT_CATEGORY_APPEARANCE);
+  const [savingsIds, setSavingsIds] = useState<Set<number>>(new Set());
+  const [editingSavings, setEditingSavings] = useState(false);
   const [editingAppearance, setEditingAppearance] = useState<CategoryAppearance>(DEFAULT_CATEGORY_APPEARANCE);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -69,9 +74,13 @@ export default function CategoriesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const loaded = await getCategories(db);
+      const [loaded, savings] = await Promise.all([
+        getCategories(db),
+        getSavingsCategoryIds(db),
+      ]);
       categoryStore.current = loaded;
       setCategories(loaded);
+      setSavingsIds(savings ?? new Set());
     } catch {
       setError('Não foi possível carregar as categorias.');
     } finally {
@@ -112,6 +121,9 @@ export default function CategoriesScreen() {
   function saveCategory(id: number) {
     void run(async () => {
       await updateCategory(db, id, editingName, editingAppearance);
+      if (editingSavings !== savingsIds.has(id)) {
+        await setCategorySavings(db, id, editingSavings);
+      }
       setEditingId(null);
     }, 'Categoria atualizada.');
   }
@@ -218,11 +230,34 @@ export default function CategoriesScreen() {
           ) : (
             <View style={styles.categoryName}>
               <ThemedText>{category.name}</ThemedText>
+              {savingsIds.has(category.id) ? (
+                <ThemedText type="small" themeColor="textSecondary">Poupança · fora do livre para gastar</ThemedText>
+              ) : null}
             </View>
           )}
         </View>
         {editing ? (
-          <CategoryAppearancePicker value={editingAppearance} onChange={setEditingAppearance} disabled={saving} />
+          <>
+            <CategoryAppearancePicker value={editingAppearance} onChange={setEditingAppearance} disabled={saving} />
+            <Pressable
+              onPress={() => setEditingSavings((current) => !current)}
+              disabled={saving}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: editingSavings }}
+              accessibilityLabel={`${category.name} é poupança`}
+              style={styles.savingsToggle}
+            >
+              <View style={styles.savingsCopy}>
+                <ThemedText>É poupança</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Não entra no &quot;Livre para gastar&quot; e mostra quanto falta guardar.
+                </ThemedText>
+              </View>
+              <View style={[styles.switchTrack, { backgroundColor: editingSavings ? '#18794E' : colors.backgroundSelected }]}>
+                <View style={[styles.switchThumb, editingSavings && styles.switchThumbOn]} />
+              </View>
+            </Pressable>
+          </>
         ) : null}
         <View style={[styles.actions, !editing && styles.inlineActions]}>
           {editing ? (
@@ -242,6 +277,7 @@ export default function CategoriesScreen() {
                 setEditingId(category.id);
                 setEditingName(category.name);
                 setEditingAppearance({ icon: category.icon, color: category.color });
+                setEditingSavings(savingsIds.has(category.id));
                 setError('');
                 setMessage('');
               }}
@@ -286,6 +322,7 @@ export default function CategoriesScreen() {
               if (editingId) revealEditingField();
             }}
           >
+          <BackButton />
           <ThemedText type="title" style={styles.screenTitle}>Categorias</ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.intro}>Crie e organize categorias para seus gastos.</ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.reorderHint}>
@@ -358,6 +395,11 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.two },
   inlineActions: { flexWrap: 'nowrap', gap: Spacing.one },
   archivedTitle: { marginTop: Spacing.three },
+  savingsToggle: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one },
+  savingsCopy: { flex: 1, gap: Spacing.half },
+  switchTrack: { width: 48, height: 28, borderRadius: 14, padding: 3, justifyContent: 'center' },
+  switchThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
+  switchThumbOn: { alignSelf: 'flex-end' },
   draggingCard: { opacity: 0.72, transform: [{ scale: 1.02 }] },
   disabled: { opacity: 0.5 },
   error: { color: '#c62828' },

@@ -55,6 +55,56 @@ export async function getMonth(
 }
 
 /**
+ * Copia renda e planejados do mês existente mais próximo que antecede `month`,
+ * sobrescrevendo os valores atuais. Usado pelo atalho "Copiar do mês anterior"
+ * do Planejamento. Retorna o mês de origem, ou null se não houver anterior.
+ */
+export async function copyPlanFromPreviousMonth(
+  db: SQLiteDatabase,
+  month: string,
+): Promise<string | null> {
+  assertMonth(month);
+  await getOrCreateMonth(db, month);
+  let source: string | null = null;
+  await db.withTransactionAsync(async () => {
+    const previous = await db.getFirstAsync<MonthRow>(
+      `SELECT month, income_cents AS incomeCents
+         FROM months
+        WHERE month < ?
+        ORDER BY month DESC
+        LIMIT 1`,
+      month,
+    );
+    if (!previous) return;
+    source = previous.month;
+    await db.runAsync(
+      'UPDATE months SET income_cents = ? WHERE month = ?',
+      previous.incomeCents,
+      month,
+    );
+    // Remove só os planejados de categorias ativas; o que pertence a uma
+    // categoria arquivada é histórico deste mês e fica como está.
+    await db.runAsync(
+      `DELETE FROM monthly_budgets
+        WHERE month = ?
+          AND category_id IN (SELECT id FROM categories WHERE archived_at IS NULL)`,
+      month,
+    );
+    await db.runAsync(
+      `INSERT INTO monthly_budgets (month, category_id, planned_cents)
+       SELECT ?, b.category_id, b.planned_cents
+         FROM monthly_budgets b
+         JOIN categories c ON c.id = b.category_id
+        WHERE b.month = ?
+          AND c.archived_at IS NULL`,
+      month,
+      previous.month,
+    );
+  });
+  return source;
+}
+
+/**
  * Cria um mês uma única vez. Um mês novo herda renda e planejados do mês
  * existente mais próximo que o antecede; a cópia e a criação são atômicas.
  */
@@ -86,10 +136,14 @@ export async function getOrCreateMonth(
     );
     if (previous) {
       await db.runAsync(
+        // Categorias arquivadas não seguem para os meses novos: o histórico
+        // delas continua no mês de origem, mas não consome o planejamento futuro.
         `INSERT INTO monthly_budgets (month, category_id, planned_cents)
-         SELECT ?, category_id, planned_cents
-           FROM monthly_budgets
-          WHERE month = ?`,
+         SELECT ?, b.category_id, b.planned_cents
+           FROM monthly_budgets b
+           JOIN categories c ON c.id = b.category_id
+          WHERE b.month = ?
+            AND c.archived_at IS NULL`,
         month,
         previous.month,
       );

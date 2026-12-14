@@ -23,6 +23,7 @@ import {
 } from '@/../src/db';
 import { formatDateForDisplay, localDateString, shiftDateString } from '@/../src/domain/date';
 import { isPositiveCents, parseCents } from '@/../src/domain/money';
+import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -42,6 +43,8 @@ function QuickExpenseForm() {
   const refreshToday = useLaunchDateStore((state) => state.refreshToday);
   const [description, setDescription] = useState('');
   const [suggestions, setSuggestions] = useState<DescriptionSuggestion[]>([]);
+  // Só mostra sugestões enquanto o usuário digita; escolher uma ou salvar fecha a lista.
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -116,6 +119,8 @@ function QuickExpenseForm() {
       await insertTransaction(db, cents, categoryId, date, description);
       setValue('');
       setDescription('');
+      setSuggestions([]);
+      setSuggestionsOpen(false);
       setMessage('Gasto salvo');
       inputRef.current?.focus();
     } catch {
@@ -129,10 +134,14 @@ function QuickExpenseForm() {
     return <ActivityIndicator accessibilityLabel="Carregando" color={colors.text} />;
   }
 
+  const yesterday = shiftDateString(today, -1);
+  const customDate = date !== today && date !== yesterday;
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <BackButton label="Fechar" />
           <ThemedText type="title" style={styles.heading}>Novo gasto</ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.label}>Valor</ThemedText>
           <TextInput
@@ -154,6 +163,7 @@ function QuickExpenseForm() {
             onChangeText={(text) => {
               setDescription(text);
               setSuggestions([]);
+              setSuggestionsOpen(true);
               setMessage('');
               setError('');
             }}
@@ -163,7 +173,7 @@ function QuickExpenseForm() {
             returnKeyType="next"
             style={[styles.descriptionInput, { color: colors.text, borderColor: colors.textSecondary }]}
           />
-          {suggestions.length > 0 ? (
+          {suggestionsOpen && suggestions.length > 0 ? (
             <View style={styles.suggestions}>
               {suggestions.map((suggestion) => (
                 <Pressable
@@ -174,6 +184,7 @@ function QuickExpenseForm() {
                       setCategoryId(suggestion.categoryId);
                     }
                     setSuggestions([]);
+                    setSuggestionsOpen(false);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={`Usar descrição ${suggestion.description}, categoria ${suggestion.categoryName}`}
@@ -227,11 +238,11 @@ function QuickExpenseForm() {
               <ThemedText>Hoje</ThemedText>
             </Pressable>
             <Pressable
-              onPress={() => setDate(shiftDateString(today, -1))}
+              onPress={() => setDate(yesterday)}
               accessibilityRole="button"
               accessibilityLabel="Usar Ontem"
-              accessibilityState={{ selected: date === shiftDateString(today, -1) }}
-              style={[styles.dateChoice, { backgroundColor: date === shiftDateString(today, -1) ? colors.backgroundSelected : colors.backgroundElement }]}
+              accessibilityState={{ selected: date === yesterday }}
+              style={[styles.dateChoice, { backgroundColor: date === yesterday ? colors.backgroundSelected : colors.backgroundElement }]}
             >
               <ThemedText>Ontem</ThemedText>
             </Pressable>
@@ -239,10 +250,10 @@ function QuickExpenseForm() {
               onPress={() => setShowDatePicker(true)}
               accessibilityRole="button"
               accessibilityLabel={`Abrir calendário. Data ${formatDateForDisplay(date)}`}
-              accessibilityState={{ selected: date !== today && date !== shiftDateString(today, -1) }}
-              style={[styles.dateChoice, { backgroundColor: date !== today ? colors.backgroundSelected : colors.backgroundElement }]}
+              accessibilityState={{ selected: customDate }}
+              style={[styles.dateChoice, { backgroundColor: customDate ? colors.backgroundSelected : colors.backgroundElement }]}
             >
-              <ThemedText>📅</ThemedText>
+              <ThemedText>{customDate ? `📅 ${formatDateForDisplay(date).slice(0, 5)}` : '📅'}</ThemedText>
             </Pressable>
           </View>
           <ThemedText

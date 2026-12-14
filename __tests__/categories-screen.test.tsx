@@ -8,6 +8,8 @@ import {
   reorderCategories,
 } from '@/../src/db';
 
+jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
+
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('../__mocks__/react-native-reanimated'),
   getUseOfValueInStyleWarning: () => 'Aviso de estilo inline do Reanimated.',
@@ -17,6 +19,8 @@ jest.mock('@/../src/db', () => ({
   archiveCategory: jest.fn(),
   createCategory: jest.fn(),
   getCategories: jest.fn(),
+  getSavingsCategoryIds: jest.fn(async () => new Set<number>()),
+  setCategorySavings: jest.fn(),
   reorderCategories: jest.fn(),
   updateCategory: jest.fn(),
   restoreCategory: jest.fn(),

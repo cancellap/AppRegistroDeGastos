@@ -5,6 +5,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import HomeScreen from '@/lancamento';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
 
+jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
+
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -283,4 +285,42 @@ describe('tela inicial', () => {
     },
   );
 
+
+  it('fecha as sugestões ao escolher uma e não as mostra de novo depois de salvar', async () => {
+    const db = useSQLiteContext() as unknown as { getAllAsync: jest.Mock };
+    db.getAllAsync.mockImplementation(async (sql: string) => sql.includes('lower(t.description)')
+      ? [{ description: 'uber', categoryId: 2, categoryName: 'Transporte' }]
+      : [
+        { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+        { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
+      ]);
+    const screen = await renderLoaded();
+    const suggestion = 'Usar descrição uber, categoria Transporte';
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Descrição do gasto'), 'ub');
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.getByLabelText(suggestion)).toBeTruthy());
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(suggestion));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.queryByLabelText(suggestion)).toBeNull();
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Descrição do gasto'), 'ube');
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.getByLabelText(suggestion)).toBeTruthy());
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Valor do gasto'), '10,00');
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Salvar gasto'));
+      await Promise.resolve();
+    });
+    expect(screen.queryByLabelText(suggestion)).toBeNull();
+  });
 });

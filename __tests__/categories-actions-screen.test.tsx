@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import CategoriesScreen from '@/categorias';
-import { getCategories, updateCategory, restoreCategory } from '@/../src/db';
+import { getCategories, setCategorySavings, updateCategory, restoreCategory } from '@/../src/db';
+
+jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 
 // O plugin Babel acessa este utilitário até para cores comuns com propriedade .value.
 jest.mock('react-native-reanimated', () => ({
@@ -12,6 +14,8 @@ jest.mock('@/../src/db', () => ({
   archiveCategory: jest.fn(),
   createCategory: jest.fn(),
   getCategories: jest.fn(),
+  getSavingsCategoryIds: jest.fn(async () => new Set<number>()),
+  setCategorySavings: jest.fn(),
   updateCategory: jest.fn(),
   restoreCategory: jest.fn(),
 }));
@@ -104,5 +108,26 @@ describe('ações acessíveis da tela de categorias', () => {
 
     expect(updateCategory).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('Salvar categoria Casa')).toBeNull();
+  });
+
+  it('marca uma categoria como poupança ao salvar a edição', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: 8, name: 'Reserva', archivedAt: null, icon: 'tag', color: '#16A34A' },
+    ]);
+    const screen = await render(<CategoriesScreen />);
+    await waitFor(() => expect(screen.getByText('Reserva')).toBeTruthy());
+
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('Editar Reserva'));
+    });
+    expect(screen.getByLabelText('Reserva é poupança')).not.toBeChecked();
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('Reserva é poupança'));
+    });
+    expect(screen.getByLabelText('Reserva é poupança')).toBeChecked();
+    await fireEvent.press(screen.getByLabelText('Salvar categoria Reserva'));
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+    expect(setCategorySavings).toHaveBeenCalledWith(expect.anything(), 8, true);
   });
 });

@@ -5,9 +5,11 @@ export {
   getActiveCategories,
   getCategories,
   getLastCategoryId,
+  getSavingsCategoryIds,
   reorderCategories,
   renameCategory,
   restoreCategory,
+  setCategorySavings,
   updateCategory,
   updateCategoryAppearance,
 } from './categories';
@@ -24,6 +26,7 @@ export type { DescriptionSuggestion, Transaction } from './transactions';
 export { getMonthlyReport, getMonthSummary } from './reports';
 export type { MonthlyCategoryTotal, MonthlyReport } from './reports';
 export {
+  copyPlanFromPreviousMonth,
   getMonth,
   getOrCreateMonth,
   setMonthlyBudget,

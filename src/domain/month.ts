@@ -57,6 +57,8 @@ export type MonthCategorySummaryInput = {
   plannedCents: number;
   spentCents: number;
   savings?: boolean;
+  icon?: string;
+  color?: string;
 };
 
 export type MonthCategorySummary = MonthCategorySummaryInput & {
@@ -94,8 +96,9 @@ export function calculateMonthSummary(
     differenceCents: category.plannedCents - category.spentCents,
     collapsed: category.plannedCents === 0 && category.spentCents === 0,
   }));
+  // Guardar mais do que o planejado numa categoria de poupança não é estouro.
   const overstated = detailed
-    .filter((category) => category.differenceCents < 0)
+    .filter((category) => category.differenceCents < 0 && !category.savings)
     .sort((a, b) => a.differenceCents - b.differenceCents);
   const overstatedIds = new Set(overstated.map((category) => category.categoryId));
   const ordered = [
