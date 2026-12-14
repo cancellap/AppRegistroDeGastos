@@ -114,16 +114,16 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** continua possível lançar um gasto em menos de 10 segundos sem descrição. Dois lançamentos seguidos com "Ontem" ficam em ontem; ao fechar e reabrir, o padrão é hoje. "Desfazer" restaura o gasto excluído.
 
-## CARD 03: Renda e planejado por categoria
+## CARD 03: Renda e planejado por categoria ✅
 
 **Objetivo:** definir quanto pretendo gastar em cada categoria no mês.
 **Depende de:** 01.
 
-- [ ] Editar a renda do mês
-- [ ] Editar o valor planejado de cada categoria no mês
-- [ ] Conjunto inicial "Minha planilha": Transporte, Necessidades, Celular, Cabelo, Inglês, Outros, Mensalidades, Lazer, Poupança, Parcelas, Internet Casa
-- [ ] Não duplicar categorias que já existem
-- [ ] Arquivar categoria mantendo o histórico dos gastos
+- [x] Editar a renda do mês
+- [x] Editar o valor planejado de cada categoria no mês
+- [x] Conjunto inicial "Minha planilha": Transporte, Necessidades, Celular, Cabelo, Inglês, Outros, Mensalidades, Lazer, Poupança, Parcelas, Internet Casa
+- [x] Não duplicar categorias que já existem
+- [x] Arquivar categoria mantendo o histórico dos gastos
 
 **Aceite:** uma categoria arquivada some do lançamento, mas continua nos meses em que teve gasto ou planejado.
 
