@@ -38,7 +38,11 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#17181B"
         }
-      ]
+      ],
+      "expo-image",
+      "expo-sqlite",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
