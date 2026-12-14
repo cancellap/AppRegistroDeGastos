@@ -9,6 +9,8 @@ export type Transaction = {
   categoryId: number;
   categoryName: string;
   categoryArchived: number;
+  /** Mensalidade que lançou o gasto; null quando lançado à mão. */
+  recurrenceId?: number | null;
 };
 
 export type DescriptionSuggestion = {
@@ -21,7 +23,8 @@ export async function getTransactions(db: SQLiteDatabase): Promise<Transaction[]
   return db.getAllAsync<Transaction>(
     `SELECT t.id, t.value_cents AS valueCents, t.date, t.description,
             t.category_id AS categoryId, c.name AS categoryName,
-            CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived
+            CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
+            t.recurrence_id AS recurrenceId
        FROM transactions t
        JOIN categories c ON c.id = t.category_id
       ORDER BY t.date DESC, t.id DESC`,
@@ -37,7 +40,8 @@ export async function getTransactionsForMonth(
   return db.getAllAsync<Transaction>(
     `SELECT t.id, t.value_cents AS valueCents, t.date, t.description,
             t.category_id AS categoryId, c.name AS categoryName,
-            CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived
+            CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
+            t.recurrence_id AS recurrenceId
        FROM transactions t
        JOIN categories c ON c.id = t.category_id
       WHERE t.date >= ? AND t.date < ?

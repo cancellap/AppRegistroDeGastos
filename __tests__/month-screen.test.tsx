@@ -42,6 +42,7 @@ jest.mock('@/../src/domain/money', () => ({
 }));
 
 jest.mock('@/../src/db', () => ({
+  applyRecurringExpenses: jest.fn().mockResolvedValue(0),
   getCategories: jest.fn(),
   getMonth: jest.fn(),
   getMonthlyReport: jest.fn(),

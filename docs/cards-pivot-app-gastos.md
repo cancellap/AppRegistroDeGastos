@@ -146,18 +146,18 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** com Lazer (planejado 350, gasto 400), Transporte (350, 100) e Poupança (1.500, 0), o "Livre para gastar" é R$ 200 e Lazer aparece no topo com "passou R$ 50". Os totais batem com a soma das categorias.
 
-## CARD 05: Mensalidades (gastos recorrentes)
+## CARD 05: Mensalidades (gastos recorrentes) ✅
 
 **Objetivo:** não redigitar assinaturas todo mês.
 **Depende de:** 01 e 02.
 
-- [ ] Opção **"Repetir todo mês"** na própria tela de lançamento (descrição, valor, categoria e dia vêm do gasto)
-- [ ] O gasto lançado já vale como a ocorrência daquele mês
-- [ ] Lista das recorrências para editar, pausar e encerrar
-- [ ] Lançar automaticamente ao criar o mês
-- [ ] Dia inexistente no mês (ex.: 31) usa o último dia
-- [ ] Editar ou excluir um lançamento não altera a recorrência
-- [ ] Pausar ou encerrar sem apagar o histórico
+- [x] Opção **"Repetir todo mês"** na própria tela de lançamento (descrição, valor, categoria e dia vêm do gasto)
+- [x] O gasto lançado já vale como a ocorrência daquele mês
+- [x] Lista das recorrências para editar, pausar e encerrar
+- [x] Lançar automaticamente ao criar o mês
+- [x] Dia inexistente no mês (ex.: 31) usa o último dia
+- [x] Editar ou excluir um lançamento não altera a recorrência
+- [x] Pausar ou encerrar sem apagar o histórico
 
 **Aceite:** reabrir o app várias vezes não duplica lançamentos, e um lançamento excluído não volta.
 
