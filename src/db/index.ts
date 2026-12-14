@@ -59,3 +59,23 @@ export {
   updateDebt,
 } from './debts';
 export type { Debt, DebtInput } from './debts';
+export {
+  archiveInvestment,
+  createInvestment,
+  deleteMovement,
+  deleteValuation,
+  getInvestment,
+  getInvestments,
+  insertMovement,
+  insertValuation,
+  renameInvestment,
+  restoreInvestment,
+  updateMovement,
+} from './investments';
+export type {
+  Investment,
+  InvestmentDetail,
+  InvestmentMovement,
+  InvestmentMovementInput,
+  InvestmentValuation,
+} from './investments';

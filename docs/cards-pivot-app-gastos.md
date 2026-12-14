@@ -188,21 +188,21 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** esses valores não alteram o total de gastos do mês.
 
-## CARD 08: Investimentos e movimentos
+## CARD 08: Investimentos e movimentos ✅
 
 **Objetivo:** replicar os blocos de investimento da planilha.
 **Depende de:** 00.
 
-- [ ] Criar, renomear e arquivar investimentos (ex.: Caixinha, Bitcoin)
-- [ ] Registrar aportes e retiradas (vários no mesmo mês), com editar e excluir
-- [ ] Botão **"Atualizar valor"** em cada investimento, salvando cada atualização no histórico com a data (o valor atual é o mais recente)
-- [ ] Calcular:
+- [x] Criar, renomear e arquivar investimentos (ex.: Caixinha, Bitcoin)
+- [x] Registrar aportes e retiradas (vários no mesmo mês), com editar e excluir
+- [x] Botão **"Atualizar valor"** em cada investimento, salvando cada atualização no histórico com a data (o valor atual é o mais recente)
+- [x] Calcular:
   - `Aportes = soma dos aportes`
   - `Retirado = soma das retiradas`
   - `Total investido = Aportes - Retirado`
   - `Rendimento = Valor atual - Total investido`
-- [ ] Mostrar aviso se houver movimento posterior à última atualização do valor atual
-- [ ] Aportes e retiradas não alteram os gastos do mês (ver "Em aberto")
+- [x] Mostrar aviso se houver movimento posterior à última atualização do valor atual
+- [x] Aportes e retiradas não alteram os gastos do mês (ver "Em aberto")
 
 **Aceite:** aportes de R$ 1.000 e R$ 500, retirada de R$ 200 e valor atual de R$ 1.400 resultam em total investido de R$ 1.300 e rendimento de R$ 100.
 
