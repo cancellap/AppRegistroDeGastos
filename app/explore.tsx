@@ -1,8 +1,10 @@
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
+  Animated,
   PanResponder,
   Pressable,
   ScrollView,
@@ -23,7 +25,12 @@ import {
   type DescriptionSuggestion,
   type Transaction,
 } from '@/../src/db';
-import { formatDateForDisplay, isValidDateString } from '@/../src/domain/date';
+import {
+  formatDateForDisplay,
+  isValidDateString,
+  localDateString,
+  shiftDateString,
+} from '@/../src/domain/date';
 import {
   formatCents,
   formatCentsForInput,
@@ -32,6 +39,7 @@ import {
 } from '@/../src/domain/money';
 import { Colors, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 
@@ -43,6 +51,19 @@ type EditState = {
   categoryId: number;
 };
 
+const MONTH_NAMES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+function monthTitle(month: string): string {
+  const name = MONTH_NAMES[Number(month.slice(5, 7)) - 1];
+  if (!name) return month;
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${month.slice(0, 4)}`;
+}
+
+const SWIPE_THRESHOLD = 64;
+
 function SwipeableExpenseCard({
   item,
   onSwipe,
@@ -52,19 +73,38 @@ function SwipeableExpenseCard({
   onSwipe: () => void;
   children: ReactNode;
 }) {
+  // O cartão acompanha o dedo e revela o fundo "Excluir"; abaixo do limite volta ao lugar.
+  const [translateX] = useState(() => new Animated.Value(0));
   const responder = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_event, gesture) =>
       gesture.dx < -28 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-    onPanResponderRelease: (_event, gesture) => {
-      if (gesture.dx < -64) onSwipe();
+    onPanResponderMove: (_event, gesture) => {
+      translateX.setValue(Math.min(0, gesture.dx));
     },
-  }), [onSwipe]);
+    onPanResponderRelease: (_event, gesture) => {
+      if (gesture.dx < -SWIPE_THRESHOLD) {
+        // O item sai da lista na hora; ao desfazer, ele volta montado do zero.
+        onSwipe();
+        return;
+      }
+      Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+    },
+  }), [onSwipe, translateX]);
   return (
     <View
       {...responder.panHandlers}
+      style={styles.swipeContainer}
       accessibilityLabel={`Gasto ${item.description || item.categoryName}. Deslize para excluir.`}
     >
-      {children}
+      <View style={styles.swipeBackground} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <ThemedText style={styles.swipeBackgroundText}>Excluir</ThemedText>
+      </View>
+      <Animated.View style={{ transform: [{ translateX }] }}>
+        {children}
+      </Animated.View>
     </View>
   );
 }
@@ -78,9 +118,13 @@ function groupByDate(items: Transaction[]): [string, Transaction[]][] {
 export default function ExpensesScreen() {
   const db = useSQLiteContext();
   const { month, categoryId } = useLocalSearchParams<{ month?: string; categoryId?: string }>();
+  const router = useRouter();
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const [items, setItems] = useState<Transaction[]>([]);
+  const [filterName, setFilterName] = useState<string | null>(null);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [suggestions, setSuggestions] = useState<DescriptionSuggestion[]>([]);
@@ -104,9 +148,18 @@ export default function ExpensesScreen() {
       ]);
       if (focusedRef.current) {
         const selectedCategoryId = typeof categoryId === 'string' ? Number(categoryId) : null;
-        setItems(selectedCategoryId !== null && Number.isSafeInteger(selectedCategoryId)
+        const filtering = selectedCategoryId !== null
+          && Number.isSafeInteger(selectedCategoryId)
+          && selectedCategoryId > 0;
+        const filtered = filtering
           ? loadedItems.filter((item) => item.categoryId === selectedCategoryId)
-          : loadedItems);
+          : loadedItems;
+        setItems(filtered);
+        setFilterName(filtering
+          ? filtered[0]?.categoryName
+            ?? activeCategories.find((category) => category.id === selectedCategoryId)?.name
+            ?? 'categoria'
+          : null);
         setCategories(activeCategories);
       }
     } catch {
@@ -150,7 +203,17 @@ export default function ExpensesScreen() {
     setPendingDelete(null);
   }
 
-  // Keep the delayed delete alive across route changes; the timer commits the action.
+  // Ao sair da tela, a exclusão pendente é confirmada na hora: o "Desfazer"
+  // some junto com a tela, então não faz sentido manter um timer solto.
+  useEffect(() => () => {
+    if (deleteTimer.current) clearTimeout(deleteTimer.current);
+    deleteTimer.current = null;
+    const pending = pendingDeleteRef.current;
+    pendingDeleteRef.current = null;
+    if (pending) void deleteTransaction(db, pending.id).catch(() => undefined);
+  }, [db]);
+
+  // Keep the delayed delete alive across focus changes; the timer commits the action.
   useFocusEffect(useCallback(() => {
     focusedRef.current = true;
     void load();
@@ -162,6 +225,8 @@ export default function ExpensesScreen() {
   function startEdit(item: Transaction) {
     setError('');
     setSuggestions([]);
+    setSuggestionsOpen(false);
+    setShowDatePicker(false);
     setEdit({
       id: item.id,
       value: formatCentsForInput(item.valueCents),
@@ -179,7 +244,7 @@ export default function ExpensesScreen() {
       return;
     }
     if (!isValidDateString(edit.date)) {
-      setError('Digite a data no formato AAAA-MM-DD.');
+      setError('Escolha uma data válida.');
       return;
     }
     setSaving(true);
@@ -217,11 +282,34 @@ export default function ExpensesScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.content}>
-          <ThemedText type="title">Gastos</ThemedText>
+          <BackButton />
+          <View style={styles.titleBlock}>
+            <ThemedText type="title">Gastos</ThemedText>
+            {typeof month === 'string' ? (
+              <ThemedText themeColor="textSecondary">{monthTitle(month)}</ThemedText>
+            ) : null}
+          </View>
+          {filterName ? (
+            <View style={[styles.filterChip, { backgroundColor: colors.backgroundElement }]}>
+              <ThemedText type="smallBold">Categoria: {filterName}</ThemedText>
+              <Pressable
+                onPress={() => router.setParams({ categoryId: undefined } as never)}
+                accessibilityRole="button"
+                accessibilityLabel="Mostrar todas as categorias"
+                style={styles.filterClear}
+              >
+                <ThemedText themeColor="textSecondary">Ver todas</ThemedText>
+              </Pressable>
+            </View>
+          ) : null}
           {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
           {items.length === 0 && !pendingDelete ? (
             <ThemedText themeColor="textSecondary" style={styles.empty}>
-              Nenhum gasto lançado ainda.
+              {filterName
+                ? 'Nenhum gasto desta categoria no período.'
+                : typeof month === 'string'
+                  ? 'Nenhum gasto neste mês.'
+                  : 'Nenhum gasto lançado ainda.'}
             </ThemedText>
           ) : groupByDate(items.filter((item) => item.id !== pendingDelete?.id)).map(([date, dayItems]) => (
             <View key={date} style={styles.group}>
@@ -238,35 +326,71 @@ export default function ExpensesScreen() {
                         accessibilityLabel="Valor do gasto em edição"
                         style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
                       />
-                      <TextInput
-                        value={edit.date}
-                        onChangeText={(date) => setEdit({ ...edit, date })}
-                        keyboardType="numbers-and-punctuation"
-                        accessibilityLabel="Data do gasto em edição"
-                        style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
-                      />
+                      <View style={styles.dateOptions}>
+                        {[
+                          { label: 'Hoje', value: localDateString() },
+                          { label: 'Ontem', value: shiftDateString(localDateString(), -1) },
+                        ].map((option) => (
+                          <Pressable
+                            key={option.label}
+                            onPress={() => setEdit({ ...edit, date: option.value })}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Data do gasto em edição: ${option.label}`}
+                            accessibilityState={{ selected: edit.date === option.value }}
+                            style={[styles.dateChoice, {
+                              backgroundColor: edit.date === option.value
+                                ? colors.backgroundSelected : colors.background,
+                            }]}
+                          >
+                            <ThemedText>{option.label}</ThemedText>
+                          </Pressable>
+                        ))}
+                        <Pressable
+                          onPress={() => setShowDatePicker(true)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Data do gasto em edição, ${isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}`}
+                          style={[styles.dateChoice, { backgroundColor: colors.background }]}
+                        >
+                          <ThemedText>📅 {isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}</ThemedText>
+                        </Pressable>
+                      </View>
+                      {showDatePicker ? (
+                        <DateTimePicker
+                          value={new Date(`${edit.date}T12:00:00`)}
+                          mode="date"
+                          onValueChange={(_event, selectedDate) => {
+                            if (selectedDate) setEdit({ ...edit, date: localDateString(selectedDate) });
+                            setShowDatePicker(false);
+                          }}
+                          onDismiss={() => setShowDatePicker(false)}
+                        />
+                      ) : null}
                       <TextInput
                         value={edit.description}
                         onChangeText={(description) => {
                           setEdit({ ...edit, description });
                           setSuggestions([]);
+                          setSuggestionsOpen(true);
                         }}
                         placeholder="Descrição (opcional)"
                         placeholderTextColor={colors.textSecondary}
                         accessibilityLabel="Descrição do gasto em edição"
                         style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
                       />
-                      {suggestions.length > 0 ? (
+                      {suggestionsOpen && suggestions.length > 0 ? (
                         <View style={styles.suggestions}>
                           {suggestions.map((suggestion) => (
                             <Pressable
                               key={suggestion.description}
-                              onPress={() => setEdit({
-                                ...edit,
-                                description: suggestion.description,
-                                categoryId: categories.some((category) => category.id === suggestion.categoryId)
-                                  ? suggestion.categoryId : edit.categoryId,
-                              })}
+                              onPress={() => {
+                                setEdit({
+                                  ...edit,
+                                  description: suggestion.description,
+                                  categoryId: categories.some((category) => category.id === suggestion.categoryId)
+                                    ? suggestion.categoryId : edit.categoryId,
+                                });
+                                setSuggestionsOpen(false);
+                              }}
                               accessibilityRole="button"
                               accessibilityLabel={`Usar descrição ${suggestion.description}, categoria ${suggestion.categoryName}`}
                               style={[styles.suggestion, { backgroundColor: colors.background }]}
@@ -354,6 +478,14 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three },
   loader: { flex: 1 },
   empty: { marginTop: Spacing.four },
+  titleBlock: { gap: Spacing.one },
+  filterChip: { minHeight: 48, borderRadius: 12, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  filterClear: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.three },
+  dateOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginBottom: Spacing.two },
+  dateChoice: { minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  swipeContainer: { borderRadius: 12, overflow: 'hidden' },
+  swipeBackground: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#C62828', borderRadius: 12, alignItems: 'flex-end', justifyContent: 'center', paddingRight: Spacing.four },
+  swipeBackgroundText: { color: '#FFFFFF', fontWeight: '700' },
   error: { color: '#c62828' },
   group: { gap: Spacing.two },
   card: { borderRadius: 12, padding: Spacing.three },

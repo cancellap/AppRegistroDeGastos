@@ -4,7 +4,9 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { initializeDatabase } from '@/../src/db/schema';
 import * as initialMigration from '@/../src/db/migrations/001_initial';
 import * as monthlyPlanningMigration from '@/../src/db/migrations/007_monthly_planning';
+import { archiveCategory, getSavingsCategoryIds, setCategorySavings } from '@/../src/db/categories';
 import {
+  copyPlanFromPreviousMonth,
   getMonth,
   getOrCreateMonth,
   setMonthlyBudget,
@@ -154,5 +156,59 @@ describe('meses e planejados mensais', () => {
       .rejects.toThrow('inteiro não negativo em centavos');
     await expect(setMonthlyBudget(sqlite.db, '2026-01', 1, -1))
       .rejects.toThrow('inteiro não negativo em centavos');
+  });
+
+  it('não leva para meses novos o planejado de categoria arquivada, mas mantém o histórico', async () => {
+    const lazer = await sqlite.getFirstAsync<{ id: number }>(
+      "SELECT id FROM categories WHERE name = 'Lazer'",
+    );
+    await setMonthlyBudget(sqlite.db, '2026-11', 1, 20000);
+    await setMonthlyBudget(sqlite.db, '2026-11', lazer!.id, 35000);
+    await archiveCategory(sqlite.db, lazer!.id);
+
+    const january = await getOrCreateMonth(sqlite.db, '2027-01');
+
+    expect(january.budgets).toEqual([{ categoryId: 1, plannedCents: 20000 }]);
+    expect((await getMonth(sqlite.db, '2026-11'))?.budgets).toContainEqual({
+      categoryId: lazer!.id,
+      plannedCents: 35000,
+    });
+  });
+
+  it('copia renda e planejado do mês anterior sob demanda, sem mexer em arquivadas', async () => {
+    const lazer = await sqlite.getFirstAsync<{ id: number }>(
+      "SELECT id FROM categories WHERE name = 'Lazer'",
+    );
+    await updateMonthlyIncome(sqlite.db, '2027-01', 300000);
+    await setMonthlyBudget(sqlite.db, '2027-01', lazer!.id, 40000);
+    await getOrCreateMonth(sqlite.db, '2027-02');
+    // Fevereiro foi criado antes de o usuário ajustar janeiro.
+    await updateMonthlyIncome(sqlite.db, '2027-01', 350000);
+    await setMonthlyBudget(sqlite.db, '2027-01', 1, 15000);
+    await setMonthlyBudget(sqlite.db, '2027-01', lazer!.id, 45000);
+
+    await expect(copyPlanFromPreviousMonth(sqlite.db, '2027-02')).resolves.toBe('2027-01');
+
+    const february = await getMonth(sqlite.db, '2027-02');
+    expect(february?.incomeCents).toBe(350000);
+    expect(february?.budgets).toEqual(expect.arrayContaining([
+      { categoryId: 1, plannedCents: 15000 },
+      { categoryId: lazer!.id, plannedCents: 45000 },
+    ]));
+    await expect(copyPlanFromPreviousMonth(sqlite.db, '1999-01')).resolves.toBeNull();
+  });
+
+  it('marca Poupança como poupança na migração e permite trocar a marcação', async () => {
+    const poupanca = await sqlite.getFirstAsync<{ id: number }>(
+      "SELECT id FROM categories WHERE name = 'Poupança'",
+    );
+    const lazer = await sqlite.getFirstAsync<{ id: number }>(
+      "SELECT id FROM categories WHERE name = 'Lazer'",
+    );
+
+    expect([...(await getSavingsCategoryIds(sqlite.db))]).toEqual([poupanca!.id]);
+    await setCategorySavings(sqlite.db, lazer!.id, true);
+    await setCategorySavings(sqlite.db, poupanca!.id, false);
+    expect([...(await getSavingsCategoryIds(sqlite.db))]).toEqual([lazer!.id]);
   });
 });

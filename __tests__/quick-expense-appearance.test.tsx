@@ -2,6 +2,8 @@ import { act, cleanup, render, waitFor, within } from '@testing-library/react-na
 import HomeScreen from '@/lancamento';
 import { getActiveCategories, getLastCategoryId } from '@/../src/db';
 
+jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
+
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');

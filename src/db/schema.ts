@@ -8,6 +8,7 @@ import * as flattenCategoriesMigration from './migrations/006_flatten_categories
 import * as monthlyPlanningMigration from './migrations/007_monthly_planning';
 import * as transactionDescriptionMigration from './migrations/008_transaction_description';
 import * as minhaPlanilhaMigration from './migrations/009_minha_planilha_categories';
+import * as categorySavingsMigration from './migrations/010_category_savings';
 
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
@@ -22,6 +23,7 @@ export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
     monthlyPlanningMigration,
     transactionDescriptionMigration,
     minhaPlanilhaMigration,
+    categorySavingsMigration,
   ];
   const migrationTable = await db.getFirstAsync<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",

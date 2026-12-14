@@ -1,4 +1,3 @@
-import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +17,7 @@ import {
   getMonth,
   getMonthlyReport,
   getOrCreateMonth,
+  getSavingsCategoryIds,
   getTransactionsForMonth,
   type MonthlyPlan,
   type Transaction,
@@ -26,31 +26,53 @@ import { formatDateForDisplay, localDateString } from "@/../src/domain/date";
 import { formatCents } from "@/../src/domain/money";
 import {
   calculateMonthSummary,
+  type MonthCategorySummaryInput,
   type MonthSummary,
 } from "@/../src/domain/month";
+import { CategoryIcon } from "@/components/category-icon";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Colors, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
+const MONTH_NAMES = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
 function monthLabel(month: string): string {
   const [year, monthNumber] = month.split("-");
-  const names = [
-    "janeiro",
-    "fevereiro",
-    "março",
-    "abril",
-    "maio",
-    "junho",
-    "julho",
-    "agosto",
-    "setembro",
-    "outubro",
-    "novembro",
-    "dezembro",
-  ];
-  return `${names[Number(monthNumber) - 1]} de ${year}`;
+  return `${MONTH_NAMES[Number(monthNumber) - 1]} de ${year}`;
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function categoryStatus(
+  savings: boolean | undefined,
+  differenceCents: number,
+): { text: string; over: boolean } {
+  const amount = formatCents(Math.abs(differenceCents));
+  if (savings) {
+    if (differenceCents > 0) return { text: `faltam guardar ${amount}`, over: false };
+    if (differenceCents === 0) return { text: "meta atingida ✓", over: false };
+    return { text: `guardou ${amount} a mais`, over: false };
+  }
+  return differenceCents < 0
+    ? { text: `passou ${amount}`, over: true }
+    : { text: `sobram ${amount}`, over: false };
 }
 
 function shiftMonth(month: string, offset: number): string {
@@ -72,6 +94,7 @@ export default function MonthScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [inherited, setInherited] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => Number(month.slice(0, 4)));
   const reduceMotion = useReducedMotion();
@@ -119,11 +142,12 @@ export default function MonthScreen() {
     try {
       const existing = await getMonth(db, month);
       const loadedPlan = existing ?? (await getOrCreateMonth(db, month));
-      const [loadedTransactions, loadedReport, loadedCategories] =
+      const [loadedTransactions, loadedReport, loadedCategories, savingsIds] =
         await Promise.all([
           getTransactionsForMonth(db, month),
           getMonthlyReport(db, month),
           getCategories(db),
+          getSavingsCategoryIds(db),
         ]);
       if (sequence !== loadSequence.current) return;
       const plannedByCategory = new Map(
@@ -138,7 +162,7 @@ export default function MonthScreen() {
           category.totalCents,
         ]),
       );
-      const categoryInputs = loadedCategories
+      const categoryInputs: MonthCategorySummaryInput[] = loadedCategories
         .filter((category) => {
           if (!category.archivedAt) return true;
           const plannedCents = plannedByCategory.get(category.id) ?? 0;
@@ -148,6 +172,9 @@ export default function MonthScreen() {
         .map((category) => ({
           categoryId: category.id,
           categoryName: category.name,
+          icon: category.icon,
+          color: category.color,
+          savings: savingsIds.has(category.id),
           plannedCents: plannedByCategory.get(category.id) ?? 0,
           spentCents: spentByCategory.get(category.id) ?? 0,
         }));
@@ -159,6 +186,7 @@ export default function MonthScreen() {
           categoryInputs.push({
             categoryId: budget.categoryId,
             categoryName: `Categoria ${budget.categoryId}`,
+            savings: savingsIds.has(budget.categoryId),
             plannedCents: budget.plannedCents,
             spentCents: spentByCategory.get(budget.categoryId) ?? 0,
           });
@@ -169,6 +197,7 @@ export default function MonthScreen() {
           categoryInputs.push({
             categoryId: expense.categoryId,
             categoryName: expense.categoryName,
+            savings: savingsIds.has(expense.categoryId),
             plannedCents: plannedByCategory.get(expense.categoryId) ?? 0,
             spentCents: expense.totalCents,
           });
@@ -180,6 +209,9 @@ export default function MonthScreen() {
       setLoadedMonth(month);
       setShowDetails(false);
       setCopied(!existing);
+      setInherited(
+        loadedPlan.incomeCents > 0 || loadedPlan.budgets.length > 0,
+      );
     } catch {
       if (sequence === loadSequence.current) {
         setError("Não foi possível carregar este mês. Tente novamente.");
@@ -209,14 +241,6 @@ export default function MonthScreen() {
             <ThemedText type="title" style={styles.title}>
               Mês
             </ThemedText>
-            <Pressable
-              onPress={() => router.push("/categorias")}
-              accessibilityRole="button"
-              accessibilityLabel="Abrir categorias"
-              style={styles.headerLink}
-            >
-              <ThemedText themeColor="textSecondary">Categorias</ThemedText>
-            </Pressable>
           </View>
 
           <View
@@ -245,10 +269,10 @@ export default function MonthScreen() {
               style={styles.selectedMonth}
             >
               <ThemedText type="subtitle" style={styles.monthText}>
-                {monthLabel(month)}
+                {capitalize(MONTH_NAMES[Number(month.slice(5, 7)) - 1])}
               </ThemedText>
               <ThemedText themeColor="textSecondary">
-                {month.split("-")[0]}
+                {month.slice(0, 4)}
               </ThemedText>
             </Pressable>
             <Pressable
@@ -263,7 +287,7 @@ export default function MonthScreen() {
             </Pressable>
           </View>
 
-          {showMonthPicker && Platform.OS === "web" ? (
+          {showMonthPicker ? (
             <View
               style={[
                 styles.webPicker,
@@ -296,34 +320,32 @@ export default function MonthScreen() {
                 </Pressable>
               </View>
               <View style={styles.monthGrid}>
-                {[
-                  "janeiro",
-                  "fevereiro",
-                  "março",
-                  "abril",
-                  "maio",
-                  "junho",
-                  "julho",
-                  "agosto",
-                  "setembro",
-                  "outubro",
-                  "novembro",
-                  "dezembro",
-                ].map((name, index) => (
+                {MONTH_NAMES.map((name, index) => {
+                  const value = `${pickerYear}-${String(index + 1).padStart(2, "0")}`;
+                  const selected = value === month;
+                  return (
                   <Pressable
                     key={name}
                     onPress={() => {
-                      const nextMonth = `${pickerYear}-${String(index + 1).padStart(2, "0")}`;
-                      changeMonth(nextMonth);
+                      changeMonth(value);
                       setShowMonthPicker(false);
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`Selecionar ${name} de ${pickerYear}`}
-                    style={styles.monthChoice}
+                    accessibilityState={{ selected }}
+                    style={[
+                      styles.monthChoice,
+                      selected && { backgroundColor: colors.text },
+                    ]}
                   >
-                    <ThemedText>{name}</ThemedText>
+                    <ThemedText
+                      style={selected ? { color: colors.background } : undefined}
+                    >
+                      {capitalize(name.slice(0, 3))}
+                    </ThemedText>
                   </Pressable>
-                ))}
+                  );
+                })}
               </View>
               <Pressable
                 onPress={() => setShowMonthPicker(false)}
@@ -334,20 +356,6 @@ export default function MonthScreen() {
                 <ThemedText themeColor="textSecondary">Fechar</ThemedText>
               </Pressable>
             </View>
-          ) : null}
-          {showMonthPicker && Platform.OS !== "web" ? (
-            <DateTimePicker
-              value={new Date(`${month}-01T12:00:00`)}
-              mode="date"
-              onValueChange={(_event, selectedDate) => {
-                if (selectedDate) {
-                  const nextMonth = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}`;
-                  changeMonth(nextMonth);
-                }
-                setShowMonthPicker(false);
-              }}
-              onDismiss={() => setShowMonthPicker(false)}
-            />
           ) : null}
 
           {loading ? (
@@ -390,11 +398,12 @@ export default function MonthScreen() {
                 >
                   <View style={styles.noticeCopy}>
                     <ThemedText type="smallBold">
-                      Mês novo: confira a renda e os planejados herdados, se
-                      houver.
+                      {inherited
+                        ? "Renda e planejado copiados do mês anterior."
+                        : "Mês novo: defina a renda e o planejado."}
                     </ThemedText>
                     <ThemedText themeColor="textSecondary">
-                      Ajuste os valores deste mês.
+                      Ajuste os valores deste mês quando quiser.
                     </ThemedText>
                   </View>
                   <Pressable
@@ -561,15 +570,32 @@ export default function MonthScreen() {
                             { backgroundColor: colors.backgroundElement },
                           ]}
                         >
-                          <ThemedText>{category.categoryName}</ThemedText>
-                          <ThemedText themeColor="textSecondary">
-                            Sem planejado e sem gasto
+                          <View style={styles.categoryName}>
+                            {category.icon ? (
+                              <CategoryIcon
+                                icon={category.icon}
+                                color={category.color ?? ""}
+                                size={18}
+                              />
+                            ) : null}
+                            <ThemedText numberOfLines={1} style={styles.nameText}>
+                              {category.categoryName}
+                            </ThemedText>
+                          </View>
+                          <ThemedText
+                            themeColor="textSecondary"
+                            style={styles.collapsedStatus}
+                          >
+                            Sem valores no mês
                           </ThemedText>
                         </Pressable>
                       );
                     }
-                    const over = category.differenceCents < 0;
-                    const remaining = Math.abs(category.differenceCents);
+                    const status = categoryStatus(
+                      category.savings,
+                      category.differenceCents,
+                    );
+                    const over = status.over;
                     const progress =
                       category.plannedCents > 0
                         ? Math.min(
@@ -600,16 +626,29 @@ export default function MonthScreen() {
                         ]}
                       >
                         <View style={styles.categoryHeader}>
-                          <ThemedText type="smallBold">
-                            {category.categoryName}
-                          </ThemedText>
+                          <View style={styles.categoryName}>
+                            {category.icon ? (
+                              <CategoryIcon
+                                icon={category.icon}
+                                color={category.color ?? ""}
+                                size={20}
+                              />
+                            ) : null}
+                            <ThemedText type="smallBold">
+                              {category.categoryName}
+                            </ThemedText>
+                          </View>
                           <ThemedText
                             type="smallBold"
-                            style={over ? styles.overText : undefined}
+                            style={
+                              over
+                                ? styles.overText
+                                : category.savings
+                                  ? styles.savingsText
+                                  : undefined
+                            }
                           >
-                            {over
-                              ? `passou ${formatCents(remaining)}`
-                              : `sobram ${formatCents(remaining)}`}
+                            {status.text}
                           </ThemedText>
                         </View>
                         {category.plannedCents > 0 ? (
@@ -627,25 +666,47 @@ export default function MonthScreen() {
                                   width: `${progress}%`,
                                   backgroundColor: over
                                     ? "#C62828"
-                                    : colors.text,
+                                    : category.savings
+                                      ? "#18794E"
+                                      : category.color ?? colors.text,
                                 },
                               ]}
                             />
                           </View>
-                        ) : (
-                          <ThemedText themeColor="textSecondary">
-                            Sem planejado
-                          </ThemedText>
-                        )}
+                        ) : null}
+                        <ThemedText themeColor="textSecondary" type="small">
+                          {category.plannedCents > 0
+                            ? `${formatCents(category.spentCents)} de ${formatCents(category.plannedCents)}`
+                            : `${formatCents(category.spentCents)} · sem planejado`}
+                        </ThemedText>
                       </Pressable>
                     );
                   })}
                 </>
               ) : null}
 
-              <ThemedText type="subtitle" style={styles.sectionTitle}>
-                Gastos do mês
-              </ThemedText>
+              <View style={styles.sectionHeader}>
+                <ThemedText type="subtitle" style={styles.sectionTitle}>
+                  Gastos do mês
+                </ThemedText>
+                {transactions.length > 0 ? (
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: "/explore",
+                        params: { month },
+                      } as never)
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver todos os gastos do mês"
+                    style={styles.headerLink}
+                  >
+                    <ThemedText themeColor="textSecondary">
+                      Ver todos ({transactions.length})
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
+              </View>
               {transactions.length === 0 ? (
                 <ThemedText themeColor="textSecondary">
                   Nenhum gasto neste mês.
@@ -795,6 +856,21 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   overText: { color: "#C62828" },
+  savingsText: { color: "#18794E" },
+  collapsedStatus: { flexShrink: 0 },
+  nameText: { flexShrink: 1 },
+  categoryName: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+  },
   progressTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
   progressFill: { height: 8, borderRadius: 4 },
   sectionTitle: { fontSize: 22, lineHeight: 28, marginTop: Spacing.two },
