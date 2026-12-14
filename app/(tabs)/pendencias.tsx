@@ -26,6 +26,7 @@ import {
 import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { debtTotals, groupByPerson, type DebtKind } from '@/../src/domain/debts';
 import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/../src/domain/money';
+import { hideToast, showToast } from '@/../src/feedback/toast';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -80,8 +81,7 @@ export default function PendingScreen() {
   const [form, setForm] = useState<Form | null>(null);
   const [showSettled, setShowSettled] = useState(false);
   const [error, setError] = useState('');
-  const [undo, setUndo] = useState<Undo | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoToast = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -99,24 +99,28 @@ export default function PendingScreen() {
     void load();
   }, [load]));
 
+  // O "Desfazer" é desta tela: ao sair dela, o aviso vai junto.
   useEffect(() => () => {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
+    if (undoToast.current !== null) hideToast(undoToast.current);
   }, []);
 
   function offerUndo(next: Undo) {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    setUndo(next);
-    undoTimer.current = setTimeout(() => setUndo(null), 6000);
+    undoToast.current = showToast({
+      message: next.text,
+      duration: 6000,
+      action: { label: 'Desfazer', onPress: () => void act(next.run, 'Não foi possível desfazer.') },
+    });
   }
 
-  async function act(task: () => Promise<void>, failure: string) {
+  async function act(task: () => Promise<void>, failure: string, success?: string) {
     setBusy(true);
     setError('');
     try {
       await task();
+      if (success) showToast({ message: success });
       await load();
     } catch {
-      setError(failure);
+      showToast({ type: 'error', message: failure });
     } finally {
       setBusy(false);
     }
@@ -161,7 +165,7 @@ export default function PendingScreen() {
       if (form.id) await updateDebt(db, form.id, input);
       else await insertDebt(db, input);
       setForm(null);
-    }, 'Não foi possível salvar. Tente novamente.');
+    }, 'Não foi possível salvar. Tente novamente.', form.id ? 'Pendência atualizada' : 'Pendência salva');
   }
 
   function settle(debt: Debt) {
@@ -175,7 +179,7 @@ export default function PendingScreen() {
   }
 
   function reopen(debt: Debt) {
-    void act(() => reopenDebt(db, debt.id), 'Não foi possível reabrir.');
+    void act(() => reopenDebt(db, debt.id), 'Não foi possível reabrir.', 'Pendência reaberta');
   }
 
   function remove(debt: Debt) {
@@ -190,14 +194,6 @@ export default function PendingScreen() {
         },
       });
     }, 'Não foi possível excluir.');
-  }
-
-  function runUndo() {
-    if (!undo) return;
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    const pending = undo;
-    setUndo(null);
-    void act(pending.run, 'Não foi possível desfazer.');
   }
 
   const totals = debtTotals(debts);
@@ -513,23 +509,7 @@ export default function PendingScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
 
-        {undo ? (
-          <View style={[styles.undoNotice, { backgroundColor: colors.primary }]} accessibilityLiveRegion="polite">
-            <ThemedText type="small" style={[styles.flex, { color: colors.onPrimary }]} numberOfLines={2}>
-              {undo.text}
-            </ThemedText>
-            <Pressable
-              onPress={runUndo}
-              accessibilityRole="button"
-              accessibilityLabel="Desfazer"
-              style={styles.undoButton}
-            >
-              <ThemedText type="smallBold" style={{ color: colors.accent }}>Desfazer</ThemedText>
-            </Pressable>
-          </View>
-        ) : (
-          <AddExpenseButton />
-        )}
+        <AddExpenseButton />
       </SafeAreaView>
     </ThemedView>
   );
@@ -595,16 +575,4 @@ const styles = StyleSheet.create({
   amount: { fontVariant: ['tabular-nums'] },
   itemActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingLeft: 36 + Spacing.three },
   smallButton: { paddingHorizontal: Spacing.three },
-  undoNotice: {
-    position: 'absolute',
-    left: ScreenPadding,
-    right: ScreenPadding,
-    bottom: Spacing.three,
-    minHeight: 56,
-    borderRadius: Radius.medium,
-    paddingLeft: Spacing.three,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  undoButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing.three },
 });

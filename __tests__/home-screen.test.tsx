@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import HomeScreen from '@/lancamento';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
 import { successHaptic } from '@/../src/feedback/haptics';
+import { WithToast } from '../test-utils/with-toast';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 
@@ -29,7 +30,7 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
   };
 });
 
-jest.mock('@/../src/feedback/haptics', () => ({ successHaptic: jest.fn() }));
+jest.mock('@/../src/feedback/haptics', () => ({ successHaptic: jest.fn(), errorHaptic: jest.fn() }));
 
 let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
@@ -65,7 +66,7 @@ describe('tela inicial', () => {
   });
 
   async function renderLoaded() {
-    const screen = await render(<HomeScreen />);
+    const screen = await render(<HomeScreen />, { wrapper: WithToast });
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();

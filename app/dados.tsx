@@ -11,11 +11,12 @@ import { formatDateForDisplay } from '@/../src/domain/date';
 import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
+import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Pending = { backup: Backup; summary: BackupSummary; fileName: string };
@@ -46,19 +47,17 @@ export default function DataScreen() {
   const [busy, setBusy] = useState<'export' | 'pick' | 'restore' | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
 
   async function runExport() {
     setBusy('export');
     setError('');
-    setMessage('');
     try {
       const backup = await exportBackup(db);
       const name = backupFileName(backup.exportedAt);
       await saveTextFile(name, JSON.stringify(backup), 'application/json');
-      setMessage(`Backup salvo: ${name}. Guarde no Drive ou mande para você mesmo.`);
+      showToast({ message: 'Backup salvo', detail: `${name}. Guarde no Drive ou mande para você mesmo.` });
     } catch {
-      setError('Não foi possível exportar o backup. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível exportar o backup. Tente novamente.' });
     } finally {
       setBusy(null);
     }
@@ -67,7 +66,6 @@ export default function DataScreen() {
   async function chooseBackup() {
     setBusy('pick');
     setError('');
-    setMessage('');
     try {
       const file = await pickTextFile('json');
       if (!file) return;
@@ -92,9 +90,9 @@ export default function DataScreen() {
     try {
       await restoreBackup(db, pending.backup);
       setPending(null);
-      setMessage('Backup restaurado. Seus dados agora são os do arquivo.');
+      showToast({ message: 'Backup restaurado', detail: 'Seus dados agora são os do arquivo.' });
     } catch {
-      setError('Não foi possível restaurar: o arquivo tem dados que o app recusou. Nada foi alterado.');
+      showToast({ type: 'error', message: 'Não foi possível restaurar', detail: 'O arquivo tem dados que o app recusou. Nada foi alterado.' });
     } finally {
       setBusy(null);
     }
@@ -184,12 +182,6 @@ export default function DataScreen() {
           </View>
 
           {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
-          {message ? (
-            <View style={styles.messageRow}>
-              <AppIcon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} color={colors.success} size={20} />
-              <ThemedText accessibilityLiveRegion="polite" style={styles.flex}>{message}</ThemedText>
-            </View>
-          ) : null}
 
           {pending ? (
             <Card style={styles.card}>
@@ -247,7 +239,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
   card: { gap: Spacing.three },
-  messageRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: MinTouch },
   summary: { gap: Spacing.one },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dot: { width: 6, height: 6, borderRadius: 3 },

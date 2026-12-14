@@ -35,7 +35,7 @@ import {
 import { isValidMonthString, monthFromDate } from '@/../src/domain/month';
 import { alertAfterSave } from '@/../src/domain/insights';
 import { formatCents, formatMoneyInputDisplay, isPositiveCents, parseCents } from '@/../src/domain/money';
-import { successHaptic } from '@/../src/feedback/haptics';
+import { showToast } from '@/../src/feedback/toast';
 import { nextMonth, occurrenceDate } from '@/../src/domain/recurrence';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
@@ -45,7 +45,6 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
-import { SuccessNote } from '@/components/ui/success-note';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -88,11 +87,8 @@ function QuickExpenseForm() {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
   // Aviso de 80% do planejado da categoria, mostrado junto do "Gasto salvo".
-  const [budgetNote, setBudgetNote] = useState<string | null>(null);
   // Muda a cada salvamento para o check animar de novo.
-  const [savedCount, setSavedCount] = useState(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -189,7 +185,6 @@ function QuickExpenseForm() {
       } else {
         await insertTransaction(db, cents, categoryId, date, description);
       }
-      successHaptic();
       let note: string | null = null;
       if (!installmentsOn) {
         try {
@@ -202,25 +197,27 @@ function QuickExpenseForm() {
           // O aviso é um extra; o gasto já foi salvo.
         }
       }
-      setBudgetNote(note);
-      setSavedCount((count) => count + 1);
       setValue('');
       setDescription('');
       setSuggestions([]);
       setSuggestionsOpen(false);
       const remaining = installmentCount - firstNumber + 1;
-      setMessage(installmentsOn
-        ? `Parcelamento salvo: ${remaining === 1 ? '1 parcela' : `${remaining} parcelas`}, até ${monthLabel(addMonths(monthFromDate(date), remaining - 1))}.`
+      // Aviso visual + vibração de sucesso (o padrão do app para confirmações).
+      showToast(installmentsOn
+        ? {
+            message: 'Parcelamento salvo',
+            detail: `${remaining === 1 ? '1 parcela' : `${remaining} parcelas`}, até ${monthLabel(addMonths(monthFromDate(date), remaining - 1))}.`,
+          }
         : repeatMonthly
-          ? `Gasto salvo. Ele se repete todo dia ${Number(date.slice(8, 10))}.`
-          : 'Gasto salvo');
+          ? { message: 'Gasto salvo', detail: `Ele se repete todo dia ${Number(date.slice(8, 10))}.${note ? ` ${note}` : ''}` }
+          : { message: 'Gasto salvo', detail: note });
       setRepeatMonthly(false);
       setInstallmentsOn(false);
       setInstallmentCount(2);
       setFirstNumber(1);
       inputRef.current?.focus();
     } catch {
-      setError('Não foi possível salvar. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível salvar. Tente novamente.' });
     } finally {
       setSaving(false);
     }
@@ -242,14 +239,12 @@ function QuickExpenseForm() {
     const count = Math.min(MAX_INSTALLMENTS, Math.max(MIN_INSTALLMENTS, next));
     setInstallmentCount(count);
     setFirstNumber((current) => Math.min(current, count));
-    setMessage('');
   }
 
   function toggleInstallments() {
     const turningOn = !installmentsOn;
     setInstallmentsOn(turningOn);
     setRepeatMonthly(false);
-    setMessage('');
     // Como na planilha: parcelas vão para a categoria "Parcelas", se existir.
     const parcelas = categories.find((category) => category.name.trim().toLowerCase() === 'parcelas');
     if (turningOn && parcelas) setCategoryId(parcelas.id);
@@ -258,7 +253,6 @@ function QuickExpenseForm() {
   function toggleRepeat() {
     setRepeatMonthly((current) => !current);
     setInstallmentsOn(false);
-    setMessage('');
   }
 
   return (
@@ -277,7 +271,7 @@ function QuickExpenseForm() {
           <MoneyInput
             ref={inputRef}
             value={value}
-            onChangeText={(text) => { setValue(text); setMessage(''); setError(''); }}
+            onChangeText={(text) => { setValue(text); setError(''); }}
             accessibilityLabel="Valor do gasto"
             returnKeyType="done"
             onSubmitEditing={() => void save()}
@@ -292,7 +286,6 @@ function QuickExpenseForm() {
               setDescription(text);
               setSuggestions([]);
               setSuggestionsOpen(true);
-              setMessage('');
               setError('');
             }}
             placeholder="Ex.: mercado"
@@ -510,7 +503,7 @@ function QuickExpenseForm() {
                     <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>Já em andamento? Avance aqui.</ThemedText>
                   </View>
                   <Pressable
-                    onPress={() => { setFirstNumber((current) => Math.max(1, current - 1)); setMessage(''); }}
+                    onPress={() => { setFirstNumber((current) => Math.max(1, current - 1)); }}
                     disabled={firstNumber <= 1}
                     accessibilityRole="button"
                     accessibilityLabel="Parcela inicial anterior"
@@ -526,7 +519,7 @@ function QuickExpenseForm() {
                     {firstNumber}/{installmentCount}
                   </ThemedText>
                   <Pressable
-                    onPress={() => { setFirstNumber((current) => Math.min(installmentCount, current + 1)); setMessage(''); }}
+                    onPress={() => { setFirstNumber((current) => Math.min(installmentCount, current + 1)); }}
                     disabled={firstNumber >= installmentCount}
                     accessibilityRole="button"
                     accessibilityLabel="Próxima parcela inicial"
@@ -557,7 +550,6 @@ function QuickExpenseForm() {
           </View>
 
           {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
-          {message ? <SuccessNote key={savedCount} message={message} detail={budgetNote} /> : null}
           <Button
             onPress={() => void save()}
             disabled={saving || categories.length === 0}

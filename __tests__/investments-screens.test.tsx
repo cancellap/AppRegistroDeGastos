@@ -18,6 +18,7 @@ import {
   type InvestmentDetail,
 } from '@/../src/db';
 import { summarizeInvestment } from '@/../src/domain/investments';
+import { WithToast } from '../test-utils/with-toast';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -104,7 +105,7 @@ afterEach(async () => {
 
 describe('aba Investimentos', () => {
   it('mostra o estado vazio e mantém o atalho de novo gasto', async () => {
-    const screen = await render(<InvestmentsScreen />);
+    const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Nenhum investimento')).toBeTruthy());
     expect(screen.queryByText('Em breve.')).toBeNull();
     await press(screen.getByLabelText('Adicionar gasto'));
@@ -112,7 +113,7 @@ describe('aba Investimentos', () => {
   });
 
   it('cria um investimento e abre o detalhe', async () => {
-    const screen = await render(<InvestmentsScreen />);
+    const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Novo investimento')).toBeTruthy());
     await press(screen.getByText('Novo investimento'));
     await press(screen.getByLabelText('Criar investimento'));
@@ -126,7 +127,7 @@ describe('aba Investimentos', () => {
 
   it('mostra o erro de nome repetido', async () => {
     jest.mocked(createInvestment).mockRejectedValue(new TypeError('Já existe um investimento com esse nome.'));
-    const screen = await render(<InvestmentsScreen />);
+    const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Novo investimento')).toBeTruthy());
     await press(screen.getByText('Novo investimento'));
     await type(screen.getByLabelText('Nome do investimento'), 'caixinha');
@@ -141,7 +142,7 @@ describe('aba Investimentos', () => {
       { id: 2, name: 'Bitcoin', archivedAt: null, summary: stale },
       { id: 3, name: 'Ações', archivedAt: '2026-12-01', summary: summarizeInvestment([], []) },
     ]);
-    const screen = await render(<InvestmentsScreen />);
+    const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Caixinha')).toBeTruthy());
 
     expect(label(screen.getByLabelText(/^Valor atual de Caixinha/))).toBe('Valor atual de Caixinha: R$ 1.400,00');
@@ -159,7 +160,7 @@ describe('aba Investimentos', () => {
 
 describe('painel de investimentos', () => {
   it('não mostra o painel sem investimentos ativos', async () => {
-    const screen = await render(<InvestmentsScreen />);
+    const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Nenhum investimento')).toBeTruthy());
     expect(screen.queryByText('Valor total')).toBeNull();
   });
@@ -173,7 +174,7 @@ describe('painel de investimentos', () => {
       { id: 4, name: 'Tesouro', archivedAt: null, summary: novo },
       { id: 3, name: 'Ações', archivedAt: '2026-12-01', summary: summarizeInvestment([{ kind: 'deposit', amountCents: 999900, date: '2026-01-01' }], []) },
     ]);
-    const screen = await render(<InvestmentsScreen />);
+    const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Valor total')).toBeTruthy());
 
     // 1.400 (Caixinha) + 600 (Tesouro, sem valor atual) + 1 (Moedinha); arquivado fica de fora.
@@ -193,7 +194,7 @@ describe('painel de investimentos', () => {
   it('rendimento negativo aparece com sinal e texto', async () => {
     const loss = summarizeInvestment([{ kind: 'deposit', amountCents: 100000, date: '2026-12-01' }], [{ id: 1, valueCents: 90000, date: '2026-12-05' }]);
     jest.mocked(getInvestments).mockResolvedValue([{ id: 1, name: 'Bitcoin', archivedAt: null, summary: loss }]);
-    const screen = await render(<InvestmentsScreen />);
+    const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Valor total')).toBeTruthy());
     expect(screen.getByText('Rendimento (perda)')).toBeTruthy();
     expect(label(screen.getByLabelText(/^Rendimento total/))).toBe('Rendimento total −R$ 100,00 (−10,0%)');
@@ -203,7 +204,7 @@ describe('painel de investimentos', () => {
 
 describe('tela do investimento', () => {
   it('aceite: mostra aportes, retirado, total investido e rendimento', async () => {
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Caixinha')).toBeTruthy());
     expect(label(screen.getByLabelText(/^Valor atual R/))).toBe('Valor atual R$ 1.400,00');
     expect(label(screen.getByLabelText(/^Aportes/))).toBe('Aportes R$ 1.500,00');
@@ -219,19 +220,19 @@ describe('tela do investimento', () => {
     jest.mocked(getInvestment).mockResolvedValue(detail({
       movements: [{ id: 9, investmentId: 1, kind: 'deposit', amountCents: 100, date: '2026-12-10', note: null }, ...movements],
     }));
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText(/Há 1 movimento depois da última atualização \(01\/12\/2026\)/)).toBeTruthy());
   });
 
   it('sem valor atual pede para atualizar', async () => {
     jest.mocked(getInvestment).mockResolvedValue(detail({ valuations: [] }));
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText(/Ainda sem valor atual/)).toBeTruthy());
     expect(label(screen.getByLabelText(/^Rendimento/))).toBe('Rendimento sem valor atual');
   });
 
   it('registra um aporte com data e observação', async () => {
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Registrar aporte')).toBeTruthy());
     await press(screen.getByLabelText('Registrar aporte'));
     expect(screen.getByText('Novo aporte')).toBeTruthy();
@@ -249,7 +250,7 @@ describe('tela do investimento', () => {
   });
 
   it('registra uma retirada', async () => {
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Registrar retirada')).toBeTruthy());
     await press(screen.getByLabelText('Registrar retirada'));
     expect(screen.getByLabelText('Retirada').props.accessibilityState.selected).toBe(true);
@@ -261,7 +262,7 @@ describe('tela do investimento', () => {
   });
 
   it('atualiza o valor atual, já preenchido com o último valor', async () => {
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Atualizar valor')).toBeTruthy());
     await press(screen.getByText('Atualizar valor'));
     expect(screen.getByLabelText('Novo valor atual').props.value).toBe('R$ 1.400,00');
@@ -273,7 +274,7 @@ describe('tela do investimento', () => {
   });
 
   it('edita um movimento tocando nele', async () => {
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('13º')).toBeTruthy());
     await press(screen.getByLabelText(/^Editar aporte de R\$\s500,00/));
     expect(screen.getByText('Editar movimento')).toBeTruthy();
@@ -286,7 +287,7 @@ describe('tela do investimento', () => {
   });
 
   it('exclui movimento e atualização com Desfazer', async () => {
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('13º')).toBeTruthy());
     await press(screen.getByLabelText(/^Excluir retirada de R\$\s200,00/));
     await waitFor(() => expect(deleteMovement).toHaveBeenCalledWith(expect.anything(), 3));
@@ -302,7 +303,7 @@ describe('tela do investimento', () => {
   });
 
   it('renomeia e arquiva', async () => {
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Renomear Caixinha')).toBeTruthy());
     await press(screen.getByLabelText('Renomear Caixinha'));
     await type(screen.getByLabelText('Novo nome do investimento'), 'Caixinha Nubank');
@@ -317,7 +318,7 @@ describe('tela do investimento', () => {
 
   it('investimento arquivado mostra o aviso e permite restaurar', async () => {
     jest.mocked(getInvestment).mockResolvedValue(detail({ archivedAt: '2026-12-01' }));
-    const screen = await render(<InvestmentScreen />);
+    const screen = await render(<InvestmentScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText(/Arquivado em 01\/12\/2026/)).toBeTruthy());
     expect(screen.queryByText('Atualizar valor')).toBeNull();
     await press(screen.getByText('Restaurar'));

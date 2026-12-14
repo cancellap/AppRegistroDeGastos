@@ -9,6 +9,7 @@ import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { formatCents } from '@/../src/domain/money';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
+import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -44,7 +45,6 @@ export default function InstallmentsScreen() {
   const [busy, setBusy] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -63,18 +63,20 @@ export default function InstallmentsScreen() {
   async function cancel(plan: InstallmentPlan) {
     if (confirmId !== plan.id) {
       setConfirmId(plan.id);
-      setMessage('');
       return;
     }
     setBusy(true);
     setError('');
     try {
       const removed = await cancelInstallmentPlan(db, plan.id, localDateString());
-      setMessage(`${planName(plan)} cancelado. ${removed === 1 ? '1 parcela futura removida' : `${removed} parcelas futuras removidas`}; as já pagas continuam.`);
+      showToast({
+        message: `${planName(plan)} cancelado`,
+        detail: `${removed === 1 ? '1 parcela futura removida' : `${removed} parcelas futuras removidas`}; as já pagas continuam.`,
+      });
       setConfirmId(null);
       await load();
     } catch {
-      setError('Não foi possível cancelar. Tente novamente.');
+      showToast({ type: 'error', message: 'Não foi possível cancelar. Tente novamente.' });
     } finally {
       setBusy(false);
     }
@@ -169,7 +171,6 @@ export default function InstallmentsScreen() {
           </View>
 
           {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
-          {message ? <ThemedText accessibilityLiveRegion="polite" style={[styles.success, { color: colors.success }]}>{message}</ThemedText> : null}
 
           {plans.length === 0 ? (
             <View style={[styles.empty, { backgroundColor: colors.backgroundElement }]}>
@@ -230,5 +231,4 @@ const styles = StyleSheet.create({
   danger: {  },
   disabled: { opacity: 0.5 },
   error: {  },
-  success: {  },
 });

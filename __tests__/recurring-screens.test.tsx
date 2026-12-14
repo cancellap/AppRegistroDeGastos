@@ -16,6 +16,7 @@ import {
   type RecurringExpense,
 } from '@/../src/db';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
+import { WithToast } from '../test-utils/with-toast';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 let mockSearchParams: { month?: string } = {};
@@ -97,7 +98,7 @@ describe('Repetir todo mês no lançamento', () => {
   });
 
   it('salva como mensalidade quando ligado e volta a desligar', async () => {
-    const screen = await render(<QuickExpenseScreen />);
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Mensalidades')).toBeTruthy());
     const { date } = useLaunchDateStore.getState();
 
@@ -112,12 +113,13 @@ describe('Repetir todo mês no lançamento', () => {
     ));
     expect(insertTransaction).not.toHaveBeenCalled();
     expect(applyRecurringExpenses).toHaveBeenCalledWith(expect.anything(), date.slice(0, 7));
-    await waitFor(() => expect(screen.getByText(`Gasto salvo. Ele se repete todo dia ${Number(date.slice(8))}.`)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Gasto salvo')).toBeTruthy());
+    expect(screen.getByText(`Ele se repete todo dia ${Number(date.slice(8))}.`)).toBeTruthy();
     expect(screen.getByLabelText('Repetir todo mês').props.accessibilityState.checked).toBe(false);
   });
 
   it('sem a opção, continua um gasto comum', async () => {
-    const screen = await render(<QuickExpenseScreen />);
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Mensalidades')).toBeTruthy());
 
     await type(screen.getByLabelText('Valor do gasto'), '12,00');
@@ -131,7 +133,7 @@ describe('Repetir todo mês no lançamento', () => {
 describe('tela Mensalidades', () => {
   it('mostra o estado vazio com o caminho para criar', async () => {
     jest.mocked(getRecurringExpenses).mockResolvedValue([]);
-    const screen = await render(<RecurringExpensesScreen />);
+    const screen = await render(<RecurringExpensesScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Nenhuma mensalidade ainda')).toBeTruthy());
     expect(screen.getByLabelText('Lançar um gasto')).toBeTruthy();
   });
@@ -141,7 +143,7 @@ describe('tela Mensalidades', () => {
       netflix,
       { ...netflix, id: 5, description: 'Jornal', valueCents: 1000, day: 2, status: 'paused' },
     ]);
-    const screen = await render(<RecurringExpensesScreen />);
+    const screen = await render(<RecurringExpensesScreen />, { wrapper: WithToast });
 
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
     expect(screen.getByText('ATIVAS')).toBeTruthy();
@@ -153,7 +155,7 @@ describe('tela Mensalidades', () => {
 
   it('edita, pausa e encerra com segundo toque', async () => {
     jest.mocked(getRecurringExpenses).mockResolvedValue([netflix]);
-    const screen = await render(<RecurringExpensesScreen />);
+    const screen = await render(<RecurringExpensesScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
 
     await press(screen.getByText('Netflix'));
@@ -178,7 +180,7 @@ describe('tela Mensalidades', () => {
 
   it('não salva dia inválido', async () => {
     jest.mocked(getRecurringExpenses).mockResolvedValue([netflix]);
-    const screen = await render(<RecurringExpensesScreen />);
+    const screen = await render(<RecurringExpensesScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
 
     await press(screen.getByText('Netflix'));

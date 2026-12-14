@@ -9,6 +9,7 @@ import {
   setMonthlyBudget,
   updateMonthlyIncome,
 } from '@/../src/db';
+import { WithToast } from '../test-utils/with-toast';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 
@@ -58,7 +59,7 @@ describe('ajuste de planejamento mensal', () => {
   afterEach(cleanup);
 
   it('carrega e salva renda e planejados do mês usando as APIs de dados', async () => {
-    const screen = await render(<PlanningScreen />);
+    const screen = await render(<PlanningScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Renda mensal')).toBeTruthy());
 
     await act(async () => {
@@ -76,7 +77,7 @@ describe('ajuste de planejamento mensal', () => {
 
     expect(updateMonthlyIncome).toHaveBeenCalledWith(expect.anything(), '2027-02', 620000);
     expect(setMonthlyBudget).toHaveBeenCalledWith(expect.anything(), '2027-02', 3, 80000);
-    await waitFor(() => expect(screen.getByText('Planejamento salvo.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Planejamento salvo')).toBeTruthy());
   });
 
   it('mostra categoria arquivada que ainda tem planejado no mês, para poder zerar', async () => {
@@ -90,7 +91,7 @@ describe('ajuste de planejamento mensal', () => {
       incomeCents: 500000,
       budgets: [{ categoryId: 3, plannedCents: 25000 }, { categoryId: 4, plannedCents: 9000 }],
     });
-    const screen = await render(<PlanningScreen />);
+    const screen = await render(<PlanningScreen />, { wrapper: WithToast });
 
     await waitFor(() => expect(screen.getByText('Academia (arquivada)')).toBeTruthy());
     expect(screen.queryByText(/Antiga/)).toBeNull();
@@ -99,7 +100,7 @@ describe('ajuste de planejamento mensal', () => {
 
   it('copia renda e planejado do mês anterior pelo atalho', async () => {
     jest.mocked(copyPlanFromPreviousMonth).mockResolvedValue('2027-01');
-    const screen = await render(<PlanningScreen />);
+    const screen = await render(<PlanningScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Renda mensal')).toBeTruthy());
 
     await act(async () => {
@@ -109,7 +110,7 @@ describe('ajuste de planejamento mensal', () => {
 
     expect(copyPlanFromPreviousMonth).toHaveBeenCalledWith(expect.anything(), '2027-02');
     await waitFor(() => {
-      expect(screen.getByText('Renda e planejado copiados de janeiro de 2027.')).toBeTruthy();
+      expect(screen.getByText('Renda e planejado copiados de janeiro de 2027')).toBeTruthy();
     });
   });
 });
