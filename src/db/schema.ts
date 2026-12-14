@@ -14,25 +14,29 @@ import * as installmentsMigration from './migrations/012_installments';
 import * as debtsMigration from './migrations/013_debts';
 import * as investmentsMigration from './migrations/014_investments';
 
+const MIGRATIONS = [
+  initialMigration,
+  initialCategoriesMigration,
+  categoryAppearanceMigration,
+  categoryOrderMigration,
+  categoryParentMigration,
+  flattenCategoriesMigration,
+  monthlyPlanningMigration,
+  transactionDescriptionMigration,
+  minhaPlanilhaMigration,
+  categorySavingsMigration,
+  recurringExpensesMigration,
+  installmentsMigration,
+  debtsMigration,
+  investmentsMigration,
+];
+
+/** Nomes de todas as migrações que esta versão do app conhece. */
+export const MIGRATION_NAMES: readonly string[] = MIGRATIONS.map((migration) => migration.name);
+
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
 
-  const migrations = [
-    initialMigration,
-    initialCategoriesMigration,
-    categoryAppearanceMigration,
-    categoryOrderMigration,
-    categoryParentMigration,
-    flattenCategoriesMigration,
-    monthlyPlanningMigration,
-    transactionDescriptionMigration,
-    minhaPlanilhaMigration,
-    categorySavingsMigration,
-    recurringExpensesMigration,
-    installmentsMigration,
-    debtsMigration,
-    investmentsMigration,
-  ];
   const migrationTable = await db.getFirstAsync<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
   );
@@ -42,7 +46,7 @@ export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
     : [];
   const appliedNames = new Set(applied.map((migration) => migration.name));
 
-  for (const migration of migrations) {
+  for (const migration of MIGRATIONS) {
     if (appliedNames.has(migration.name)) continue;
 
     await db.withTransactionAsync(async () => {

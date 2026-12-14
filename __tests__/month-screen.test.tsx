@@ -326,6 +326,15 @@ describe('tela Mês', () => {
     expect(mockPush).toHaveBeenCalledWith('/categorias');
   });
 
+  it('leva para importar da planilha e backup', async () => {
+    const screen = await renderScreen();
+    await waitFor(() => expect(screen.getByLabelText('Importar da planilha e fazer backup')).toBeTruthy());
+
+    fireEvent.press(screen.getByLabelText('Importar da planilha e fazer backup'));
+
+    expect(mockPush).toHaveBeenCalledWith('/dados');
+  });
+
   it('mantém acessível o planejamento do mês selecionado', async () => {
     const screen = await renderScreen();
     await waitFor(() => {
