@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
 import {
   AppState,
+  Platform,
   ActivityIndicator,
   Pressable,
   ScrollView,
@@ -33,11 +34,15 @@ import {
 import { monthFromDate } from '@/../src/domain/month';
 import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
 import { nextMonth } from '@/../src/domain/recurrence';
+import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Colors, Spacing } from '@/constants/theme';
+import { Button } from '@/components/ui/button';
+import { fieldStyles } from '@/components/ui/field-styles';
+import { SwitchTrack } from '@/components/ui/switch-track';
+import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
 
@@ -226,9 +231,13 @@ function QuickExpenseForm() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <BackButton label="Fechar" />
-          <ThemedText type="title" style={styles.heading}>Novo gasto</ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.label}>
+          <View style={styles.header}>
+            <BackButton label="Fechar" />
+            <ThemedText type="subtitle" style={styles.heading}>Novo gasto</ThemedText>
+            <View style={styles.headerSpacer} />
+          </View>
+          <View style={styles.amountBlock}>
+          <ThemedText themeColor="textSecondary" type="small" style={styles.amountLabel}>
             {installmentsOn ? 'Valor total da compra' : 'Valor'}
           </ThemedText>
           <TextInput
@@ -241,10 +250,11 @@ function QuickExpenseForm() {
             accessibilityLabel="Valor do gasto"
             returnKeyType="done"
             onSubmitEditing={() => void save()}
-            style={[styles.valueInput, { color: colors.text, borderColor: colors.textSecondary }]}
+            style={[styles.valueInput, { color: colors.text }]}
           />
+          </View>
 
-          <ThemedText themeColor="textSecondary" style={styles.label}>Descrição (opcional)</ThemedText>
+          <ThemedText type="smallBold" style={styles.label}>Descrição (opcional)</ThemedText>
           <TextInput
             value={description}
             onChangeText={(text) => {
@@ -258,7 +268,7 @@ function QuickExpenseForm() {
             placeholderTextColor={colors.textSecondary}
             accessibilityLabel="Descrição do gasto"
             returnKeyType="next"
-            style={[styles.descriptionInput, { color: colors.text, borderColor: colors.textSecondary }]}
+            style={[fieldStyles.input, { color: colors.text, backgroundColor: colors.backgroundElement }]}
           />
           {suggestionsOpen && suggestions.length > 0 ? (
             <View style={styles.suggestions}>
@@ -284,7 +294,7 @@ function QuickExpenseForm() {
             </View>
           ) : null}
 
-          <ThemedText themeColor="textSecondary" style={styles.label}>Categoria</ThemedText>
+          <ThemedText type="smallBold" style={styles.label}>Categoria</ThemedText>
           {categories.length === 0 ? (
             <ThemedText themeColor="textSecondary">Nenhuma categoria cadastrada. Crie uma categoria para começar.</ThemedText>
           ) : (
@@ -300,11 +310,11 @@ function QuickExpenseForm() {
                     accessibilityLabel={`Categoria ${category.name}`}
                     style={[
                       styles.category,
-                      { backgroundColor: selected ? colors.backgroundSelected : colors.backgroundElement },
+                      { backgroundColor: selected ? colors.accent : colors.backgroundElement },
                     ]}
                   >
-                    <CategoryIcon icon={category.icon} color={category.color} />
-                    <ThemedText>
+                    <CategoryIcon icon={category.icon} color={category.color} size={18} />
+                    <ThemedText type={selected ? 'smallBold' : 'small'} style={selected ? { color: colors.onAccent } : undefined}>
                       {category.name}
                     </ThemedText>
                   </Pressable>
@@ -313,34 +323,43 @@ function QuickExpenseForm() {
             </View>
           )}
 
-          <ThemedText themeColor="textSecondary" style={styles.label}>Data</ThemedText>
-          <View style={styles.dateOptions}>
+          <ThemedText type="smallBold" style={styles.label}>Data</ThemedText>
+          <View style={[styles.dateOptions, { backgroundColor: colors.backgroundElement }]}>
             <Pressable
               onPress={() => setDate(today)}
               accessibilityRole="button"
               accessibilityLabel="Usar Hoje"
               accessibilityState={{ selected: date === today }}
-              style={[styles.dateChoice, { backgroundColor: date === today ? colors.backgroundSelected : colors.backgroundElement }]}
+              style={[styles.dateChoice, date === today && { backgroundColor: colors.accent }]}
             >
-              <ThemedText>Hoje</ThemedText>
+              <ThemedText type="smallBold" style={date === today ? { color: colors.onAccent } : { color: colors.textSecondary }}>Hoje</ThemedText>
             </Pressable>
             <Pressable
               onPress={() => setDate(yesterday)}
               accessibilityRole="button"
               accessibilityLabel="Usar Ontem"
               accessibilityState={{ selected: date === yesterday }}
-              style={[styles.dateChoice, { backgroundColor: date === yesterday ? colors.backgroundSelected : colors.backgroundElement }]}
+              style={[styles.dateChoice, date === yesterday && { backgroundColor: colors.accent }]}
             >
-              <ThemedText>Ontem</ThemedText>
+              <ThemedText type="smallBold" style={date === yesterday ? { color: colors.onAccent } : { color: colors.textSecondary }}>Ontem</ThemedText>
             </Pressable>
             <Pressable
               onPress={() => setShowDatePicker(true)}
               accessibilityRole="button"
               accessibilityLabel={`Abrir calendário. Data ${formatDateForDisplay(date)}`}
               accessibilityState={{ selected: customDate }}
-              style={[styles.dateChoice, { backgroundColor: customDate ? colors.backgroundSelected : colors.backgroundElement }]}
+              style={[styles.dateChoice, customDate && { backgroundColor: colors.accent }]}
             >
-              <ThemedText>{customDate ? `📅 ${formatDateForDisplay(date).slice(0, 5)}` : '📅'}</ThemedText>
+              <View style={styles.calendarChoice}>
+                <AppIcon
+                  name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }}
+                  color={customDate ? colors.onAccent : colors.textSecondary}
+                  size={18}
+                />
+                <ThemedText type="smallBold" numberOfLines={1} style={customDate ? { color: colors.onAccent } : { color: colors.textSecondary }}>
+                  {customDate ? formatDateForDisplay(date).slice(0, 5) : 'Outro dia'}
+                </ThemedText>
+              </View>
             </Pressable>
           </View>
           <ThemedText
@@ -368,7 +387,7 @@ function QuickExpenseForm() {
             accessibilityState={{ checked: repeatMonthly }}
             style={[
               styles.repeatRow,
-              { backgroundColor: repeatMonthly ? colors.backgroundSelected : colors.backgroundElement },
+              { backgroundColor: colors.backgroundElement },
             ]}
           >
             <View style={styles.repeatText}>
@@ -379,26 +398,13 @@ function QuickExpenseForm() {
                   : installmentsOn ? 'Desliga o parcelamento.' : 'Para assinaturas e contas fixas.'}
               </ThemedText>
             </View>
-            <View
-              style={[
-                styles.toggleTrack,
-                { backgroundColor: repeatMonthly ? colors.text : colors.textSecondary },
-              ]}
-            >
-              <View
-                style={[
-                  styles.toggleThumb,
-                  { backgroundColor: colors.background },
-                  repeatMonthly && styles.toggleThumbOn,
-                ]}
-              />
-            </View>
+            <SwitchTrack on={repeatMonthly} />
           </Pressable>
 
           <View
             style={[
               styles.installmentBox,
-              { backgroundColor: installmentsOn ? colors.backgroundSelected : colors.backgroundElement },
+              { backgroundColor: colors.backgroundElement },
             ]}
           >
             <Pressable
@@ -416,20 +422,7 @@ function QuickExpenseForm() {
                     : repeatMonthly ? 'Desliga o “Repetir todo mês”.' : 'Para compras no cartão em várias vezes.'}
                 </ThemedText>
               </View>
-              <View
-                style={[
-                  styles.toggleTrack,
-                  { backgroundColor: installmentsOn ? colors.text : colors.textSecondary },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.toggleThumb,
-                    { backgroundColor: colors.background },
-                    installmentsOn && styles.toggleThumbOn,
-                  ]}
-                />
-              </View>
+              <SwitchTrack on={installmentsOn} />
             </Pressable>
 
             {installmentsOn ? (
@@ -472,9 +465,9 @@ function QuickExpenseForm() {
                         accessibilityRole="radio"
                         accessibilityState={{ selected }}
                         accessibilityLabel={`Parcelar em ${count}x`}
-                        style={[styles.quickCount, { backgroundColor: selected ? colors.text : colors.background }]}
+                        style={[styles.quickCount, { backgroundColor: selected ? colors.accent : colors.background }]}
                       >
-                        <ThemedText type="small" style={selected ? { color: colors.background } : undefined}>{count}x</ThemedText>
+                        <ThemedText type="smallBold" style={selected ? { color: colors.onAccent } : undefined}>{count}x</ThemedText>
                       </Pressable>
                     );
                   })}
@@ -532,21 +525,21 @@ function QuickExpenseForm() {
             ) : null}
           </View>
 
-          {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
+          {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
           {message ? (
-            <ThemedText accessibilityRole="text" accessibilityLiveRegion="polite" style={styles.success}>
+            <ThemedText accessibilityRole="text" accessibilityLiveRegion="polite" style={[styles.success, { color: colors.success }]}>
               {message}
             </ThemedText>
           ) : null}
-          <Pressable
+          <Button
             onPress={() => void save()}
             disabled={saving || categories.length === 0}
-            accessibilityRole="button"
             accessibilityLabel="Salvar gasto"
-            style={[styles.save, { backgroundColor: colors.text }, (saving || categories.length === 0) && styles.disabled]}
-          >
-            <ThemedText style={{ color: colors.background }}>{saving ? 'Salvando…' : 'Salvar'}</ThemedText>
-          </Pressable>
+            variant="primary"
+            large
+            label={saving ? 'Salvando…' : 'Salvar'}
+            style={styles.save}
+          />
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -560,36 +553,55 @@ export default function QuickExpenseScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  content: { padding: Spacing.four, gap: Spacing.two, paddingBottom: 48 },
-  heading: { marginBottom: Spacing.two },
-  label: { marginTop: Spacing.two },
-  valueInput: { borderWidth: 1, borderRadius: 12, padding: Spacing.three, fontSize: 32, minHeight: 64 },
-  descriptionInput: { minHeight: 48, borderWidth: 1, borderRadius: 12, padding: Spacing.three },
+  content: {
+    paddingHorizontal: ScreenPadding,
+    paddingTop: Spacing.two,
+    gap: Spacing.two,
+    paddingBottom: 48,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { flex: 1, textAlign: 'center' },
+  headerSpacer: { width: 44 },
+  amountBlock: { alignItems: 'center', paddingVertical: Spacing.four - 4, gap: Spacing.one },
+  amountLabel: { textAlign: 'center' },
+  label: { marginTop: Spacing.three },
+  valueInput: {
+    alignSelf: 'stretch',
+    textAlign: 'center',
+    fontFamily: FontFamily.displayHeavy,
+    fontSize: 52,
+    minHeight: 72,
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
+    // O valor já é o foco da tela; na web, sem o contorno retangular do navegador.
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
+  },
   suggestions: { gap: Spacing.one },
-  suggestion: { minHeight: 48, paddingHorizontal: Spacing.three, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  suggestion: { minHeight: 48, paddingHorizontal: Spacing.three, borderRadius: Radius.small, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   categoryList: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  category: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing.three, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, justifyContent: 'center', borderRadius: 22 },
-  dateOptions: { flexDirection: 'row', gap: Spacing.two },
-  dateChoice: { minHeight: 48, minWidth: 64, paddingHorizontal: Spacing.three, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  selectedDate: { fontWeight: '700' },
-  repeatRow: { minHeight: 56, borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.two },
+  category: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing.three - 2, flexDirection: 'row', alignItems: 'center', gap: Spacing.two - 1, justifyContent: 'center', borderRadius: Radius.pill },
+  dateOptions: { flexDirection: 'row', gap: Spacing.one, padding: Spacing.one, borderRadius: Radius.medium },
+  dateChoice: { flex: 1, minHeight: 44, paddingHorizontal: Spacing.two, borderRadius: Radius.small + 2, alignItems: 'center', justifyContent: 'center' },
+  calendarChoice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 },
+  selectedDate: { fontFamily: FontFamily.bodySemiBold },
+  repeatRow: { minHeight: 64, borderRadius: Radius.medium, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three - 4, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.three },
   repeatText: { flex: 1, gap: 2 },
-  toggleTrack: { width: 44, height: 26, borderRadius: 13, padding: 3, justifyContent: 'center' },
-  toggleThumb: { width: 20, height: 20, borderRadius: 10 },
-  toggleThumbOn: { alignSelf: 'flex-end' },
-  installmentBox: { borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, gap: Spacing.two },
-  installmentHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  installmentBox: { borderRadius: Radius.medium, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three - 4, gap: Spacing.two },
+  installmentHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   installmentBody: { gap: Spacing.three, paddingBottom: Spacing.two },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   stepperLabel: { flex: 1 },
   hint: { fontSize: 12, lineHeight: 16 },
   stepperButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  stepperValue: { minWidth: 52, textAlign: 'center', fontSize: 18 },
+  stepperValue: { minWidth: 52, textAlign: 'center', fontSize: 18, fontVariant: ['tabular-nums'] },
   quickCounts: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  quickCount: { minHeight: 36, minWidth: 48, paddingHorizontal: Spacing.three, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  preview: { borderRadius: 10, padding: Spacing.three, gap: 2 },
-  save: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.three },
+  quickCount: { minHeight: 44, minWidth: 52, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  preview: { borderRadius: Radius.small, padding: Spacing.three, gap: 2 },
+  save: { marginTop: Spacing.four },
   disabled: { opacity: 0.45 },
-  error: { color: '#c62828', marginTop: Spacing.two },
-  success: { color: '#18794e', marginTop: Spacing.two },
+  error: { marginTop: Spacing.two },
+  success: { marginTop: Spacing.two },
 });

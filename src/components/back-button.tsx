@@ -1,42 +1,27 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { IconButton } from '@/components/ui/button';
 
 /**
  * Voltar visível nas telas empilhadas (o Stack não mostra cabeçalho). Sem
  * histórico, como ao abrir um link direto na web, volta para a aba Mês.
+ * "Fechar" mostra um X (telas modais); o resto, uma seta.
  */
 export function BackButton({ label = 'Voltar' }: { label?: string }) {
   const router = useRouter();
+  const close = label === 'Fechar';
   return (
-    <Pressable
+    <IconButton
       onPress={() => {
         if (router.canGoBack()) router.back();
         else router.replace('/');
       }}
-      accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-    >
-      <ThemedText themeColor="textSecondary" style={styles.chevron}>‹</ThemedText>
-      <ThemedText themeColor="textSecondary">{label}</ThemedText>
-    </Pressable>
+      icon={
+        close
+          ? { ios: 'xmark', android: 'close', web: 'close' }
+          : { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    minHeight: 44,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    paddingRight: Spacing.two,
-    marginLeft: -Spacing.one,
-  },
-  chevron: { fontSize: 28, lineHeight: 32 },
-  pressed: { opacity: 0.6 },
-});

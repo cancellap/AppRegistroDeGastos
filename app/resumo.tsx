@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getMonthlyReport, type MonthlyReport } from '@/../src/db';
 import { localDateString } from '@/../src/domain/date';
 import { formatCents } from '@/../src/domain/money';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, MaxContentWidth, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -57,7 +57,7 @@ export default function SummaryScreen() {
           <ThemedText type="subtitle" accessibilityLabel={`Mês ${formatMonth(month)}`}>
             {formatMonth(month)}
           </ThemedText>
-          {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
+          {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
           {!error && report ? (
             <>
               <View style={[styles.totalCard, { backgroundColor: colors.backgroundElement }]}>
@@ -94,10 +94,10 @@ export default function SummaryScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  content: { padding: Spacing.four, gap: Spacing.two },
+  content: { paddingHorizontal: ScreenPadding, paddingTop: Spacing.two, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.two },
   loader: { flex: 1 },
   totalCard: { padding: Spacing.four, borderRadius: 16, gap: Spacing.one, marginVertical: Spacing.two },
   categoryRow: { minHeight: 52, padding: Spacing.three, borderRadius: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   empty: { marginTop: Spacing.two },
-  error: { color: '#c62828', marginTop: Spacing.two },
+  error: { marginTop: Spacing.two },
 });

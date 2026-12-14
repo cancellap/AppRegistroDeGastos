@@ -1,7 +1,7 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, FontFamily } from '@/constants/theme';
 
 export default function AppTabs() {
   const scheme = useColorScheme();
@@ -9,9 +9,14 @@ export default function AppTabs() {
 
   return (
     <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      backgroundColor={colors.backgroundElement}
+      indicatorColor={colors.accent}
+      tintColor={colors.text}
+      iconColor={{ default: colors.textSecondary, selected: colors.onAccent }}
+      labelStyle={{
+        default: { color: colors.textSecondary, fontFamily: FontFamily.bodyMedium },
+        selected: { color: colors.text, fontFamily: FontFamily.bodySemiBold },
+      }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Mês</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

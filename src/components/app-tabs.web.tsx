@@ -1,3 +1,4 @@
+import type { SymbolViewProps } from 'expo-symbols';
 import {
   TabList,
   TabListProps,
@@ -6,18 +7,30 @@ import {
   TabTrigger,
   TabTriggerSlotProps,
 } from 'expo-router/ui';
-import type { ComponentProps } from 'react';
+import { useContext, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, MinTouch, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
+import { AppIcon } from './app-icon';
 import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+
+const ICONS: Record<string, SymbolViewProps['name']> = {
+  Mês: { ios: 'house', android: 'home', web: 'home' },
+  Investimentos: {
+    ios: 'chart.line.uptrend.xyaxis',
+    android: 'trending_up',
+    web: 'trending_up',
+  },
+  Pendências: { ios: 'checklist', android: 'checklist', web: 'checklist' },
+};
 
 export default function AppTabs() {
   return (
-    <Tabs>
-      <TabSlot style={{ height: '100%' }} />
+    <Tabs style={styles.root}>
+      <TabSlot style={styles.slot} />
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="index" href="/" asChild>
@@ -36,63 +49,92 @@ export default function AppTabs() {
 }
 
 export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+  const colors = useTheme();
   const pressableProps = props as unknown as ComponentProps<typeof Pressable>;
+  const label = typeof children === 'string' ? children : '';
+  const icon = ICONS[label];
 
   return (
     <Pressable
       {...pressableProps}
       accessibilityRole="tab"
-      accessibilityLabel={typeof children === 'string' ? children : undefined}
-      style={({ pressed }) => pressed && styles.pressed}
+      accessibilityLabel={label || undefined}
+      accessibilityState={{ selected: !!isFocused }}
+      style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}
     >
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+      <View
+        style={[
+          styles.indicator,
+          isFocused && { backgroundColor: colors.accent },
+        ]}
+      >
+        {icon ? (
+          <AppIcon
+            name={icon}
+            size={20}
+            color={isFocused ? colors.onAccent : colors.textSecondary}
+          />
+        ) : null}
+      </View>
+      <ThemedText
+        type={isFocused ? 'smallBold' : 'small'}
+        themeColor={isFocused ? 'text' : 'textSecondary'}
+        style={styles.label}
+      >
+        {children}
+      </ThemedText>
     </Pressable>
   );
 }
 
 export function CustomTabList(props: TabListProps) {
+  const colors = useTheme();
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        {props.children}
-      </ThemedView>
+    <View
+      {...props}
+      style={[
+        styles.bar,
+        {
+          backgroundColor: colors.backgroundElement,
+          borderTopColor: colors.border,
+          paddingBottom: Math.max(bottomInset, Spacing.two),
+        },
+      ]}
+    >
+      <View style={styles.inner}>{props.children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabListContainer: {
-    position: 'absolute',
-    bottom: 0,
+  root: { flex: 1 },
+  slot: { flex: 1 },
+  bar: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: Spacing.two,
+    alignItems: 'center',
+  },
+  inner: {
+    flexDirection: 'row',
     width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
     maxWidth: MaxContentWidth,
+    justifyContent: 'space-around',
   },
-  pressed: {
-    opacity: 0.7,
+  tabButton: {
+    minHeight: MinTouch + 8,
+    minWidth: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.one,
   },
-  tabButtonView: {
-    minHeight: 44,
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+  indicator: {
+    width: 56,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  label: { fontSize: 12, lineHeight: 16 },
+  pressed: { opacity: 0.7 },
 });

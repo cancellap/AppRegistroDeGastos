@@ -37,7 +37,11 @@ import {
   isPositiveCents,
   parseCents,
 } from '@/../src/domain/money';
-import { Colors, Spacing } from '@/constants/theme';
+import { AppIcon } from '@/components/app-icon';
+import { useTheme } from '@/hooks/use-theme';
+import { Button, IconButton } from '@/components/ui/button';
+import { fieldStyles } from '@/components/ui/field-styles';
+import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
@@ -74,6 +78,7 @@ function SwipeableExpenseCard({
   children: ReactNode;
 }) {
   // O cartão acompanha o dedo e revela o fundo "Excluir"; abaixo do limite volta ao lugar.
+  const colors = useTheme();
   const [translateX] = useState(() => new Animated.Value(0));
   const responder = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_event, gesture) =>
@@ -99,7 +104,7 @@ function SwipeableExpenseCard({
       style={styles.swipeContainer}
       accessibilityLabel={`Gasto ${item.description || item.categoryName}. Deslize para excluir.`}
     >
-      <View style={styles.swipeBackground} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={[styles.swipeBackground, { backgroundColor: colors.danger }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <ThemedText style={styles.swipeBackgroundText}>Excluir</ThemedText>
       </View>
       <Animated.View style={{ transform: [{ translateX }] }}>
@@ -283,7 +288,7 @@ export default function ExpensesScreen() {
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.content}>
           <BackButton />
-          <View style={styles.titleBlock}>
+          <View style={[styles.titleBlock, styles.screenTitle]}>
             <ThemedText type="title">Gastos</ThemedText>
             {typeof month === 'string' ? (
               <ThemedText themeColor="textSecondary">{monthTitle(month)}</ThemedText>
@@ -291,18 +296,18 @@ export default function ExpensesScreen() {
           </View>
           {filterName ? (
             <View style={[styles.filterChip, { backgroundColor: colors.backgroundElement }]}>
-              <ThemedText type="smallBold">Categoria: {filterName}</ThemedText>
+              <ThemedText type="smallBold" style={styles.flexShrink} numberOfLines={1}>Categoria: {filterName}</ThemedText>
               <Pressable
                 onPress={() => router.setParams({ categoryId: undefined } as never)}
                 accessibilityRole="button"
                 accessibilityLabel="Mostrar todas as categorias"
                 style={styles.filterClear}
               >
-                <ThemedText themeColor="textSecondary">Ver todas</ThemedText>
+                <ThemedText type="link" style={{ color: colors.data }}>Ver todas</ThemedText>
               </Pressable>
             </View>
           ) : null}
-          {error ? <ThemedText accessibilityRole="alert" style={styles.error}>{error}</ThemedText> : null}
+          {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
           {items.length === 0 && !pendingDelete ? (
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               {filterName
@@ -313,7 +318,7 @@ export default function ExpensesScreen() {
             </ThemedText>
           ) : groupByDate(items.filter((item) => item.id !== pendingDelete?.id)).map(([date, dayItems]) => (
             <View key={date} style={styles.group}>
-              <ThemedText type="subtitle">{formatDateForDisplay(date)}</ThemedText>
+              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.dateHeading}>{formatDateForDisplay(date)}</ThemedText>
               {dayItems.map((item) => (
                 <SwipeableExpenseCard key={item.id} item={item} onSwipe={() => stageDelete(item)}>
                 <View style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
@@ -324,7 +329,7 @@ export default function ExpensesScreen() {
                         onChangeText={(value) => setEdit({ ...edit, value })}
                         keyboardType="decimal-pad"
                         accessibilityLabel="Valor do gasto em edição"
-                        style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
+                        style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.background }]}
                       />
                       <View style={styles.dateOptions}>
                         {[
@@ -339,10 +344,10 @@ export default function ExpensesScreen() {
                             accessibilityState={{ selected: edit.date === option.value }}
                             style={[styles.dateChoice, {
                               backgroundColor: edit.date === option.value
-                                ? colors.backgroundSelected : colors.background,
+                                ? colors.accent : colors.background,
                             }]}
                           >
-                            <ThemedText>{option.label}</ThemedText>
+                            <ThemedText type="smallBold" style={edit.date === option.value ? { color: colors.onAccent } : undefined}>{option.label}</ThemedText>
                           </Pressable>
                         ))}
                         <Pressable
@@ -351,7 +356,10 @@ export default function ExpensesScreen() {
                           accessibilityLabel={`Data do gasto em edição, ${isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}`}
                           style={[styles.dateChoice, { backgroundColor: colors.background }]}
                         >
-                          <ThemedText>📅 {isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}</ThemedText>
+                          <View style={styles.calendarChoice}>
+                            <AppIcon name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }} color={colors.textSecondary} size={16} />
+                            <ThemedText type="smallBold">{isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}</ThemedText>
+                          </View>
                         </Pressable>
                       </View>
                       {showDatePicker ? (
@@ -375,7 +383,7 @@ export default function ExpensesScreen() {
                         placeholder="Descrição (opcional)"
                         placeholderTextColor={colors.textSecondary}
                         accessibilityLabel="Descrição do gasto em edição"
-                        style={[styles.input, { color: colors.text, borderColor: colors.textSecondary }]}
+                        style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.background }]}
                       />
                       {suggestionsOpen && suggestions.length > 0 ? (
                         <View style={styles.suggestions}>
@@ -416,42 +424,54 @@ export default function ExpensesScreen() {
                             accessibilityLabel={`Categoria ${category.name}`}
                             style={[styles.category, {
                               backgroundColor: category.id === edit.categoryId
-                                ? colors.backgroundSelected : colors.background,
+                                ? colors.accent : colors.background,
                             }]}
                           >
-                            <ThemedText>{category.name}</ThemedText>
+                            <ThemedText type="small" style={category.id === edit.categoryId ? { color: colors.onAccent } : undefined}>{category.name}</ThemedText>
                           </Pressable>
                         ))}
                       </View>
                       <View style={styles.actions}>
-                        <Pressable onPress={() => setEdit(null)} accessibilityRole="button" accessibilityLabel="Cancelar edição" style={styles.action}>
-                          <ThemedText>Cancelar</ThemedText>
-                        </Pressable>
-                        <Pressable onPress={() => void saveEdit()} disabled={saving} accessibilityRole="button" accessibilityLabel="Salvar edição" style={styles.action}>
-                          <ThemedText>{saving ? 'Salvando…' : 'Salvar'}</ThemedText>
-                        </Pressable>
+                        <Button variant="ghost" label="Cancelar" onPress={() => setEdit(null)} accessibilityLabel="Cancelar edição" />
+                        <Button variant="primary" label={saving ? 'Salvando…' : 'Salvar'} onPress={() => void saveEdit()} disabled={saving} accessibilityLabel="Salvar edição" />
                       </View>
                     </>
                   ) : (
                     <View style={styles.row}>
                       <View style={styles.details}>
-                        <ThemedText type="subtitle">{formatCents(item.valueCents)}</ThemedText>
-                        <ThemedText themeColor="textSecondary">
+                        <ThemedText type="subtitle" style={styles.amount}>{formatCents(item.valueCents)}</ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
                           {item.description || `${item.categoryName}${item.categoryArchived ? ' (arquivada)' : ''}`}
                         </ThemedText>
-                        {item.recurrenceId ? (
-                          <ThemedText type="small" themeColor="textSecondary">↻ Mensalidade</ThemedText>
-                        ) : null}
-                        {item.installmentId ? (
-                          <ThemedText type="small" themeColor="textSecondary">÷ Parcela</ThemedText>
+                        {item.recurrenceId || item.installmentId ? (
+                          <View style={styles.tags}>
+                            {item.recurrenceId ? (
+                              <View style={[styles.tag, { backgroundColor: colors.dataSoft }]}>
+                                <ThemedText type="caption" style={{ color: colors.data }}>↻ Mensalidade</ThemedText>
+                              </View>
+                            ) : null}
+                            {item.installmentId ? (
+                              <View style={[styles.tag, { backgroundColor: colors.dataSoft }]}>
+                                <ThemedText type="caption" style={{ color: colors.data }}>÷ Parcela</ThemedText>
+                              </View>
+                            ) : null}
+                          </View>
                         ) : null}
                       </View>
-                      <Pressable onPress={() => startEdit(item)} accessibilityRole="button" accessibilityLabel={`Editar gasto de ${formatCents(item.valueCents)}`} style={styles.iconAction}>
-                        <ThemedText>Editar</ThemedText>
-                      </Pressable>
-                      <Pressable onPress={() => stageDelete(item)} accessibilityRole="button" accessibilityLabel={`Excluir gasto de ${formatCents(item.valueCents)}`} style={styles.iconAction}>
-                        <ThemedText>Excluir</ThemedText>
-                      </Pressable>
+                      <IconButton
+                        icon={{ ios: 'pencil', android: 'edit', web: 'edit' }}
+                        color={colors.textSecondary}
+                        style={{ backgroundColor: colors.background }}
+                        onPress={() => startEdit(item)}
+                        accessibilityLabel={`Editar gasto de ${formatCents(item.valueCents)}`}
+                      />
+                      <IconButton
+                        icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                        color={colors.danger}
+                        style={{ backgroundColor: colors.dangerSoft }}
+                        onPress={() => stageDelete(item)}
+                        accessibilityLabel={`Excluir gasto de ${formatCents(item.valueCents)}`}
+                      />
                     </View>
                   )}
                 </View>
@@ -460,15 +480,15 @@ export default function ExpensesScreen() {
             </View>
           ))}
           {pendingDelete ? (
-            <View style={[styles.undoNotice, { backgroundColor: colors.backgroundElement }]}>
-              <ThemedText>Gasto excluído</ThemedText>
+            <View style={[styles.undoNotice, { backgroundColor: colors.primary }]}>
+              <ThemedText style={{ color: colors.onPrimary }}>Gasto excluído</ThemedText>
               <Pressable
                 onPress={undoDelete}
                 accessibilityRole="button"
                 accessibilityLabel="Desfazer exclusão do gasto"
                 style={styles.undoButton}
               >
-                <ThemedText type="smallBold">Desfazer</ThemedText>
+                <ThemedText type="smallBold" style={{ color: colors.accent }}>Desfazer</ThemedText>
               </Pressable>
             </View>
           ) : null}
@@ -481,30 +501,42 @@ export default function ExpensesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  content: { padding: Spacing.four, gap: Spacing.three },
+  content: {
+    paddingHorizontal: ScreenPadding,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.six,
+    gap: Spacing.three,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+  },
   loader: { flex: 1 },
   empty: { marginTop: Spacing.four },
-  titleBlock: { gap: Spacing.one },
-  filterChip: { minHeight: 48, borderRadius: 12, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  screenTitle: { marginTop: Spacing.two },
+  titleBlock: { gap: Spacing.half },
+  flexShrink: { flexShrink: 1 },
+  filterChip: { minHeight: 52, borderRadius: Radius.medium, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   filterClear: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.three },
+  dateHeading: { marginTop: Spacing.two, marginLeft: Spacing.one },
   dateOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginBottom: Spacing.two },
-  dateChoice: { minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  swipeContainer: { borderRadius: 12, overflow: 'hidden' },
-  swipeBackground: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#C62828', borderRadius: 12, alignItems: 'flex-end', justifyContent: 'center', paddingRight: Spacing.four },
-  swipeBackgroundText: { color: '#FFFFFF', fontWeight: '700' },
-  error: { color: '#c62828' },
+  dateChoice: { minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  calendarChoice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 },
+  swipeContainer: { borderRadius: Radius.large, overflow: 'hidden' },
+  swipeBackground: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: Radius.large, alignItems: 'flex-end', justifyContent: 'center', paddingRight: Spacing.four },
+  swipeBackgroundText: { color: '#FFFFFF', fontFamily: FontFamily.bodyBold },
   group: { gap: Spacing.two },
-  card: { borderRadius: 12, padding: Spacing.three },
+  card: { borderRadius: Radius.large, padding: Spacing.three },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  details: { flex: 1, gap: Spacing.one },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 8, padding: Spacing.two, marginBottom: Spacing.two },
+  details: { flex: 1, minWidth: 0, gap: Spacing.half },
+  amount: { fontVariant: ['tabular-nums'] },
+  tags: { flexDirection: 'row', gap: Spacing.one, marginTop: Spacing.one },
+  tag: { borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: 2 },
+  input: { marginBottom: Spacing.two },
   categoryList: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   suggestions: { gap: Spacing.one, marginBottom: Spacing.two },
-  suggestion: { minHeight: 44, paddingHorizontal: Spacing.two, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  category: { minHeight: 44, paddingHorizontal: Spacing.two, justifyContent: 'center', borderRadius: 20 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.two },
-  action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
-  iconAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.one },
-  undoNotice: { minHeight: 56, borderRadius: 12, paddingHorizontal: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  suggestion: { minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.small, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  category: { minHeight: 44, paddingHorizontal: Spacing.three, justifyContent: 'center', borderRadius: Radius.pill },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.three },
+  undoNotice: { minHeight: 56, borderRadius: Radius.medium, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   undoButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing.three },
 });
