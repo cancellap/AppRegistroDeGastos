@@ -31,8 +31,8 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { SwitchTrack } from '@/components/ui/switch-track';
-import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -47,8 +47,7 @@ import { reportError } from '@/feedback/error-log';
 
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
   const [categories, setCategories] = useState<ManagedCategory[]>([]);
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);

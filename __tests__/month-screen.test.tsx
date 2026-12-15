@@ -13,7 +13,8 @@ import {
 } from '@/db';
 
 const mockPush = jest.fn();
-let mockFocusEffect: (() => void | (() => void)) | null = null;
+/** Efeitos de foco montados agora, para simular voltar para a tela. */
+const mockFocusEffects = new Set<() => void | (() => void)>();
 
 let mockMonthParams: { mes?: string } = {};
 jest.mock('expo-router', () => {
@@ -22,8 +23,14 @@ jest.mock('expo-router', () => {
     useRouter: () => ({ push: mockPush }),
     useLocalSearchParams: () => mockMonthParams,
     useFocusEffect: (effect: () => void | (() => void)) => {
-      mockFocusEffect = effect;
-      mockReact.useEffect(() => effect(), [effect]);
+      mockReact.useEffect(() => {
+        mockFocusEffects.add(effect);
+        const cleanup = effect();
+        return () => {
+          mockFocusEffects.delete(effect);
+          cleanup?.();
+        };
+      }, [effect]);
     },
   };
 });
@@ -129,7 +136,7 @@ describe('tela Mês', () => {
         }),
     );
     await act(async () => {
-      mockFocusEffect?.();
+      mockFocusEffects.forEach((effect) => effect());
       await Promise.resolve();
     });
 

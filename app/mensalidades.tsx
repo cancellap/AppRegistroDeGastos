@@ -34,15 +34,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
-import {
-  Colors,
-  FontFamily,
-  MaxContentWidth,
-  Radius,
-  ScreenPadding,
-  Spacing,
-} from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { reportError } from '@/feedback/error-log';
 
 const SECTIONS: { status: RecurringStatus; title: string }[] = [
@@ -70,8 +63,7 @@ function dayLabel(day: number): string {
 export default function RecurringExpensesScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
   const [items, setItems] = useState<RecurringExpense[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);

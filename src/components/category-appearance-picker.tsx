@@ -7,8 +7,8 @@ import {
   CATEGORY_ICONS,
   type CategoryAppearance,
 } from '@/constants/category-appearance';
-import { Colors, Radius, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
   value: CategoryAppearance;
@@ -17,8 +17,7 @@ type Props = {
 };
 
 export function CategoryAppearancePicker({ value, onChange, disabled = false }: Props) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
   return (
     <View style={styles.container}>
       <ThemedText type="smallBold">Ícone</ThemedText>

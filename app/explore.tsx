@@ -43,20 +43,13 @@ import {
 import { searchTransactions } from '@/domain/insights';
 import { hideToast, showToast } from '@/feedback/toast';
 import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/domain/money';
+import { monthLongTitle } from '@/domain/month';
 import { AppIcon } from '@/components/app-icon';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, IconButton } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
-import {
-  Colors,
-  FontFamily,
-  MaxContentWidth,
-  Radius,
-  ScreenPadding,
-  Spacing,
-} from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -69,27 +62,6 @@ type EditState = {
   date: string;
   categoryId: number;
 };
-
-const MONTH_NAMES = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-];
-
-function monthTitle(month: string): string {
-  const name = MONTH_NAMES[Number(month.slice(5, 7)) - 1];
-  if (!name) return month;
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${month.slice(0, 4)}`;
-}
 
 const SWIPE_THRESHOLD = 64;
 
@@ -159,8 +131,7 @@ export default function ExpensesScreen() {
     busca?: string;
   }>();
   const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
   const [items, setItems] = useState<Transaction[]>([]);
   // Busca: procura em todos os meses, não só no período da tela.
   const [query, setQuery] = useState('');
@@ -403,7 +374,7 @@ export default function ExpensesScreen() {
           <View style={[styles.titleBlock, styles.screenTitle]}>
             <ThemedText type="title">Gastos</ThemedText>
             {typeof month === 'string' ? (
-              <ThemedText themeColor="textSecondary">{monthTitle(month)}</ThemedText>
+              <ThemedText themeColor="textSecondary">{monthLongTitle(month)}</ThemedText>
             ) : null}
           </View>
           {filterName ? (

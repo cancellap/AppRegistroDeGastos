@@ -44,15 +44,8 @@ import { Button } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SwitchTrack } from '@/components/ui/switch-track';
-import {
-  Colors,
-  FontFamily,
-  MaxContentWidth,
-  Radius,
-  ScreenPadding,
-  Spacing,
-} from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useLaunchDateStore } from '@/stores/launch-date';
 import { reportError } from '@/feedback/error-log';
 
@@ -72,8 +65,7 @@ function addMonths(month: string, count: number): string {
 function QuickExpenseForm() {
   const db = useSQLiteContext();
   const inputRef = useRef<ElementRef<typeof TextInput>>(null);
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
   const [value, setValue] = useState('');
   const date = useLaunchDateStore((state) => state.date);
   const today = useLaunchDateStore((state) => state.observedToday);
