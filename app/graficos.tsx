@@ -23,6 +23,7 @@ import { IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { MaxContentWidth, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/../src/feedback/error-log';
 
 const HISTORY_MONTHS = 6;
 
@@ -70,7 +71,8 @@ export default function ChartsScreen() {
           );
           setTotalCents(report.totalCents);
           setHistory(points);
-        } catch {
+        } catch (cause) {
+          reportError('Gráficos: carregar', cause);
           if (active) setError('Não foi possível carregar os gráficos. Tente novamente.');
         } finally {
           if (active) setLoading(false);

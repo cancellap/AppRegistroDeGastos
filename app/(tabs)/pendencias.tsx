@@ -37,6 +37,7 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/../src/feedback/error-log';
 
 const KIND_OPTIONS: { kind: DebtKind; label: string }[] = [
   { kind: 'owed', label: 'Me devem' },
@@ -88,7 +89,8 @@ export default function PendingScreen() {
       const [list, names] = await Promise.all([getDebts(db), getDebtPeople(db)]);
       setDebts(list);
       setPeople(names);
-    } catch {
+    } catch (cause) {
+      reportError('Pendências: carregar', cause);
       setError('Não foi possível carregar as pendências. Tente novamente.');
     } finally {
       setLoading(false);
@@ -119,7 +121,8 @@ export default function PendingScreen() {
       await task();
       if (success) showToast({ message: success });
       await load();
-    } catch {
+    } catch (cause) {
+      reportError('Pendências: salvar', cause);
       showToast({ type: 'error', message: failure });
     } finally {
       setBusy(false);

@@ -15,6 +15,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { reportError } from '@/../src/feedback/error-log';
 
 function planName(plan: InstallmentPlan): string {
   return plan.description || plan.categoryName;
@@ -49,7 +50,8 @@ export default function InstallmentsScreen() {
   const load = useCallback(async () => {
     try {
       setPlans(await getInstallmentPlans(db, localDateString()));
-    } catch {
+    } catch (cause) {
+      reportError('Parcelamentos: carregar', cause);
       setError('Não foi possível carregar os parcelamentos. Tente novamente.');
     } finally {
       setLoading(false);
@@ -75,7 +77,8 @@ export default function InstallmentsScreen() {
       });
       setConfirmId(null);
       await load();
-    } catch {
+    } catch (cause) {
+      reportError('Parcelamentos: cancelar', cause);
       showToast({ type: 'error', message: 'Não foi possível cancelar. Tente novamente.' });
     } finally {
       setBusy(false);

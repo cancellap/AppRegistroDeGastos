@@ -35,6 +35,7 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Colors, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/../src/feedback/error-log';
 
 const CHART_ICON = { ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' } as const;
 /** Trilho da barra sobre o cartão lima. */
@@ -66,7 +67,8 @@ export default function InvestmentsScreen() {
   const load = useCallback(async () => {
     try {
       setInvestments(await getInvestments(db));
-    } catch {
+    } catch (cause) {
+      reportError('Investimentos: carregar', cause);
       setError('Não foi possível carregar os investimentos. Tente novamente.');
     } finally {
       setLoading(false);
@@ -95,6 +97,7 @@ export default function InvestmentsScreen() {
       await load();
       open(id);
     } catch (reason) {
+      reportError('Investimentos: criar', reason);
       setError(reason instanceof TypeError ? reason.message : 'Não foi possível criar. Tente novamente.');
     } finally {
       setBusy(false);
@@ -107,7 +110,8 @@ export default function InvestmentsScreen() {
     try {
       await restoreInvestment(db, investment.id);
       await load();
-    } catch {
+    } catch (cause) {
+      reportError('Investimentos: restaurar', cause);
       setError('Não foi possível restaurar.');
     } finally {
       setBusy(false);

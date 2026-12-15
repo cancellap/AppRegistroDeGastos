@@ -1,61 +1,50 @@
 # Instruções do projeto: App de Controle de Gastos
 
-Estas regras valem para todos os agentes e para o chat do Copilot neste repositório.
+Regras para quem mexer no código (pessoa ou assistente de IA).
 
-## O que estamos construindo
+## O que é
 
-App mobile de controle de gastos pessoais. Registro de gasto em 2 toques, categorias totalmente personalizáveis pelo usuário e relatórios semanal, mensal e anual. Funciona offline, com os dados no aparelho.
+App pessoal de controle de gastos, reflexo da planilha do dono. Funciona offline, com os dados no aparelho. Textos da interface em português do Brasil.
 
-## Stack (edite aqui se mudar a decisão da Fase 0)
+## Stack
 
-- React Native com Expo, TypeScript em modo estrito
-- Expo Router para navegação
+- Expo + React Native, TypeScript em modo estrito
+- Expo Router (telas em `app/`, abas em `app/(tabs)`)
 - SQLite local (`expo-sqlite`)
-- Zustand para estado de interface
-- Gráficos: `react-native-gifted-charts` ou Victory Native
-- Testes: Jest (lógica e consultas) e React Native Testing Library (telas)
-
-Se o projeto usar Flutter, troque esta seção e peça ao orquestrador para adaptar os agentes.
+- Zustand para estado de interface (`src/stores`, avisos em `src/feedback`)
+- Gráficos próprios com `react-native-svg` (`src/components/charts`)
+- Testes: Jest + React Native Testing Library; consultas testadas com SQLite real (`node:sqlite`)
 
 ## Estrutura de pastas
 
 ```
-app/                 rotas e telas (Expo Router)
-src/components/      componentes reutilizáveis
-src/db/              schema, migrações e consultas SQL
-src/domain/          regras de negócio puras (sem React, sem SQL)
-src/stores/          estado de interface
-src/theme/           cores, espaçamentos, tipografia
-__tests__/           testes
-docs/                cards-pivot-app-gastos.md (roteiro), progresso.md e decisões
+app/                    telas (Expo Router)
+src/db/                 acesso ao SQLite; migrações em src/db/migrations
+src/domain/             regras e cálculos puros (sem React, sem SQL)
+src/components/         componentes; os compartilhados ficam em src/components/ui
+src/constants/theme.ts  cores (claro e escuro), fontes, espaços e raios
+src/feedback/           avisos (toast), vibração e registro de erros
+__tests__/              testes
+docs/                   roteiro (cards-pivot-app-gastos.md) e registro (progresso.md)
 ```
 
 ## Regras de dados (não quebrar)
 
 1. Valores sempre em **centavos, inteiros**. Nunca decimais.
-2. O dia do gasto é guardado como texto `AAAA-MM-DD`, sem fuso horário.
-3. Categoria **nunca é excluída se tem gastos**: ela é arquivada (`arquivada = 1`).
-4. Toda transação aponta para a categoria por `category_id`.
-5. Toda mudança de schema passa por uma migração numerada em `src/db/migrations/`.
+2. Datas guardadas como texto `AAAA-MM-DD`, data local sem fuso.
+3. Categoria com gastos **nunca é excluída**: é arquivada (`archived_at`).
+4. Toda mudança de banco é uma migração numerada nova em `src/db/migrations/`, registrada em `src/db/schema.ts`, sem apagar dados. Nunca edite uma migração que já foi publicada.
+5. `CREATE TABLE IF NOT EXISTS` não garante o formato: um aparelho pode ter uma tabela antiga com o mesmo nome. Ao criar ou mudar tabela, atualize `EXPECTED_SCHEMA` em `src/db/schema-check.ts` (o teste `database-schema-check` avisa se esquecer). O app confere o banco ao abrir e mostra os problemas em Planilha e backup.
 
 ## Regras de código
 
-- Lógica de negócio em `src/domain/`, testável sem rodar o app.
-- Nada de strings de SQL espalhadas pelas telas: só em `src/db/`.
-- Textos da interface em português do Brasil.
-- Componentes pequenos, com acessibilidade (rótulos, contraste, alvos de toque de 44 pt).
-- Não adicione dependência nova sem registrar o motivo em `docs/progresso.md`.
+- Cálculo e regra de negócio em `src/domain/`, testável sem rodar o app.
+- SQL só em `src/db/`, nunca nas telas.
+- Todo `catch` que mostra mensagem amigável também chama `reportError('Tela: ação', erro)` (`src/feedback/error-log.ts`), para o motivo real aparecer em Planilha e backup.
+- Use os componentes de `src/components/ui` e as cores de `useTheme()` em vez de cores fixas.
+- Testes que dependem de "hoje" fixam o relógio (`jest.useFakeTimers({ now, advanceTimers: true })`).
 
-## Definição de pronto (vale para cada tarefa)
+## Pronto quer dizer
 
-- A tarefa de `docs/cards-pivot-app-gastos.md` está implementada.
-- Há teste automatizado cobrindo a regra principal, e `npm test` passa.
-- `npx tsc --noEmit` e o lint passam sem erros.
-- O revisor aprovou contra os critérios da tarefa.
-- A caixa da tarefa foi marcada e há uma linha nova em `docs/progresso.md`.
-
-## Fonte da verdade
-
-- Lista de tarefas: `docs/cards-pivot-app-gastos.md`
-- Registro do que foi feito: `docs/progresso.md`
-- Roadmap completo: o documento "Roadmap: App de Controle de Gastos Pessoais"
+- `npm test`, `npx tsc --noEmit` e `npm run lint` passam.
+- Há teste cobrindo a regra principal.

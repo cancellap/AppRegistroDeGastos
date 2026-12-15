@@ -40,6 +40,7 @@ import { BackButton } from '@/components/back-button';
 import { CategoryAppearancePicker } from '@/components/category-appearance-picker';
 import { CategoryIcon } from '@/components/category-icon';
 import { DEFAULT_CATEGORY_APPEARANCE, type CategoryAppearance } from '@/constants/category-appearance';
+import { reportError } from '@/../src/feedback/error-log';
 
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
@@ -86,7 +87,8 @@ export default function CategoriesScreen() {
       categoryStore.current = loaded;
       setCategories(loaded);
       setSavingsIds(savings ?? new Set());
-    } catch {
+    } catch (cause) {
+      reportError('Categorias: carregar', cause);
       setError('Não foi possível carregar as categorias.');
     } finally {
       setLoading(false);
@@ -106,6 +108,7 @@ export default function CategoriesScreen() {
       await load();
       showToast({ message: success });
     } catch (cause) {
+      reportError('Categorias: salvar', cause);
       setError(cause instanceof Error ? cause.message : 'Não foi possível salvar a alteração.');
     } finally {
       setSaving(false);
@@ -163,7 +166,8 @@ export default function CategoriesScreen() {
     reorderQueue.current = reorderQueue.current
       .catch(() => undefined)
       .then(() => reorderCategories(db, next.map((category) => category.id)))
-      .catch(() => {
+      .catch((cause) => {
+        reportError('Categorias: reordenar', cause);
         if (version === reorderVersion.current) {
           showToast({ type: 'error', message: 'Não foi possível salvar a ordem das categorias.' });
           void load();

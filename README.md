@@ -48,4 +48,4 @@ __tests__/              testes
 docs/                   roteiro (cards-pivot-app-gastos.md) e registro (progresso.md)
 ```
 
-Regras do projeto: dinheiro sempre em centavos inteiros, datas salvas como data local sem fuso, toda mudança no banco por migração sem apagar dados. Detalhes em `docs/cards-pivot-app-gastos.md` e `.github/copilot-instructions.md`.
+Regras do projeto: dinheiro sempre em centavos inteiros, datas salvas como data local sem fuso, toda mudança no banco por migração sem apagar dados. Detalhes em `.github/copilot-instructions.md`.
