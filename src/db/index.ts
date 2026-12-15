@@ -81,6 +81,7 @@ export type {
   InvestmentValuation,
 } from './investments';
 export { MIGRATION_NAMES } from './schema';
+export { checkDatabaseSchema, EXPECTED_SCHEMA } from './schema-check';
 export {
   getExpenseImportContext,
   getMovementImportContext,

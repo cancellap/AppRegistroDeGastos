@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/../src/feedback/error-log';
 
 const HOURS = [19, 20, 21, 22, 23];
 const MINUTES = [0, 30];
@@ -65,7 +66,8 @@ export default function ReminderScreen() {
       }
       setEnabled(nextEnabled);
       setTime(nextTime);
-    } catch {
+    } catch (cause) {
+      reportError('Lembrete: salvar', cause);
       setError('Não foi possível salvar o lembrete. Tente novamente.');
     } finally {
       setBusy(false);

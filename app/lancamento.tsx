@@ -49,6 +49,7 @@ import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
+import { reportError } from '@/../src/feedback/error-log';
 
 const QUICK_COUNTS = [2, 3, 6, 10, 12];
 
@@ -121,7 +122,8 @@ function QuickExpenseForm() {
             ? current
             : active.some((item) => item.id === last) ? last : active[0]?.id ?? null);
         }
-      } catch {
+      } catch (cause) {
+        reportError('Novo gasto: carregar categorias', cause);
         if (mounted) setError('Não foi possível carregar as categorias. Tente novamente.');
       } finally {
         if (mounted) {
@@ -144,7 +146,8 @@ function QuickExpenseForm() {
     }
     void getDescriptionSuggestions(db, query)
       .then((matches) => { if (active) setSuggestions(matches); })
-      .catch(() => {
+      .catch((cause) => {
+        reportError('Novo gasto: sugestões', cause);
         if (active) setError('Não foi possível carregar as sugestões. Tente novamente.');
       });
     return () => { active = false; };
@@ -188,7 +191,7 @@ function QuickExpenseForm() {
           try {
             await applyRecurringExpenses(db, monthFromDate(today));
           } catch (error) {
-            console.warn('[Novo gasto] Mensalidade salva, mas os meses seguintes não foram lançados agora.', error);
+            reportError('Novo gasto: lançar meses seguintes da mensalidade', error);
           }
         }
       } else {
@@ -202,7 +205,8 @@ function QuickExpenseForm() {
           note = usage
             ? alertAfterSave(name, usage.spentCents - cents, usage.spentCents, usage.plannedCents)
             : null;
-        } catch {
+        } catch (cause) {
+          reportError('Novo gasto: aviso de orçamento', cause);
           // O aviso é um extra; o gasto já foi salvo.
         }
       }
@@ -226,7 +230,7 @@ function QuickExpenseForm() {
       setFirstNumber(1);
       inputRef.current?.focus();
     } catch (error) {
-      console.error('[Novo gasto] Falha ao salvar', error);
+      reportError('Novo gasto: salvar', error);
       showToast({
         type: 'error',
         message: __DEV__

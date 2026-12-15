@@ -42,6 +42,7 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/../src/feedback/error-log';
 
 const KIND_OPTIONS: { kind: MovementKind; label: string }[] = [
   { kind: 'deposit', label: 'Aporte' },
@@ -92,7 +93,8 @@ export default function InvestmentScreen() {
   const load = useCallback(async () => {
     try {
       setDetail(Number.isInteger(id) ? await getInvestment(db, id) : null);
-    } catch {
+    } catch (cause) {
+      reportError('Investimento: carregar', cause);
       setError('Não foi possível carregar o investimento. Tente novamente.');
     } finally {
       setLoading(false);
@@ -124,6 +126,7 @@ export default function InvestmentScreen() {
       if (success) showToast({ message: success });
       await load();
     } catch (reason) {
+      reportError('Investimento: salvar', reason);
       showToast({ type: 'error', message: reason instanceof TypeError ? reason.message : failure });
     } finally {
       setBusy(false);

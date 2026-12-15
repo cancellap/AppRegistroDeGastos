@@ -50,6 +50,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { reportError } from '@/../src/feedback/error-log';
 
 type EditState = {
   id: number;
@@ -181,7 +182,8 @@ export default function ExpensesScreen() {
           : null);
         setCategories(activeCategories);
       }
-    } catch {
+    } catch (cause) {
+      reportError('Gastos: carregar', cause);
       if (focusedRef.current) {
         setError('Não foi possível carregar os gastos. Tente novamente.');
       }
@@ -197,7 +199,8 @@ export default function ExpensesScreen() {
       setAllItems((current) => current?.filter((entry) => entry.id !== item.id) ?? null);
       setPendingDelete((current) => current?.id === item.id ? null : current);
       if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
-    } catch {
+    } catch (cause) {
+      reportError('Gastos: excluir', cause);
       setPendingDelete((current) => current?.id === item.id ? null : current);
       if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
       showToast({ type: 'error', message: 'Não foi possível excluir o gasto. Tente novamente.' });
@@ -238,7 +241,7 @@ export default function ExpensesScreen() {
     pendingDeleteRef.current = null;
     if (pending) {
       if (deleteToast.current !== null) hideToast(deleteToast.current);
-      void deleteTransaction(db, pending.id).catch(() => undefined);
+      void deleteTransaction(db, pending.id).catch((cause) => reportError('Gastos: excluir ao sair da tela', cause));
     }
   }, [db]);
 
@@ -284,7 +287,8 @@ export default function ExpensesScreen() {
       setAllItems(null);
       showToast({ message: 'Gasto atualizado' });
       await load();
-    } catch {
+    } catch (cause) {
+      reportError('Gastos: editar', cause);
       showToast({ type: 'error', message: 'Não foi possível editar o gasto. Tente novamente.' });
     } finally {
       setSaving(false);
@@ -299,7 +303,8 @@ export default function ExpensesScreen() {
     }
     void getDescriptionSuggestions(db, query)
       .then((matches) => { if (active) setSuggestions(matches); })
-      .catch(() => {
+      .catch((cause) => {
+        reportError('Gastos: sugestões', cause);
         if (active) setError('Não foi possível carregar as sugestões. Tente novamente.');
       });
     return () => { active = false; };
@@ -310,7 +315,8 @@ export default function ExpensesScreen() {
     let active = true;
     void getTransactions(db)
       .then((all) => { if (active) setAllItems(all); })
-      .catch(() => {
+      .catch((cause) => {
+        reportError('Gastos: buscar', cause);
         if (active) setError('Não foi possível buscar os gastos. Tente novamente.');
       });
     return () => { active = false; };

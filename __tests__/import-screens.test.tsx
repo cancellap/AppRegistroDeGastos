@@ -2,7 +2,11 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 
 import DataScreen from '@/dados';
 import ImportScreen from '@/importar';
+import { Share } from 'react-native';
+
+import { clearErrorLog, reportError } from '@/../src/feedback/error-log';
 import {
+  checkDatabaseSchema,
   exportBackup,
   getExpenseImportContext,
   getMovementImportContext,
@@ -27,6 +31,7 @@ jest.mock('@/../src/db', () => {
   const actual = jest.requireActual<typeof import('@/../src/db/import')>('@/../src/db/import');
   return {
     MIGRATION_NAMES: ['001_initial', '014_investments'],
+    checkDatabaseSchema: jest.fn().mockResolvedValue([]),
     rowsToImport: actual.rowsToImport,
     getExpenseImportContext: jest.fn(),
     getMovementImportContext: jest.fn(),
@@ -216,6 +221,35 @@ describe('Planilha e backup', () => {
     expect(jest.mocked(restoreBackup).mock.calls[0][1].tables.transactions).toHaveLength(2);
     await waitFor(() => expect(screen.getByText('Backup restaurado')).toBeTruthy());
     expect(screen.getByText('Seus dados agora são os do arquivo.')).toBeTruthy();
+  });
+
+  it('mostra o diagnóstico: banco em ordem e nenhum erro', async () => {
+    clearErrorLog();
+    const screen = await render(<DataScreen />, { wrapper: WithToast });
+    await waitFor(() => expect(screen.getByText('Banco de dados em ordem')).toBeTruthy());
+    expect(screen.getByText('Nenhum erro desde que o app abriu.')).toBeTruthy();
+  });
+
+  it('mostra problemas do banco e os erros reais, e compartilha os detalhes', async () => {
+    jest.mocked(checkDatabaseSchema).mockResolvedValueOnce(['A tabela debts não existe.']);
+    clearErrorLog();
+    reportError('Mês: carregar', new Error('no such table: debts'));
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    const screen = await render(<DataScreen />, { wrapper: WithToast });
+
+    await waitFor(() => expect(screen.getByText('O banco de dados tem um problema')).toBeTruthy());
+    expect(screen.getByText('A tabela debts não existe.')).toBeTruthy();
+    expect(screen.getByText('Mês: carregar')).toBeTruthy();
+    expect(screen.getByText(/no such table: debts/)).toBeTruthy();
+
+    await press(screen.getByText('Compartilhar detalhes'));
+    const message = share.mock.calls[0][0].message ?? '';
+    expect(message).toContain('A tabela debts não existe.');
+    expect(message).toContain('Mês: carregar\nno such table: debts');
+
+    await press(screen.getByText('Limpar lista'));
+    expect(screen.getByText('Nenhum erro desde que o app abriu.')).toBeTruthy();
+    share.mockRestore();
   });
 
   it('recusa um arquivo que não é backup', async () => {

@@ -17,6 +17,7 @@ import {
 } from '@/../src/db';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
 import { WithToast } from '../test-utils/with-toast';
+import { clearErrorLog, useErrorLogStore } from '@/../src/feedback/error-log';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 let mockSearchParams: { month?: string } = {};
@@ -145,7 +146,7 @@ describe('Repetir todo mês no lançamento', () => {
 
   it('quando salvar falha, registra o erro real no log', async () => {
     jest.mocked(insertRecurringTransaction).mockRejectedValue(new Error('FOREIGN KEY constraint failed'));
-    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    clearErrorLog();
     const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Mensalidades')).toBeTruthy());
 
@@ -155,8 +156,10 @@ describe('Repetir todo mês no lançamento', () => {
 
     await waitFor(() => expect(screen.getByText(/Não foi possível salvar/)).toBeTruthy());
     expect(screen.getByText(/FOREIGN KEY constraint failed/)).toBeTruthy();
-    expect(logged).toHaveBeenCalledWith('[Novo gasto] Falha ao salvar', expect.any(Error));
-    logged.mockRestore();
+    expect(useErrorLogStore.getState().entries[0]).toMatchObject({
+      where: 'Novo gasto: salvar',
+      message: 'FOREIGN KEY constraint failed',
+    });
   });
 
   it('sem a opção, continua um gasto comum', async () => {

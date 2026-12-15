@@ -56,6 +56,7 @@ import {
 } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { reportError } from "@/../src/feedback/error-log";
 
 const MONTH_NAMES = [
   "janeiro",
@@ -180,7 +181,8 @@ export default function MonthScreen() {
       try {
         // Mensalidades: lança o que faltar até o mês atual, sem duplicar.
         await applyRecurringExpenses(db, monthFromDate(localDateString()));
-      } catch {
+      } catch (cause) {
+        reportError("Mês: lançar mensalidades", cause);
         // Uma falha aqui não impede de ver o mês; tenta de novo no próximo foco.
       }
       const currentMonth = monthFromDate(localDateString());
@@ -264,7 +266,8 @@ export default function MonthScreen() {
       setInherited(
         loadedPlan.incomeCents > 0 || loadedPlan.budgets.length > 0,
       );
-    } catch {
+    } catch (cause) {
+      reportError("Mês: carregar", cause);
       if (sequence === loadSequence.current) {
         setError("Não foi possível carregar este mês. Tente novamente.");
       }

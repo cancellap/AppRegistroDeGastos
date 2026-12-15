@@ -37,6 +37,7 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, FontFamily, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/../src/feedback/error-log';
 
 type Kind = 'gastos' | 'movimentos';
 /** Movimentos: colunas Valor + Mês da aba Poupança, ou CSV completo. */
@@ -90,7 +91,8 @@ export default function ImportScreen() {
     try {
       if (kind === 'gastos') setExpenseContext(await getExpenseImportContext(db));
       else setMovementContext(await getMovementImportContext(db));
-    } catch {
+    } catch (cause) {
+      reportError('Importar: ler dados atuais', cause);
       setError('Não foi possível ler os dados atuais. Tente novamente.');
     }
   }, [db, kind]);
@@ -145,7 +147,8 @@ export default function ImportScreen() {
       setText(file.text);
       setFileName(file.name);
       setMonth(null);
-    } catch {
+    } catch (cause) {
+      reportError('Importar: ler arquivo', cause);
       setError('Não foi possível ler o arquivo. Tente exportar a aba de novo como CSV.');
     }
   }
@@ -183,6 +186,7 @@ export default function ImportScreen() {
       setIncludeDuplicates(false);
       await load();
     } catch (caught) {
+      reportError('Importar: gravar', caught);
       setError(caught instanceof Error && caught.message.startsWith('A linha')
         ? caught.message
         : 'Não foi possível importar. Nada foi gravado; tente novamente.');

@@ -36,6 +36,7 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { reportError } from '@/../src/feedback/error-log';
 
 const SECTIONS: { status: RecurringStatus; title: string }[] = [
   { status: 'active', title: 'Ativas' },
@@ -80,7 +81,8 @@ export default function RecurringExpensesScreen() {
       ]);
       setItems(loaded);
       setCategories(active);
-    } catch {
+    } catch (cause) {
+      reportError('Mensalidades: carregar', cause);
       setError('Não foi possível carregar as mensalidades. Tente novamente.');
     } finally {
       setLoading(false);
@@ -99,7 +101,8 @@ export default function RecurringExpensesScreen() {
       showToast({ message: success, detail });
       setConfirmEndId(null);
       await load();
-    } catch {
+    } catch (cause) {
+      reportError('Mensalidades: salvar', cause);
       showToast({ type: 'error', message: 'Não foi possível salvar. Tente novamente.' });
     } finally {
       setBusy(false);

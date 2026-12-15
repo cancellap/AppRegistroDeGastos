@@ -1,16 +1,17 @@
 import type { SymbolViewProps } from 'expo-symbols';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { exportBackup, MIGRATION_NAMES, restoreBackup } from '@/../src/db';
+import { checkDatabaseSchema, exportBackup, MIGRATION_NAMES, restoreBackup } from '@/../src/db';
 import { backupFileName, parseBackup, summarizeBackup, type Backup, type BackupSummary } from '@/../src/domain/backup';
 import { formatDateForDisplay } from '@/../src/domain/date';
 import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
+import { clearErrorLog, formatErrorLog, reportError, useErrorLogStore } from '@/../src/feedback/error-log';
 import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -47,6 +48,30 @@ export default function DataScreen() {
   const [busy, setBusy] = useState<'export' | 'pick' | 'restore' | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState('');
+  const errors = useErrorLogStore((state) => state.entries);
+  const [schemaProblems, setSchemaProblems] = useState<string[] | null>(null);
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    checkDatabaseSchema(db)
+      .then((problems) => { if (active) setSchemaProblems(problems); })
+      .catch((cause) => {
+        reportError('Banco de dados: conferir', cause);
+        if (active) setSchemaProblems(['Não foi possível conferir o banco.']);
+      });
+    return () => { active = false; };
+  }, [db]));
+
+  async function shareErrors() {
+    const header = schemaProblems && schemaProblems.length > 0
+      ? `Banco de dados:\n${schemaProblems.join('\n')}\n\n`
+      : '';
+    try {
+      await Share.share({ message: `${header}${formatErrorLog(errors)}` });
+    } catch (cause) {
+      reportError('Diagnóstico: compartilhar', cause);
+    }
+  }
 
   async function runExport() {
     setBusy('export');
@@ -56,7 +81,8 @@ export default function DataScreen() {
       const name = backupFileName(backup.exportedAt);
       await saveTextFile(name, JSON.stringify(backup), 'application/json');
       showToast({ message: 'Backup salvo', detail: `${name}. Guarde no Drive ou mande para você mesmo.` });
-    } catch {
+    } catch (cause) {
+      reportError('Backup: exportar', cause);
       showToast({ type: 'error', message: 'Não foi possível exportar o backup. Tente novamente.' });
     } finally {
       setBusy(null);
@@ -76,7 +102,8 @@ export default function DataScreen() {
         return;
       }
       setPending({ backup: parsed.backup, summary: summarizeBackup(parsed.backup), fileName: file.name });
-    } catch {
+    } catch (cause) {
+      reportError('Backup: ler arquivo', cause);
       setError('Não foi possível ler o arquivo.');
     } finally {
       setBusy(null);
@@ -91,7 +118,8 @@ export default function DataScreen() {
       await restoreBackup(db, pending.backup);
       setPending(null);
       showToast({ message: 'Backup restaurado', detail: 'Seus dados agora são os do arquivo.' });
-    } catch {
+    } catch (cause) {
+      reportError('Backup: restaurar', cause);
       showToast({ type: 'error', message: 'Não foi possível restaurar', detail: 'O arquivo tem dados que o app recusou. Nada foi alterado.' });
     } finally {
       setBusy(null);
@@ -212,6 +240,47 @@ export default function DataScreen() {
               <Button variant="ghost" label="Cancelar" onPress={() => setPending(null)} disabled={busy !== null} />
             </Card>
           ) : null}
+
+          <View style={styles.section}>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>DIAGNÓSTICO</ThemedText>
+            <Card style={styles.card}>
+              <View style={styles.summaryRow}>
+                <View style={[styles.dot, { backgroundColor: schemaProblems && schemaProblems.length > 0 ? colors.danger : colors.data }]} />
+                <ThemedText type="smallBold">
+                  {schemaProblems === null
+                    ? 'Conferindo o banco de dados…'
+                    : schemaProblems.length === 0
+                      ? 'Banco de dados em ordem'
+                      : 'O banco de dados tem um problema'}
+                </ThemedText>
+              </View>
+              {schemaProblems?.map((problem) => (
+                <ThemedText key={problem} type="small" style={{ color: colors.danger }}>{problem}</ThemedText>
+              ))}
+              {errors.length === 0 ? (
+                <ThemedText type="small" themeColor="textSecondary">Nenhum erro desde que o app abriu.</ThemedText>
+              ) : (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Erros desde que o app abriu. Se algo não funcionou, compartilhe os detalhes para descobrir o motivo.
+                  </ThemedText>
+                  {errors.slice(0, 5).map((entry) => (
+                    <View key={entry.id} style={styles.errorRow}>
+                      <ThemedText type="smallBold">{entry.where}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary">{entry.at.slice(11, 16)} · {entry.message}</ThemedText>
+                    </View>
+                  ))}
+                  <Button
+                    icon={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
+                    label="Compartilhar detalhes"
+                    onPress={() => void shareErrors()}
+                    style={{ backgroundColor: colors.background }}
+                  />
+                  <Button variant="ghost" label="Limpar lista" onPress={clearErrorLog} />
+                </>
+              )}
+            </Card>
+          </View>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -242,5 +311,6 @@ const styles = StyleSheet.create({
   summary: { gap: Spacing.one },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dot: { width: 6, height: 6, borderRadius: 3 },
+  errorRow: { gap: 2 },
   warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.medium },
 });

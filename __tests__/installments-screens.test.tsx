@@ -82,6 +82,8 @@ async function type(element: Element, text: string) {
 }
 
 beforeEach(() => {
+  // A tela usa o "hoje" do relógio; fixá-lo evita que o teste quebre com a passagem dos dias.
+  jest.useFakeTimers({ now: new Date(2026, 11, 14, 12), advanceTimers: true });
   jest.mocked(getActiveCategories).mockResolvedValue(categories);
   jest.mocked(getLastCategoryId).mockResolvedValue(1);
   useLaunchDateStore.setState({ date: '2026-12-14', observedToday: '2026-12-14' });
@@ -90,6 +92,7 @@ beforeEach(() => {
 afterEach(async () => {
   await cleanup();
   jest.clearAllMocks();
+  jest.useRealTimers();
 });
 
 describe('Parcelar no lançamento', () => {

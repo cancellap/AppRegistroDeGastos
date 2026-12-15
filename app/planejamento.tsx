@@ -32,6 +32,7 @@ import { CategoryIcon } from '@/components/category-icon';
 import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { reportError } from '@/../src/feedback/error-log';
 
 const MONTH_NAMES = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
@@ -81,7 +82,8 @@ export default function PlanningScreen() {
         const amount = loaded.budgets.find((budget) => budget.categoryId === category.id)?.plannedCents ?? 0;
         return [category.id, formatCentsForInput(amount)];
       })));
-    } catch {
+    } catch (cause) {
+      reportError('Planejamento: carregar', cause);
       setError('Não foi possível carregar o planejamento. Tente novamente.');
     } finally {
       setLoading(false);
@@ -101,7 +103,8 @@ export default function PlanningScreen() {
       showToast(source
         ? { message: `Renda e planejado copiados de ${monthTitle(source).toLowerCase()}` }
         : { type: 'info', message: 'Não há mês anterior para copiar' });
-    } catch {
+    } catch (cause) {
+      reportError('Planejamento: copiar mês anterior', cause);
       showToast({ type: 'error', message: 'Não foi possível copiar do mês anterior. Tente novamente.' });
     } finally {
       setSaving(false);
@@ -129,7 +132,8 @@ export default function PlanningScreen() {
       }
       showToast({ message: 'Planejamento salvo' });
       await load();
-    } catch {
+    } catch (cause) {
+      reportError('Planejamento: salvar', cause);
       showToast({ type: 'error', message: 'Não foi possível salvar. Tente novamente.' });
     } finally {
       setSaving(false);

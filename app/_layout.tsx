@@ -23,7 +23,9 @@ import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { useColorScheme } from "react-native";
 
-import { initializeDatabase } from "@/../src/db";
+import { checkDatabaseSchema, initializeDatabase } from "@/../src/db";
+import { reportError } from "@/../src/feedback/error-log";
+import { showToast } from "@/../src/feedback/toast";
 import {
   configureNotifications,
   useReminderTap,
@@ -40,6 +42,7 @@ export default function TabLayout() {
   const colorScheme = useColorScheme();
   const reduceMotion = useReducedMotion();
   const [databaseReady, setDatabaseReady] = useState(false);
+  const [databaseProblem, setDatabaseProblem] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_700Bold,
     BricolageGrotesque_800ExtraBold,
@@ -52,6 +55,15 @@ export default function TabLayout() {
   const onDatabaseInit = useCallback(async (db: SQLiteDatabase) => {
     try {
       await initializeDatabase(db);
+      // Pega na abertura um banco fora do formato esperado (ex.: tabela de
+      // um protótipo antigo), em vez de deixar o erro para a hora de salvar.
+      const problems = await checkDatabaseSchema(db);
+      for (const problem of problems) reportError("Banco de dados", problem);
+      if (problems.length > 0) setDatabaseProblem(true);
+    } catch (error) {
+      // Sem isto o app fechava; assim ele abre e o motivo fica em Dados.
+      reportError("Banco de dados: atualizar", error);
+      setDatabaseProblem(true);
     } finally {
       // Mesmo com erro a abertura precisa sair, para o erro aparecer.
       setDatabaseReady(true);
@@ -66,6 +78,16 @@ export default function TabLayout() {
       return true;
     }, [appReady, router]),
   );
+  useEffect(() => {
+    if (!appReady || !databaseProblem) return;
+    showToast({
+      type: "error",
+      message: "Encontramos um problema no banco de dados",
+      detail: "Alguns dados podem não salvar. Veja o motivo em Planilha e backup.",
+      action: { label: "Ver", onPress: () => router.push("/dados") },
+      duration: 8000,
+    });
+  }, [appReady, databaseProblem, router]);
   const dark = colorScheme === "dark";
   const palette = Colors[dark ? "dark" : "light"];
   const base = dark ? DarkTheme : DefaultTheme;
