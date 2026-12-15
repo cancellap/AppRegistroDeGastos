@@ -74,7 +74,9 @@ export type QuickLaunchData = {
 export async function getQuickLaunchData(db: SQLiteDatabase, today: string): Promise<QuickLaunchData> {
   const month = monthFromDate(today);
   const categories = await getQuickCategories(db, today);
-  const show = await getFlag(db, SETTINGS.widgetShowsFreeToSpend);
+  // Com o bloqueio com digital (Card 13) ligado, nenhum valor aparece fora do app.
+  const show = !(await getFlag(db, SETTINGS.appLockEnabled))
+    && await getFlag(db, SETTINGS.widgetShowsFreeToSpend);
   return {
     categories,
     month,

@@ -276,22 +276,22 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** com novembro em R$ 2.340 e outubro em R$ 2.540, a notificação de dezembro chega em 07/12 dizendo "8% a menos que outubro" e a categoria certa; tocar nela abre novembro. Em janeiro de 2027 ela chega no dia 08, não no dia 07.
 
-## CARD 13: Bloqueio com digital
+## CARD 13: Bloqueio com digital ✅
 
 **Objetivo:** só quem desbloqueia o celular vê os gastos.
 **Depende de:** nada (funciona no Expo Go no Android; testar também no APK).
 
-- [ ] Opção "Bloquear com digital" em uma tela de Segurança (atalho junto de Lembretes e Planilha e backup). **Desligada por padrão**
-- [ ] Ao ligar, pedir a digital uma vez para confirmar. Sem digital cadastrada no celular, não liga e explica como cadastrar
-- [ ] Com o bloqueio ligado, pedir a digital **ao abrir o app** e ao voltar do segundo plano depois de **1 minuto**. Menos de 1 minuto não pede (evita pedir de novo ao voltar do seletor de arquivo do importar, do compartilhar do backup e do calendário)
-- [ ] Alternativa: PIN, padrão ou senha do próprio celular, sempre disponível (nunca fica trancado fora do app)
-- [ ] Enquanto bloqueado, uma tela cobre tudo: ícone do app, "Gastos bloqueados" e botão "Desbloquear". Nenhum valor aparece por trás, nem na tela de apps recentes
-- [ ] Cancelar a digital mantém a tela de bloqueio com o botão para tentar de novo
-- [ ] Atalhos, widget (Card 11) e notificações (lembrete diário e Card 12) abrem a tela de bloqueio primeiro e, depois de desbloquear, seguem para o destino
-- [ ] Desligar o bloqueio também pede a digital
-- [ ] A preferência fica no banco (migração nova de preferências do app), entra no backup e, ao restaurar em outro celular, só volta ligada se o celular tiver digital cadastrada
-- [ ] Na web o bloqueio não existe e a opção não aparece
-- [ ] Regra de "precisa pedir?" (ligado, tempo em segundo plano) em função pura testada
+- [x] Opção "Bloquear com digital" em uma tela de Segurança (atalho junto de Lembretes e Planilha e backup). **Desligada por padrão**
+- [x] Ao ligar, pedir a digital uma vez para confirmar. Sem digital cadastrada no celular, não liga e explica como cadastrar
+- [x] Com o bloqueio ligado, pedir a digital **ao abrir o app** e ao voltar do segundo plano depois de **1 minuto**. Menos de 1 minuto não pede (evita pedir de novo ao voltar do seletor de arquivo do importar, do compartilhar do backup e do calendário)
+- [x] Alternativa: PIN, padrão ou senha do próprio celular, sempre disponível (nunca fica trancado fora do app)
+- [x] Enquanto bloqueado, uma tela cobre tudo: ícone de cadeado, "Gastos bloqueados" e botão "Desbloquear". Nenhum valor aparece por trás. Com o bloqueio ligado, a mesma capa cobre o app sempre que ele sai do primeiro plano (melhor esforço para a tela de apps recentes; bloquear prints do sistema ficou de fora)
+- [x] Cancelar a digital mantém a tela de bloqueio com o botão para tentar de novo
+- [x] Atalhos, widget (Card 11) e notificações (lembrete diário e Card 12) abrem a tela de bloqueio primeiro e, depois de desbloquear, seguem para o destino
+- [x] Desligar o bloqueio também pede a digital
+- [x] A preferência fica no banco (migração nova de preferências do app), entra no backup e, ao restaurar em outro celular, só volta ligada se o celular tiver digital cadastrada
+- [x] Na web o bloqueio não existe e a opção não aparece
+- [x] Regra de "precisa pedir?" (ligado, tempo em segundo plano) em função pura testada
 
 **Como fazer (sugestão):** `expo-local-authentication` (`hasHardwareAsync`, `isEnrolledAsync`, `authenticateAsync` com o fallback do aparelho), checado no `_layout` junto do `AppState`.
 
@@ -321,9 +321,9 @@ Adapte aos nomes que já existirem no código.
 - [ ] Mesclar categorias
 - [ ] Contas (dinheiro, cartão, conta corrente)
 - [ ] Alertas de 80% e 100% do planejado e lembrete diário
-- [ ] Bloqueio por biometria ou PIN (digital: Card 13)
+- [x] Bloqueio por biometria ou PIN (digital: Card 13)
 - [ ] Tema claro e escuro, moeda e data pelo idioma
-- [ ] Widget ou atalho de lançamento (Card 11)
+- [x] Widget ou atalho de lançamento (Card 11)
 - [ ] Testes das telas, ícone, abertura e publicação em teste fechado
 
 ## Em aberto (não implementar sem definir)

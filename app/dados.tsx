@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { checkDatabaseSchema, exportBackup, MIGRATION_NAMES, restoreBackup } from '@/../src/db';
+import { prepareRestoredSettings, reloadAppLock } from '@/../src/security/app-lock';
 import { backupFileName, parseBackup, summarizeBackup, type Backup, type BackupSummary } from '@/../src/domain/backup';
 import { formatDateForDisplay } from '@/../src/domain/date';
 import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
@@ -115,7 +116,9 @@ export default function DataScreen() {
     setBusy('restore');
     setError('');
     try {
-      await restoreBackup(db, pending.backup);
+      const settings = await prepareRestoredSettings(pending.backup.settings);
+      await restoreBackup(db, { ...pending.backup, ...(settings ? { settings } : {}) });
+      await reloadAppLock(db);
       setPending(null);
       showToast({ message: 'Backup restaurado', detail: 'Seus dados agora são os do arquivo.' });
     } catch (cause) {

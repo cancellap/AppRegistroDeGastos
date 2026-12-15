@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { MaxContentWidth, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAppLockStore } from '@/../src/stores/app-lock';
 
 /** Card 11: widget da tela inicial e atalhos do ícone. */
 export default function QuickLaunchScreen() {
@@ -27,6 +28,8 @@ export default function QuickLaunchScreen() {
   const colors = useTheme();
   const [categories, setCategories] = useState<Category[]>([]);
   const [showValue, setShowValue] = useState(false);
+  // Com o bloqueio com digital (Card 13), nenhum valor aparece fora do app.
+  const lockEnabled = useAppLockStore((state) => state.enabled);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -149,21 +152,23 @@ export default function QuickLaunchScreen() {
               <Card>
                 <Pressable
                   onPress={() => void toggleValue()}
-                  disabled={busy}
+                  disabled={busy || lockEnabled}
                   accessibilityRole="switch"
                   accessibilityLabel="Mostrar Livre para gastar no widget"
-                  accessibilityState={{ checked: showValue, disabled: busy }}
-                  style={styles.switchRow}
+                  accessibilityState={{ checked: showValue && !lockEnabled, disabled: busy || lockEnabled }}
+                  style={[styles.switchRow, lockEnabled && styles.disabled]}
                 >
                   <View style={styles.switchText}>
                     <ThemedText type="defaultSemiBold">Mostrar Livre para gastar</ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
-                      {showValue
+                      {lockEnabled
+                        ? 'Indisponível com o bloqueio com digital ligado: o widget não mostra valores.'
+                        : showValue
                         ? 'O widget mostra quanto ainda pode gastar no mês. Qualquer um que vir sua tela inicial também vê.'
                         : 'Desligado: o widget não mostra valores.'}
                     </ThemedText>
                   </View>
-                  <SwitchTrack on={showValue} />
+                  <SwitchTrack on={showValue && !lockEnabled} />
                 </Pressable>
               </Card>
             </>
@@ -198,4 +203,5 @@ const styles = StyleSheet.create({
   categoryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 32 },
   switchRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   switchText: { flex: 1, gap: 2 },
+  disabled: { opacity: 0.5 },
 });
