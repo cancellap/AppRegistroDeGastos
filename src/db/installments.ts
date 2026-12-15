@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { monthFromDate } from '../domain/month';
 import { installmentLabel, splitInstallments } from '../domain/installments';
 import { nextMonth, occurrenceDate } from '../domain/recurrence';
+import { runInTransaction } from './transaction';
 
 export type InstallmentStatus = 'active' | 'cancelled';
 
@@ -73,7 +74,7 @@ export async function insertInstallmentPurchase(
   const description = normalizeDescription(input.description);
 
   let planId = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(
       `INSERT INTO installment_plans
          (description, total_cents, installments, first_number, category_id, day, start_month)
@@ -156,7 +157,7 @@ export async function cancelInstallmentPlan(
 ): Promise<number> {
   monthFromDate(today);
   let removed = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const result = await db.runAsync(
       'DELETE FROM transactions WHERE installment_id = ? AND date > ?',
       id,

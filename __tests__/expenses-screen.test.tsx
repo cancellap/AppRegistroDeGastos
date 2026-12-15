@@ -65,7 +65,7 @@ const transaction = {
   date: '2026-10-23',
   categoryId: 1,
   categoryName: 'Alimentação',
-  categoryArchived: 0,
+  categoryArchived: false,
   description: null,
 };
 

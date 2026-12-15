@@ -89,7 +89,7 @@ describe('busca nos gastos', () => {
       description: 'Pão de Açúcar',
       categoryId: 1,
       categoryName: 'Mercado',
-      categoryArchived: 0,
+      categoryArchived: false,
     },
     {
       id: 2,
@@ -98,7 +98,7 @@ describe('busca nos gastos', () => {
       description: 'Aluguel',
       categoryId: 2,
       categoryName: 'Casa',
-      categoryArchived: 0,
+      categoryArchived: false,
     },
     {
       id: 3,
@@ -107,7 +107,7 @@ describe('busca nos gastos', () => {
       description: null,
       categoryId: 3,
       categoryName: 'Farmácia',
-      categoryArchived: 0,
+      categoryArchived: false,
     },
   ];
 

@@ -78,7 +78,7 @@ describe('persistência de gastos', () => {
     await expect(getTransactions(db)).resolves.toEqual([
       expect.objectContaining({
         categoryName: 'Antiga',
-        categoryArchived: 1,
+        categoryArchived: true,
       }),
     ]);
     expect((db as { getAllAsync: jest.Mock }).getAllAsync).toHaveBeenCalledWith(

@@ -5,6 +5,7 @@ import {
   type CategoryAppearance,
 } from '../constants/category-appearance';
 import { localDateString } from '../domain/date';
+import { runInTransaction } from './transaction';
 
 export type Category = { id: number; name: string } & CategoryAppearance;
 export type ManagedCategory = Category & { archivedAt: string | null };
@@ -101,7 +102,7 @@ export async function reorderCategories(
     .filter((row) => row.archived_at === null)
     .map((row) => row.category_order);
   const requested = new Map(orderedActiveIds.map((id, index) => [id, activePositions[index]]));
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // Primeiro usa valores negativos para não haver colisão entre posições.
     for (const item of positions) {
       await db.runAsync(

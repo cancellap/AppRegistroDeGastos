@@ -1,10 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { monthDateRange, shiftMonthString } from '../domain/month';
+import { withArchivedFlag, type WithArchivedFlag } from './rows';
 
 export type MonthlyCategoryTotal = {
   categoryId: number;
   categoryName: string;
-  categoryArchived: number;
+  categoryArchived: boolean;
   totalCents: number;
 };
 
@@ -27,7 +28,7 @@ export async function getMonthlyReport(db: SQLiteDatabase, month: string): Promi
     firstDay,
     firstDayOfNextMonth,
   );
-  const categories = await db.getAllAsync<MonthlyCategoryTotal>(
+  const rows = await db.getAllAsync<WithArchivedFlag<MonthlyCategoryTotal>>(
     `SELECT t.category_id AS categoryId,
             c.name AS categoryName,
             CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
@@ -44,7 +45,7 @@ export async function getMonthlyReport(db: SQLiteDatabase, month: string): Promi
   return {
     month,
     totalCents: total?.totalCents ?? 0,
-    categories,
+    categories: rows.map(withArchivedFlag),
   };
 }
 

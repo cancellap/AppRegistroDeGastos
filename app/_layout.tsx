@@ -35,6 +35,8 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 // Um link direto (widget, atalho) para uma tela interna mantém a aba Mês por
 // baixo, para o Voltar levar ao app em vez de fechá-lo.
+export { ScreenError as ErrorBoundary } from '@/components/screen-error';
+
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 SplashScreen.preventAutoHideAsync();

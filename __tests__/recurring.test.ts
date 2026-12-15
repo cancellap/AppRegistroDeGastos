@@ -263,7 +263,7 @@ describe('mensalidades (Card 05)', () => {
 
     expect(await applyRecurringExpenses(sqlite.db, '2027-02')).toBe(0);
     expect(await getRecurringExpenses(sqlite.db)).toEqual([
-      expect.objectContaining({ categoryArchived: 1, status: 'active' }),
+      expect.objectContaining({ categoryArchived: true, status: 'active' }),
     ]);
   });
 

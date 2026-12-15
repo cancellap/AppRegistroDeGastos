@@ -51,6 +51,11 @@ type Kind = 'gastos' | 'movimentos';
 /** Movimentos: colunas Valor + Mês da aba Poupança, ou CSV completo. */
 type MovementMode = 'colunas' | 'csv';
 type AnyRow = ExpenseRow | MovementRow;
+type Preview = ExpensePreview | ImportPreview<MovementRow>;
+
+function isExpensePreview(preview: Preview): preview is ExpensePreview {
+  return 'plan' in preview;
+}
 
 const ROW_LIMIT = 30;
 
@@ -112,7 +117,7 @@ export default function ImportScreen() {
   );
 
   const compute = useCallback(
-    (fallbackMonth: string | null): ExpensePreview | ImportPreview<MovementRow> | null => {
+    (fallbackMonth: string | null): Preview | null => {
       if (!text.trim()) return null;
       if (kind === 'gastos') {
         if (!expenseContext) return null;
@@ -133,7 +138,7 @@ export default function ImportScreen() {
   // Primeiro sem mês, para saber se ele é necessário e qual sugerir (o mês
   // das linhas com data, ou o atual); a pessoa pode trocar nas setas.
   const base = useMemo(() => compute(null), [compute]);
-  const basePlan = base && 'plan' in base ? base.plan : null;
+  const basePlan = base && isExpensePreview(base) ? base.plan : null;
   const needsMonth = !!base && (base.missingDates > 0 || !!basePlan);
   const effectiveMonth = needsMonth
     ? (month ?? base?.suggestedMonth ?? localDateString().slice(0, 7))
@@ -142,9 +147,10 @@ export default function ImportScreen() {
     () => (base && base.missingDates > 0 && effectiveMonth ? compute(effectiveMonth) : base),
     [base, compute, effectiveMonth],
   );
-  const plan = preview && 'plan' in preview ? preview.plan : null;
+  const plan = preview && isExpensePreview(preview) ? preview.plan : null;
 
-  const selected = preview ? rowsToImport(preview.rows as AnyRow[], includeDuplicates) : [];
+  const rows: AnyRow[] = preview?.rows ?? [];
+  const selected = rowsToImport(rows, includeDuplicates);
   const selectedTotal = selected.reduce((total, row) => total + row.valueCents, 0);
   const usePlan = kind === 'gastos' && !!plan && includePlan;
   const canImport = !busy && (selected.length > 0 || usePlan);
@@ -182,8 +188,8 @@ export default function ImportScreen() {
     setBusy(true);
     setError('');
     try {
-      if (kind === 'gastos') {
-        const result = await importExpenses(db, selected as ExpenseRow[], {
+      if (isExpensePreview(preview)) {
+        const result = await importExpenses(db, rowsToImport(preview.rows, includeDuplicates), {
           plan: usePlan ? plan : null,
           planMonth: usePlan ? effectiveMonth : null,
         });
@@ -194,7 +200,7 @@ export default function ImportScreen() {
           parts.push(plural(result.createdCategories, 'categoria criada', 'categorias criadas'));
         showToast({ message: 'Importação concluída', detail: `${parts.join(', ')}.` });
       } else {
-        const result = await importMovements(db, selected as MovementRow[]);
+        const result = await importMovements(db, rowsToImport(preview.rows, includeDuplicates));
         const parts = [
           `${plural(result.imported, 'movimento importado', 'movimentos importados')}`,
         ];
@@ -327,7 +333,6 @@ export default function ImportScreen() {
     );
   }
 
-  const rows = (preview?.rows ?? []) as AnyRow[];
   const errors = rows.filter((row) => row.status === 'error');
   const fresh = rows.filter((row) => row.status === 'new');
   const duplicates = rows.filter((row) => row.status === 'duplicate');

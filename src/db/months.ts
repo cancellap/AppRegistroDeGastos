@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { isValidMonthString } from '../domain/month';
+import { runInTransaction } from './transaction';
 
 export type MonthlyBudget = {
   categoryId: number;
@@ -60,7 +61,7 @@ export async function copyPlanFromPreviousMonth(
   assertMonth(month);
   await getOrCreateMonth(db, month);
   let source: string | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const previous = await db.getFirstAsync<MonthRow>(
       `SELECT month, income_cents AS incomeCents
          FROM months
@@ -146,7 +147,7 @@ export async function previewMonth(
 export async function getOrCreateMonth(db: SQLiteDatabase, month: string): Promise<MonthlyPlan> {
   assertMonth(month);
 
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const existing = await db.getFirstAsync<{ month: string }>(
       'SELECT month FROM months WHERE month = ?',
       month,

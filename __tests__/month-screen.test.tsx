@@ -152,7 +152,7 @@ describe('tela Mês', () => {
         description: 'Uber',
         categoryId: 1,
         categoryName: 'Transporte',
-        categoryArchived: 0,
+        categoryArchived: false,
       },
       {
         id: 1,
@@ -161,7 +161,7 @@ describe('tela Mês', () => {
         description: null,
         categoryId: 1,
         categoryName: 'Alimentação',
-        categoryArchived: 0,
+        categoryArchived: false,
       },
     ]);
 
@@ -203,7 +203,9 @@ describe('tela Mês', () => {
     jest.mocked(getMonthlyReport).mockResolvedValue({
       month: '2027-01',
       totalCents: 1254,
-      categories: [{ categoryId: 2, categoryName: 'Treco', categoryArchived: 1, totalCents: 1254 }],
+      categories: [
+        { categoryId: 2, categoryName: 'Treco', categoryArchived: true, totalCents: 1254 },
+      ],
     });
     jest.mocked(getOrCreateMonth).mockResolvedValue({
       month: '2027-01',
@@ -249,8 +251,8 @@ describe('tela Mês', () => {
       month: '2027-01',
       totalCents: 50000,
       categories: [
-        { categoryId: 1, categoryName: 'Lazer', categoryArchived: 0, totalCents: 40000 },
-        { categoryId: 2, categoryName: 'Transporte', categoryArchived: 0, totalCents: 10000 },
+        { categoryId: 1, categoryName: 'Lazer', categoryArchived: false, totalCents: 40000 },
+        { categoryId: 2, categoryName: 'Transporte', categoryArchived: false, totalCents: 10000 },
       ],
     });
     jest.mocked(getOrCreateMonth).mockResolvedValue({

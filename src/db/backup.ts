@@ -9,6 +9,7 @@ import {
 } from '../domain/backup';
 import { localDateString } from '../domain/date';
 import { getAllSettings } from './settings';
+import { runInTransaction } from './transaction';
 
 function localTimestamp(now: Date): string {
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -46,7 +47,7 @@ export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise
     columns.set(table, new Set(info.map((column) => column.name)));
   }
 
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (const table of [...BACKUP_TABLES].reverse()) {
       await db.runAsync(`DELETE FROM ${table}`);
     }

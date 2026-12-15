@@ -2,6 +2,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { isValidMonthString, monthFromDate } from '../domain/month';
 import { monthsBetween, occurrenceDate } from '../domain/recurrence';
 import { getOrCreateMonth } from './months';
+import { withArchivedFlag, type WithArchivedFlag } from './rows';
+import { runInTransaction } from './transaction';
 
 export type RecurringStatus = 'active' | 'paused' | 'ended';
 
@@ -13,7 +15,7 @@ export type RecurringExpense = {
   categoryName: string;
   icon: string;
   color: string;
-  categoryArchived: number;
+  categoryArchived: boolean;
   day: number;
   startMonth: string;
   status: RecurringStatus;
@@ -74,7 +76,7 @@ export async function insertRecurringTransaction(
   assertInput({ valueCents, categoryId, day, description: normalized });
 
   let recurrenceId = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(
       `INSERT INTO recurring_expenses (description, value_cents, category_id, day, start_month)
        VALUES (?, ?, ?, ?, ?)`,
@@ -149,7 +151,7 @@ export async function applyRecurringExpenses(
     for (const month of pending) {
       // O mês nasce antes, como em qualquer acesso, herdando renda e planejado.
       await getOrCreateMonth(db, month);
-      await db.withTransactionAsync(async () => {
+      await runInTransaction(db, async () => {
         const claimed = await db.runAsync(
           'INSERT OR IGNORE INTO recurring_occurrences (recurrence_id, month) VALUES (?, ?)',
           recurrence.id,
@@ -173,7 +175,7 @@ export async function applyRecurringExpenses(
 }
 
 export async function getRecurringExpenses(db: SQLiteDatabase): Promise<RecurringExpense[]> {
-  return db.getAllAsync<RecurringExpense>(
+  const rows = await db.getAllAsync<WithArchivedFlag<RecurringExpense>>(
     `SELECT r.id, r.description, r.value_cents AS valueCents,
             r.category_id AS categoryId, c.name AS categoryName, c.icon, c.color,
             CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
@@ -184,6 +186,7 @@ export async function getRecurringExpenses(db: SQLiteDatabase): Promise<Recurrin
       ORDER BY CASE r.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END,
                r.day, r.id`,
   );
+  return rows.map(withArchivedFlag);
 }
 
 /** Muda só os próximos lançamentos; os gastos já lançados ficam como estão. */

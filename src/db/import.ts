@@ -9,6 +9,7 @@ import {
   type PlanImport,
 } from '../domain/import';
 import type { MovementKind } from '../domain/investments';
+import { runInTransaction } from './transaction';
 
 /**
  * Gravação da importação (Card 10). A pré-visualização é pura
@@ -109,7 +110,7 @@ export async function importExpenses(
     planMonth: plan ? (options.planMonth ?? null) : null,
   };
 
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const ids = await idsByName(db, 'categories');
     async function categoryId(name: string): Promise<number> {
       const key = foldText(name);
@@ -179,7 +180,7 @@ export async function importMovements(
     }
   }
   const result: MovementImportResult = { imported: 0, createdInvestments: 0 };
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const ids = await idsByName(db, 'investments');
     for (const row of rows) {
       const key = foldText(row.investmentName);

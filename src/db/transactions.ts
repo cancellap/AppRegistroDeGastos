@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { monthDateRange, monthFromDate } from '../domain/month';
+import { withArchivedFlag, type WithArchivedFlag } from './rows';
 
 export type Transaction = {
   id: number;
@@ -8,7 +9,7 @@ export type Transaction = {
   description: string | null;
   categoryId: number;
   categoryName: string;
-  categoryArchived: number;
+  categoryArchived: boolean;
   /** Mensalidade que lançou o gasto; null quando lançado à mão. */
   recurrenceId?: number | null;
   /** Parcelamento que gerou o gasto; null quando não é parcela. */
@@ -22,7 +23,7 @@ export type DescriptionSuggestion = {
 };
 
 export async function getTransactions(db: SQLiteDatabase): Promise<Transaction[]> {
-  return db.getAllAsync<Transaction>(
+  const rows = await db.getAllAsync<WithArchivedFlag<Transaction>>(
     `SELECT t.id, t.value_cents AS valueCents, t.date, t.description,
             t.category_id AS categoryId, c.name AS categoryName,
             CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
@@ -31,6 +32,7 @@ export async function getTransactions(db: SQLiteDatabase): Promise<Transaction[]
        JOIN categories c ON c.id = t.category_id
       ORDER BY t.date DESC, t.id DESC`,
   );
+  return rows.map(withArchivedFlag);
 }
 
 /** Lista somente gastos cuja data civil pertence ao mês solicitado. */
@@ -39,7 +41,7 @@ export async function getTransactionsForMonth(
   month: string,
 ): Promise<Transaction[]> {
   const { start, end } = monthDateRange(month);
-  return db.getAllAsync<Transaction>(
+  const rows = await db.getAllAsync<WithArchivedFlag<Transaction>>(
     `SELECT t.id, t.value_cents AS valueCents, t.date, t.description,
             t.category_id AS categoryId, c.name AS categoryName,
             CASE WHEN c.archived_at IS NULL THEN 0 ELSE 1 END AS categoryArchived,
@@ -51,6 +53,7 @@ export async function getTransactionsForMonth(
     start,
     end,
   );
+  return rows.map(withArchivedFlag);
 }
 
 export async function getDescriptionSuggestions(

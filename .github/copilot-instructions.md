@@ -40,6 +40,8 @@ docs/                   roteiro (cards-pivot-app-gastos.md) e registro (progress
 
 - Cálculo e regra de negócio em `src/domain/`, testável sem rodar o app.
 - SQL só em `src/db/`, nunca nas telas.
+- Transação sempre com `runInTransaction(db, ...)` (`src/db/transaction.ts`), nunca `db.withTransactionAsync` direto, e nunca uma dentro da outra.
+- Sim/não do banco (0/1) vira `boolean` na saída de `src/db/` (ex.: `withArchivedFlag`), as telas não veem 0/1.
 - Todo `catch` que mostra mensagem amigável também chama `reportError('Tela: ação', erro)` (`src/feedback/error-log.ts`), para o motivo real aparecer em Planilha e backup.
 - Use os componentes de `src/components/ui` e as cores de `useTheme()` em vez de cores fixas.
 - Testes que dependem de "hoje" fixam o relógio (`jest.useFakeTimers({ now, advanceTimers: true })`).
