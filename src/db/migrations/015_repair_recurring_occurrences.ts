@@ -18,7 +18,9 @@ const PROTOTYPE_MIGRATION = '010_recurring_expenses';
  * aparelho não parecer de uma versão mais nova do app.
  */
 export async function up(db: SQLiteDatabase): Promise<void> {
-  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(recurring_occurrences)');
+  const columns = await db.getAllAsync<{ name: string }>(
+    'PRAGMA table_info(recurring_occurrences)',
+  );
   if (columns.length > 0 && !columns.some((column) => column.name === 'recurrence_id')) {
     await db.execAsync(`
       ALTER TABLE recurring_occurrences RENAME TO recurring_occurrences_prototipo;

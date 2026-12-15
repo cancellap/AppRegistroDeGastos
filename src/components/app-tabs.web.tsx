@@ -62,12 +62,7 @@ export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps
       accessibilityState={{ selected: !!isFocused }}
       style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}
     >
-      <View
-        style={[
-          styles.indicator,
-          isFocused && { backgroundColor: colors.accent },
-        ]}
-      >
+      <View style={[styles.indicator, isFocused && { backgroundColor: colors.accent }]}>
         {icon ? (
           <AppIcon
             name={icon}

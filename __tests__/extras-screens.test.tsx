@@ -43,7 +43,13 @@ const mockNotifications = Notifications as unknown as {
   __reset: (options?: { granted?: boolean }) => void;
 };
 
-function tx(id: number, valueCents: number, date: string, description: string | null, categoryName: string) {
+function tx(
+  id: number,
+  valueCents: number,
+  date: string,
+  description: string | null,
+  categoryName: string,
+) {
   return { id, valueCents, date, description, categoryId: id, categoryName, categoryArchived: 0 };
 }
 
@@ -57,18 +63,27 @@ describe('busca nos gastos', () => {
   it('procura em todos os meses a partir da tela de um mês', async () => {
     mockParams = { month: '2026-12' };
     jest.mocked(getActiveCategories).mockResolvedValue([]);
-    jest.mocked(getTransactionsForMonth).mockResolvedValue([tx(1, 990, '2026-12-03', 'Padaria', 'Mercado')]);
-    jest.mocked(getTransactions).mockResolvedValue([
-      tx(1, 990, '2026-12-03', 'Padaria', 'Mercado'),
-      tx(2, 18900, '2026-08-11', 'Farmácia São João', 'Saúde'),
-      tx(3, 4500, '2026-07-02', 'Remédio', 'Farmácia'),
-    ]);
+    jest
+      .mocked(getTransactionsForMonth)
+      .mockResolvedValue([tx(1, 990, '2026-12-03', 'Padaria', 'Mercado')]);
+    jest
+      .mocked(getTransactions)
+      .mockResolvedValue([
+        tx(1, 990, '2026-12-03', 'Padaria', 'Mercado'),
+        tx(2, 18900, '2026-08-11', 'Farmácia São João', 'Saúde'),
+        tx(3, 4500, '2026-07-02', 'Remédio', 'Farmácia'),
+      ]);
     const screen = await render(<ExpensesScreen />);
     await waitFor(() => expect(screen.getByText('Padaria')).toBeTruthy());
 
-    await fireEvent.changeText(screen.getByLabelText('Buscar gastos em todos os meses'), 'farmacia');
+    await fireEvent.changeText(
+      screen.getByLabelText('Buscar gastos em todos os meses'),
+      'farmacia',
+    );
 
-    await waitFor(() => expect(screen.getByText(/^2 gastos em todos os meses · R\$\s234,00$/)).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(/^2 gastos em todos os meses · R\$\s234,00$/)).toBeTruthy(),
+    );
     expect(screen.getByText('Farmácia São João')).toBeTruthy();
     expect(screen.getByText('Remédio')).toBeTruthy();
     expect(screen.queryByText('Padaria')).toBeNull();
@@ -110,7 +125,10 @@ describe('gráficos', () => {
     expect(getSpendingHistory).toHaveBeenCalledWith(expect.anything(), '2026-12', 6);
 
     await fireEvent.press(screen.getByLabelText(/^Mercado: .*Ver gastos$/));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/explore', params: { month: '2026-12', categoryId: '1' } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/explore',
+      params: { month: '2026-12', categoryId: '1' },
+    });
   });
 });
 

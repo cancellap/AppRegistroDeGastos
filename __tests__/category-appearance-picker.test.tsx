@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react-native';
 import { CategoryAppearancePicker } from '@/components/category-appearance-picker';
 import {
-  CATEGORY_COLORS, CATEGORY_ICONS, DEFAULT_CATEGORY_APPEARANCE,
-  isCategoryAppearance, type CategoryAppearance,
+  CATEGORY_COLORS,
+  CATEGORY_ICONS,
+  DEFAULT_CATEGORY_APPEARANCE,
+  isCategoryAppearance,
+  type CategoryAppearance,
 } from '@/constants/category-appearance';
 
 jest.mock('react-native-reanimated', () => ({
@@ -12,7 +15,9 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 describe('catálogo e seletor de aparência', () => {
-  afterEach(async () => { await cleanup(); });
+  afterEach(async () => {
+    await cleanup();
+  });
 
   it('define etiqueta cinza como padrão de categorias novas', () => {
     expect(DEFAULT_CATEGORY_APPEARANCE).toEqual({ icon: 'tag', color: '#6B7280' });
@@ -64,12 +69,18 @@ describe('catálogo e seletor de aparência', () => {
     await fireEvent.press(screen.getByLabelText('Ícone Casa'));
     await fireEvent.press(screen.getByLabelText('Cor Verde'));
 
-    expect(screen.getByLabelText('Ícone Casa'))
-      .toHaveProp('accessibilityState', { selected: true, disabled: false });
-    expect(screen.getByLabelText('Cor Verde'))
-      .toHaveProp('accessibilityState', { selected: true, disabled: false });
-    expect(screen.getByLabelText('Ícone Etiqueta'))
-      .toHaveProp('accessibilityState', { selected: false, disabled: false });
+    expect(screen.getByLabelText('Ícone Casa')).toHaveProp('accessibilityState', {
+      selected: true,
+      disabled: false,
+    });
+    expect(screen.getByLabelText('Cor Verde')).toHaveProp('accessibilityState', {
+      selected: true,
+      disabled: false,
+    });
+    expect(screen.getByLabelText('Ícone Etiqueta')).toHaveProp('accessibilityState', {
+      selected: false,
+      disabled: false,
+    });
   });
 
   it('não permite alterar aparência enquanto o seletor está desabilitado', async () => {

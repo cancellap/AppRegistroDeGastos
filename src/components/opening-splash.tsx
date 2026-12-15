@@ -127,7 +127,8 @@ export function OpeningSplash({
       pointerEvents={leaving ? 'none' : 'auto'}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.overlay, { opacity: overlayOpacity }]}>
+      style={[styles.overlay, { opacity: overlayOpacity }]}
+    >
       <Pressable onPress={skip} style={styles.center} accessible={false}>
         <Animated.View style={[styles.mark, { transform: [{ scale: markScale }] }]}>
           {fills.map((fill, index) => (

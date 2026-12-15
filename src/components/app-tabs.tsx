@@ -16,7 +16,8 @@ export default function AppTabs() {
       labelStyle={{
         default: { color: colors.textSecondary, fontFamily: FontFamily.bodyMedium },
         selected: { color: colors.text, fontFamily: FontFamily.bodySemiBold },
-      }}>
+      }}
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Mês</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

@@ -7,22 +7,72 @@ import type { SQLiteDatabase } from 'expo-sqlite';
  */
 export const EXPECTED_SCHEMA: Readonly<Record<string, readonly string[]>> = {
   app_settings: ['key', 'value'],
-  categories: ['id', 'name', 'archived_at', 'icon', 'color', 'category_order', 'parent_id', 'is_savings'],
-  debts: ['id', 'kind', 'person', 'description', 'amount_cents', 'date', 'settled_at', 'created_at'],
-  installment_plans: [
-    'id', 'description', 'total_cents', 'installments', 'first_number', 'category_id', 'day', 'start_month',
-    'status', 'created_at',
+  categories: [
+    'id',
+    'name',
+    'archived_at',
+    'icon',
+    'color',
+    'category_order',
+    'parent_id',
+    'is_savings',
   ],
-  investment_movements: ['id', 'investment_id', 'kind', 'amount_cents', 'date', 'note', 'created_at'],
+  debts: [
+    'id',
+    'kind',
+    'person',
+    'description',
+    'amount_cents',
+    'date',
+    'settled_at',
+    'created_at',
+  ],
+  installment_plans: [
+    'id',
+    'description',
+    'total_cents',
+    'installments',
+    'first_number',
+    'category_id',
+    'day',
+    'start_month',
+    'status',
+    'created_at',
+  ],
+  investment_movements: [
+    'id',
+    'investment_id',
+    'kind',
+    'amount_cents',
+    'date',
+    'note',
+    'created_at',
+  ],
   investment_valuations: ['id', 'investment_id', 'value_cents', 'date', 'created_at'],
   investments: ['id', 'name', 'archived_at', 'created_at'],
   monthly_budgets: ['month', 'category_id', 'planned_cents'],
   months: ['month', 'income_cents'],
-  recurring_expenses: ['id', 'description', 'value_cents', 'category_id', 'day', 'start_month', 'status', 'created_at'],
+  recurring_expenses: [
+    'id',
+    'description',
+    'value_cents',
+    'category_id',
+    'day',
+    'start_month',
+    'status',
+    'created_at',
+  ],
   recurring_occurrences: ['recurrence_id', 'month'],
   schema_migrations: ['name', 'applied_at'],
   transactions: [
-    'id', 'value_cents', 'date', 'category_id', 'created_at', 'description', 'recurrence_id', 'installment_id',
+    'id',
+    'value_cents',
+    'date',
+    'category_id',
+    'created_at',
+    'description',
+    'recurrence_id',
+    'installment_id',
     'installment_number',
   ],
 };
@@ -52,10 +102,17 @@ export async function checkDatabaseSchema(db: SQLiteDatabase): Promise<string[]>
     if (missing.length > 0) {
       problems.push(`A tabela ${table} está sem as colunas: ${missing.join(', ')}.`);
     }
-    const blocking = columns.filter((column) => !expected.includes(column.name)
-      && column.notnull === 1 && column.dflt_value === null && column.pk === 0);
+    const blocking = columns.filter(
+      (column) =>
+        !expected.includes(column.name) &&
+        column.notnull === 1 &&
+        column.dflt_value === null &&
+        column.pk === 0,
+    );
     if (blocking.length > 0) {
-      problems.push(`A tabela ${table} tem colunas obrigatórias que o app não conhece: ${blocking.map((column) => column.name).join(', ')}.`);
+      problems.push(
+        `A tabela ${table} tem colunas obrigatórias que o app não conhece: ${blocking.map((column) => column.name).join(', ')}.`,
+      );
     }
   }
   return problems;

@@ -1,4 +1,10 @@
-import { clearErrorLog, errorMessage, formatErrorLog, reportError, useErrorLogStore } from '@/../src/feedback/error-log';
+import {
+  clearErrorLog,
+  errorMessage,
+  formatErrorLog,
+  reportError,
+  useErrorLogStore,
+} from '@/../src/feedback/error-log';
 
 describe('registro de erros', () => {
   beforeEach(() => clearErrorLog());
@@ -8,7 +14,10 @@ describe('registro de erros', () => {
     reportError('Gastos: editar', 'texto solto');
     const [last, first] = useErrorLogStore.getState().entries;
     expect(last).toMatchObject({ where: 'Gastos: editar', message: 'texto solto' });
-    expect(first).toMatchObject({ where: 'Mês: carregar', message: 'no such column: recurrence_id' });
+    expect(first).toMatchObject({
+      where: 'Mês: carregar',
+      message: 'no such column: recurrence_id',
+    });
     expect(first.at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   });
 
@@ -26,9 +35,11 @@ describe('registro de erros', () => {
   });
 
   it('monta o texto para compartilhar', () => {
-    expect(formatErrorLog([
-      { id: 2, at: '2026-12-15 10:00:00', where: 'B', message: 'segundo' },
-      { id: 1, at: '2026-12-15 09:00:00', where: 'A', message: 'primeiro' },
-    ])).toBe('2026-12-15 10:00:00 · B\nsegundo\n\n2026-12-15 09:00:00 · A\nprimeiro');
+    expect(
+      formatErrorLog([
+        { id: 2, at: '2026-12-15 10:00:00', where: 'B', message: 'segundo' },
+        { id: 1, at: '2026-12-15 09:00:00', where: 'A', message: 'primeiro' },
+      ]),
+    ).toBe('2026-12-15 10:00:00 · B\nsegundo\n\n2026-12-15 09:00:00 · A\nprimeiro');
   });
 });

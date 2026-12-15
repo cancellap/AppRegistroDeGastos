@@ -6,7 +6,9 @@ function assertPlan(totalCents: number, count: number): void {
     throw new TypeError('O total deve ser um inteiro positivo em centavos.');
   }
   if (!Number.isInteger(count) || count < MIN_INSTALLMENTS || count > MAX_INSTALLMENTS) {
-    throw new TypeError(`O número de parcelas deve ser de ${MIN_INSTALLMENTS} a ${MAX_INSTALLMENTS}.`);
+    throw new TypeError(
+      `O número de parcelas deve ser de ${MIN_INSTALLMENTS} a ${MAX_INSTALLMENTS}.`,
+    );
   }
   if (totalCents < count) {
     throw new TypeError('Cada parcela precisa ter pelo menos R$ 0,01.');
@@ -26,7 +28,11 @@ export function splitInstallments(totalCents: number, count: number): number[] {
 }
 
 /** "Geladeira 2/10"; sem descrição, "Parcela 2/10". */
-export function installmentLabel(description: string | null, number: number, count: number): string {
+export function installmentLabel(
+  description: string | null,
+  number: number,
+  count: number,
+): string {
   const base = description?.trim() || 'Parcela';
   return `${base} ${number}/${count}`;
 }
@@ -41,8 +47,9 @@ export function installmentPreview(
   const values = splitInstallments(totalCents, count);
   const first = values[firstNumber - 1];
   const last = values[count - 1];
-  const lead = firstNumber === 1
-    ? `${count}x, a primeira de ${format(first)}`
-    : `${count}x de ${format(first)}, lançando da ${firstNumber}ª à ${count}ª`;
+  const lead =
+    firstNumber === 1
+      ? `${count}x, a primeira de ${format(first)}`
+      : `${count}x de ${format(first)}, lançando da ${firstNumber}ª à ${count}ª`;
   return last === first ? lead : `${lead} (a última de ${format(last)})`;
 }

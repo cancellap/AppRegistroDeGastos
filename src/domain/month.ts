@@ -18,10 +18,7 @@ export function monthFromDate(date: string): string {
   const month = Number(monthText);
   const day = Number(dayText);
   const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const daysInMonth = [
-    31, leapYear ? 29 : 28, 31, 30, 31, 30,
-    31, 31, 30, 31, 30, 31,
-  ][month - 1];
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
 
   if (year === 0 || !daysInMonth || day < 1 || day > daysInMonth) {
     throw new TypeError('A data deve ser uma data civil válida.');
@@ -39,9 +36,10 @@ export function monthDateRange(month: string): { start: string; end: string } {
   const [yearText, monthText] = month.split('-');
   const year = Number(yearText);
   const monthNumber = Number(monthText);
-  const next = monthNumber === 12
-    ? `${String(year + 1).padStart(4, '0')}-01`
-    : `${yearText}-${String(monthNumber + 1).padStart(2, '0')}`;
+  const next =
+    monthNumber === 12
+      ? `${String(year + 1).padStart(4, '0')}-01`
+      : `${yearText}-${String(monthNumber + 1).padStart(2, '0')}`;
 
   // Não existem datas civis válidas além de 9999-12; esse limite textual
   // mantém também esse mês consultável sem inventar um ano de cinco dígitos.
@@ -103,7 +101,9 @@ export function calculateMonthSummary(
   const overstatedIds = new Set(overstated.map((category) => category.categoryId));
   const ordered = [
     ...overstated,
-    ...detailed.filter((category) => !overstatedIds.has(category.categoryId) && !category.collapsed),
+    ...detailed.filter(
+      (category) => !overstatedIds.has(category.categoryId) && !category.collapsed,
+    ),
     ...detailed.filter((category) => !overstatedIds.has(category.categoryId) && category.collapsed),
   ];
 
@@ -119,8 +119,18 @@ export function calculateMonthSummary(
 }
 
 const MONTH_TITLES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
 ];
 
 /** "2026-11" → "Novembro 2026". */

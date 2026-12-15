@@ -48,13 +48,19 @@ export function applyMoneyInput(currentValue: string, nextText: string): string 
 
   // Compara com o texto exibido antes para saber o que entrou e o que saiu.
   let prefix = 0;
-  while (prefix < previous.length && prefix < nextText.length && previous[prefix] === nextText[prefix]) prefix += 1;
+  while (
+    prefix < previous.length &&
+    prefix < nextText.length &&
+    previous[prefix] === nextText[prefix]
+  )
+    prefix += 1;
   let suffix = 0;
   while (
     suffix < previous.length - prefix &&
     suffix < nextText.length - prefix &&
     previous[previous.length - 1 - suffix] === nextText[nextText.length - 1 - suffix]
-  ) suffix += 1;
+  )
+    suffix += 1;
   const removed = previous.slice(prefix, previous.length - suffix);
   const inserted = nextText.slice(prefix, nextText.length - suffix).replace(/\D/g, '');
 

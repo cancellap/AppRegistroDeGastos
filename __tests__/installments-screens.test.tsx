@@ -105,16 +105,27 @@ describe('Parcelar no lançamento', () => {
     await press(screen.getByLabelText('Parcelar'));
     expect(screen.getByText('Valor total da compra')).toBeTruthy();
     // Como na planilha, a categoria "Parcelas" vem selecionada.
-    expect(screen.getByLabelText('Categoria Parcelas').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByLabelText('Categoria Parcelas').props.accessibilityState.selected).toBe(
+      true,
+    );
     await press(screen.getByLabelText('Parcelar em 3x'));
 
-    expect(screen.getByText(/^3x, a primeira de R\$\s33,33 \(a última de R\$\s33,34\)$/)).toBeTruthy();
+    expect(
+      screen.getByText(/^3x, a primeira de R\$\s33,33 \(a última de R\$\s33,34\)$/),
+    ).toBeTruthy();
     expect(screen.getByText('3 lançamentos · de 12/2026 a 02/2027')).toBeTruthy();
 
     await press(screen.getByLabelText('Salvar gasto'));
-    await waitFor(() => expect(insertInstallmentPurchase).toHaveBeenCalledWith(expect.anything(), {
-      totalCents: 10000, installments: 3, firstNumber: 1, categoryId: 2, date: '2026-12-14', description: 'Fone',
-    }));
+    await waitFor(() =>
+      expect(insertInstallmentPurchase).toHaveBeenCalledWith(expect.anything(), {
+        totalCents: 10000,
+        installments: 3,
+        firstNumber: 1,
+        categoryId: 2,
+        date: '2026-12-14',
+        description: 'Fone',
+      }),
+    );
     expect(insertTransaction).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Parcelamento salvo')).toBeTruthy());
     expect(screen.getByText('3 parcelas, até 02/2027.')).toBeTruthy();
@@ -135,10 +146,12 @@ describe('Parcelar no lançamento', () => {
     expect(screen.getByText('3 lançamentos · de 12/2026 a 02/2027')).toBeTruthy();
 
     await press(screen.getByLabelText('Salvar gasto'));
-    await waitFor(() => expect(insertInstallmentPurchase).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ totalCents: 100000, installments: 10, firstNumber: 8 }),
-    ));
+    await waitFor(() =>
+      expect(insertInstallmentPurchase).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ totalCents: 100000, installments: 10, firstNumber: 8 }),
+      ),
+    );
   });
 
   it('não deixa Parcelar e Repetir todo mês ligados ao mesmo tempo', async () => {
@@ -182,10 +195,21 @@ describe('tela Parcelamentos', () => {
   });
 
   it('mostra o andamento e cancela com segundo toque', async () => {
-    jest.mocked(getInstallmentPlans).mockResolvedValue([
-      tv,
-      { ...tv, id: 8, description: 'Sofá', status: 'cancelled', paidCount: 2, futureCount: 0, futureCents: 0, nextDate: null },
-    ]);
+    jest
+      .mocked(getInstallmentPlans)
+      .mockResolvedValue([
+        tv,
+        {
+          ...tv,
+          id: 8,
+          description: 'Sofá',
+          status: 'cancelled',
+          paidCount: 2,
+          futureCount: 0,
+          futureCents: 0,
+          nextDate: null,
+        },
+      ]);
     jest.mocked(cancelInstallmentPlan).mockResolvedValue(7);
     const screen = await render(<InstallmentsScreen />, { wrapper: WithToast });
 
@@ -194,12 +218,16 @@ describe('tela Parcelamentos', () => {
     expect(screen.getByText('QUITADOS E CANCELADOS')).toBeTruthy();
     expect(screen.getByLabelText('3 de 10 parcelas pagas')).toBeTruthy();
     expect(screen.getByText('Cancelado')).toBeTruthy();
-    expect(plain(screen.getByLabelText(/^Total ainda a pagar/).props.accessibilityLabel)).toBe('Total ainda a pagar R$ 2.100,00');
+    expect(plain(screen.getByLabelText(/^Total ainda a pagar/).props.accessibilityLabel)).toBe(
+      'Total ainda a pagar R$ 2.100,00',
+    );
 
     await press(screen.getByLabelText('Cancelar TV'));
     expect(cancelInstallmentPlan).not.toHaveBeenCalled();
     await press(screen.getByLabelText('Confirmar cancelar TV'));
-    await waitFor(() => expect(cancelInstallmentPlan).toHaveBeenCalledWith(expect.anything(), 7, expect.any(String)));
+    await waitFor(() =>
+      expect(cancelInstallmentPlan).toHaveBeenCalledWith(expect.anything(), 7, expect.any(String)),
+    );
     await waitFor(() => expect(screen.getByText('TV cancelado')).toBeTruthy());
     expect(screen.getByText('7 parcelas futuras removidas; as já pagas continuam.')).toBeTruthy();
   });

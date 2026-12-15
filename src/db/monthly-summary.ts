@@ -8,7 +8,10 @@ import { getFreeToSpend } from './quick-launch';
 import { getMonthlyReport } from './reports';
 
 /** Números do resumo de um mês, comparado com o anterior. Só lê o banco. */
-export async function getMonthlySummaryInput(db: SQLiteDatabase, month: string): Promise<MonthlySummaryInput> {
+export async function getMonthlySummaryInput(
+  db: SQLiteDatabase,
+  month: string,
+): Promise<MonthlySummaryInput> {
   const previousMonth = shiftMonthString(month, -1);
   const [report, previous, savingsIds, plan, free] = await Promise.all([
     getMonthlyReport(db, month),
@@ -29,12 +32,13 @@ export async function getMonthlySummaryInput(db: SQLiteDatabase, month: string):
   for (const category of previous.categories) {
     const current = byId.get(category.categoryId);
     if (current) current.previousCents = category.totalCents;
-    else byId.set(category.categoryId, {
-      name: category.categoryName,
-      spentCents: 0,
-      previousCents: category.totalCents,
-      savings: savingsIds.has(category.categoryId),
-    });
+    else
+      byId.set(category.categoryId, {
+        name: category.categoryName,
+        spentCents: 0,
+        previousCents: category.totalCents,
+        savings: savingsIds.has(category.categoryId),
+      });
   }
   return {
     month,

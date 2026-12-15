@@ -68,7 +68,12 @@ describe('datas das mensalidades', () => {
 
   it('percorre meses virando o ano', () => {
     expect(nextMonth('2026-12')).toBe('2027-01');
-    expect(monthsBetween('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
+    expect(monthsBetween('2026-11', '2027-02')).toEqual([
+      '2026-11',
+      '2026-12',
+      '2027-01',
+      '2027-02',
+    ]);
     expect(monthsBetween('2027-03', '2027-02')).toEqual([]);
   });
 
@@ -112,8 +117,9 @@ describe('mensalidades (Card 05)', () => {
       DELETE FROM schema_migrations WHERE name = '015_repair_recurring_occurrences';
       INSERT INTO schema_migrations (name) VALUES ('010_recurring_expenses');
     `);
-    await expect(insertRecurringTransaction(sqlite.db, 11000, 1, '2026-12-14', 'Claude'))
-      .rejects.toThrow(/recurrence_id/);
+    await expect(
+      insertRecurringTransaction(sqlite.db, 11000, 1, '2026-12-14', 'Claude'),
+    ).rejects.toThrow(/recurrence_id/);
 
     await initializeDatabase(sqlite.db);
 
@@ -123,20 +129,33 @@ describe('mensalidades (Card 05)', () => {
     ]);
     expect(await applyRecurringExpenses(sqlite.db, '2026-12')).toBe(0);
     // Os dados do protótipo ficam guardados à parte, e ele sai da lista de migrações.
-    expect(await sqlite.db.getAllAsync('SELECT rule_id AS ruleId, month FROM recurring_occurrences_prototipo'))
-      .toEqual([{ ruleId: 1, month: '2026-11' }]);
-    expect(await sqlite.db.getAllAsync(
-      "SELECT name FROM schema_migrations WHERE name IN ('010_recurring_expenses', '015_repair_recurring_occurrences')",
-    )).toEqual([{ name: '015_repair_recurring_occurrences' }]);
+    expect(
+      await sqlite.db.getAllAsync(
+        'SELECT rule_id AS ruleId, month FROM recurring_occurrences_prototipo',
+      ),
+    ).toEqual([{ ruleId: 1, month: '2026-11' }]);
+    expect(
+      await sqlite.db.getAllAsync(
+        "SELECT name FROM schema_migrations WHERE name IN ('010_recurring_expenses', '015_repair_recurring_occurrences')",
+      ),
+    ).toEqual([{ name: '015_repair_recurring_occurrences' }]);
   });
 
   it('o gasto lançado com "Repetir todo mês" já é a ocorrência do mês', async () => {
     const id = await insertRecurringTransaction(sqlite.db, 3990, 1, '2026-12-10', ' Netflix ');
 
-    expect(await getRecurringExpenses(sqlite.db)).toEqual([expect.objectContaining({
-      id, description: 'Netflix', valueCents: 3990, categoryId: 1, day: 10,
-      startMonth: '2026-12', status: 'active', lastMonth: '2026-12',
-    })]);
+    expect(await getRecurringExpenses(sqlite.db)).toEqual([
+      expect.objectContaining({
+        id,
+        description: 'Netflix',
+        valueCents: 3990,
+        categoryId: 1,
+        day: 10,
+        startMonth: '2026-12',
+        status: 'active',
+        lastMonth: '2026-12',
+      }),
+    ]);
     expect(await applyRecurringExpenses(sqlite.db, '2026-12')).toBe(0);
     expect(await recurringRows()).toEqual([
       { date: '2026-12-10', valueCents: 3990, description: 'Netflix' },
@@ -177,11 +196,21 @@ describe('mensalidades (Card 05)', () => {
     const [launched] = await getTransactions(sqlite.db);
     await updateTransaction(sqlite.db, launched.id, 9999, 2, '2026-12-20', 'Outro');
 
-    expect((await getRecurringExpenses(sqlite.db))[0]).toEqual(expect.objectContaining({
-      valueCents: 1500, categoryId: 1, day: 5, description: 'Spotify',
-    }));
+    expect((await getRecurringExpenses(sqlite.db))[0]).toEqual(
+      expect.objectContaining({
+        valueCents: 1500,
+        categoryId: 1,
+        day: 5,
+        description: 'Spotify',
+      }),
+    );
 
-    await updateRecurringExpense(sqlite.db, id, { valueCents: 2190, categoryId: 2, day: 8, description: 'Spotify Duo' });
+    await updateRecurringExpense(sqlite.db, id, {
+      valueCents: 2190,
+      categoryId: 2,
+      day: 8,
+      description: 'Spotify Duo',
+    });
     await applyRecurringExpenses(sqlite.db, '2027-01');
 
     expect(await recurringRows()).toEqual([
@@ -214,10 +243,18 @@ describe('mensalidades (Card 05)', () => {
     ]);
     // Encerrada não volta a ficar ativa nem aceita edição.
     await resumeRecurringExpense(sqlite.db, id, '2027-04');
-    await updateRecurringExpense(sqlite.db, id, { valueCents: 1, categoryId: 1, day: 1, description: null });
-    expect((await getRecurringExpenses(sqlite.db))[0]).toEqual(expect.objectContaining({
-      status: 'ended', valueCents: 1000,
-    }));
+    await updateRecurringExpense(sqlite.db, id, {
+      valueCents: 1,
+      categoryId: 1,
+      day: 1,
+      description: null,
+    });
+    expect((await getRecurringExpenses(sqlite.db))[0]).toEqual(
+      expect.objectContaining({
+        status: 'ended',
+        valueCents: 1000,
+      }),
+    );
   });
 
   it('não lança em categoria arquivada', async () => {
@@ -248,11 +285,18 @@ describe('mensalidades (Card 05)', () => {
   });
 
   it('valida valor e dia', async () => {
-    await expect(insertRecurringTransaction(sqlite.db, 0, 1, '2026-12-01')).rejects.toThrow(TypeError);
+    await expect(insertRecurringTransaction(sqlite.db, 0, 1, '2026-12-01')).rejects.toThrow(
+      TypeError,
+    );
     const id = await insertRecurringTransaction(sqlite.db, 100, 1, '2026-12-01');
-    await expect(updateRecurringExpense(sqlite.db, id, {
-      valueCents: 100, categoryId: 1, day: 32, description: null,
-    })).rejects.toThrow(TypeError);
+    await expect(
+      updateRecurringExpense(sqlite.db, id, {
+        valueCents: 100,
+        categoryId: 1,
+        day: 32,
+        description: null,
+      }),
+    ).rejects.toThrow(TypeError);
   });
 
   it('a migração preserva gastos e pode rodar de novo', async () => {

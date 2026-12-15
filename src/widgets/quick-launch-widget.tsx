@@ -25,7 +25,11 @@ type Hex = `#${string}`;
  * botão abre o app direto no "Novo gasto" pelo link do app, com a categoria
  * já marcada. Usa os tokens do redesign (lima, cartão arredondado).
  */
-export function QuickLaunchWidget({ categories, freeToSpendCents, dark = false }: QuickLaunchWidgetProps) {
+export function QuickLaunchWidget({
+  categories,
+  freeToSpendCents,
+  dark = false,
+}: QuickLaunchWidgetProps) {
   const palette = Colors[dark ? 'dark' : 'light'];
   return (
     <FlexWidget
@@ -44,7 +48,12 @@ export function QuickLaunchWidget({ categories, freeToSpendCents, dark = false }
         <FlexWidget
           clickAction="OPEN_APP"
           accessibilityLabel={`Livre para gastar ${formatCents(freeToSpendCents)}. Abrir o app`}
-          style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, width: 'match_parent' }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 8,
+            width: 'match_parent',
+          }}
         >
           <TextWidget
             text="Livre para gastar  "
@@ -60,7 +69,9 @@ export function QuickLaunchWidget({ categories, freeToSpendCents, dark = false }
           />
         </FlexWidget>
       ) : null}
-      <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', width: 'match_parent', flexGap: 6 }}>
+      <FlexWidget
+        style={{ flexDirection: 'row', alignItems: 'center', width: 'match_parent', flexGap: 6 }}
+      >
         <FlexWidget
           clickAction="OPEN_URI"
           clickActionData={{ uri: launchUri(APP_SCHEME) }}
@@ -75,7 +86,10 @@ export function QuickLaunchWidget({ categories, freeToSpendCents, dark = false }
             justifyContent: 'center',
           }}
         >
-          <TextWidget text="+ Novo" style={{ fontSize: 15, fontWeight: '700', color: palette.onAccent as Hex }} />
+          <TextWidget
+            text="+ Novo"
+            style={{ fontSize: 15, fontWeight: '700', color: palette.onAccent as Hex }}
+          />
         </FlexWidget>
         {categories.map((category) => (
           <FlexWidget
@@ -96,7 +110,12 @@ export function QuickLaunchWidget({ categories, freeToSpendCents, dark = false }
             }}
           >
             <FlexWidget
-              style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: category.color as Hex }}
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 5,
+                backgroundColor: category.color as Hex,
+              }}
             />
             <TextWidget
               text={category.name}

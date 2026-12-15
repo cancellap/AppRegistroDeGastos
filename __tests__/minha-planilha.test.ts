@@ -48,15 +48,28 @@ class MemorySQLite {
 }
 
 const PLANILHA = [
-  'Transporte', 'Necessidades', 'Celular', 'Cabelo', 'Inglês', 'Outros',
-  'Mensalidades', 'Lazer', 'Poupança', 'Parcelas', 'Internet Casa',
+  'Transporte',
+  'Necessidades',
+  'Celular',
+  'Cabelo',
+  'Inglês',
+  'Outros',
+  'Mensalidades',
+  'Lazer',
+  'Poupança',
+  'Parcelas',
+  'Internet Casa',
 ];
 
 describe('conjunto inicial "Minha planilha"', () => {
   let sqlite: MemorySQLite;
 
-  beforeEach(() => { sqlite = new MemorySQLite(); });
-  afterEach(() => { sqlite.close(); });
+  beforeEach(() => {
+    sqlite = new MemorySQLite();
+  });
+  afterEach(() => {
+    sqlite.close();
+  });
 
   it('cria as onze categorias numa instalação nova, sem duplicar Transporte', async () => {
     await initializeDatabase(sqlite.db);
@@ -121,17 +134,28 @@ describe('conjunto inicial "Minha planilha"', () => {
 
   it('arquivar tira a categoria do lançamento sem perder gasto nem planejado', async () => {
     await initializeDatabase(sqlite.db);
-    const lazer = (await getActiveCategories(sqlite.db)).find((category) => category.name === 'Lazer')!;
+    const lazer = (await getActiveCategories(sqlite.db)).find(
+      (category) => category.name === 'Lazer',
+    )!;
     await insertTransaction(sqlite.db, 4500, lazer.id, '2026-11-10');
     await setMonthlyBudget(sqlite.db, '2026-11', lazer.id, 20000);
 
     await archiveCategory(sqlite.db, lazer.id);
 
-    expect((await getActiveCategories(sqlite.db)).some((category) => category.id === lazer.id)).toBe(false);
-    expect(await sqlite.getFirstAsync('SELECT value_cents FROM transactions WHERE category_id = ?', lazer.id))
-      .toEqual({ value_cents: 4500 });
-    expect(await sqlite.getFirstAsync(
-      "SELECT planned_cents FROM monthly_budgets WHERE month = '2026-11' AND category_id = ?", lazer.id,
-    )).toEqual({ planned_cents: 20000 });
+    expect(
+      (await getActiveCategories(sqlite.db)).some((category) => category.id === lazer.id),
+    ).toBe(false);
+    expect(
+      await sqlite.getFirstAsync(
+        'SELECT value_cents FROM transactions WHERE category_id = ?',
+        lazer.id,
+      ),
+    ).toEqual({ value_cents: 4500 });
+    expect(
+      await sqlite.getFirstAsync(
+        "SELECT planned_cents FROM monthly_budgets WHERE month = '2026-11' AND category_id = ?",
+        lazer.id,
+      ),
+    ).toEqual({ planned_cents: 20000 });
   });
 });

@@ -48,9 +48,33 @@ async function type(element: Element, text: string) {
   });
 }
 
-const jantar: Debt = { id: 1, kind: 'owed', person: 'Ana', description: 'Jantar', amountCents: 8000, date: '2026-11-20', settledAt: null };
-const uber: Debt = { id: 2, kind: 'owe', person: 'Bia', description: null, amountCents: 2500, date: '2026-12-01', settledAt: null };
-const show: Debt = { id: 3, kind: 'owed', person: 'Caio', description: 'Show', amountCents: 15000, date: '2026-09-01', settledAt: '2026-10-01' };
+const jantar: Debt = {
+  id: 1,
+  kind: 'owed',
+  person: 'Ana',
+  description: 'Jantar',
+  amountCents: 8000,
+  date: '2026-11-20',
+  settledAt: null,
+};
+const uber: Debt = {
+  id: 2,
+  kind: 'owe',
+  person: 'Bia',
+  description: null,
+  amountCents: 2500,
+  date: '2026-12-01',
+  settledAt: null,
+};
+const show: Debt = {
+  id: 3,
+  kind: 'owed',
+  person: 'Caio',
+  description: 'Show',
+  amountCents: 15000,
+  date: '2026-09-01',
+  settledAt: '2026-10-01',
+};
 
 beforeEach(() => {
   jest.mocked(getDebts).mockResolvedValue([]);
@@ -77,9 +101,15 @@ describe('aba Pendências', () => {
     const screen = await render(<PendingScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Jantar')).toBeTruthy());
 
-    expect(plain(screen.getByLabelText(/^Total que me devem/).props.accessibilityLabel)).toBe('Total que me devem R$ 80,00');
-    expect(plain(screen.getByLabelText(/^Total que eu devo/).props.accessibilityLabel)).toBe('Total que eu devo R$ 25,00');
-    expect(plain(screen.getByLabelText(/^Saldo a receber/).props.accessibilityLabel)).toBe('Saldo a receber R$ 55,00');
+    expect(plain(screen.getByLabelText(/^Total que me devem/).props.accessibilityLabel)).toBe(
+      'Total que me devem R$ 80,00',
+    );
+    expect(plain(screen.getByLabelText(/^Total que eu devo/).props.accessibilityLabel)).toBe(
+      'Total que eu devo R$ 25,00',
+    );
+    expect(plain(screen.getByLabelText(/^Saldo a receber/).props.accessibilityLabel)).toBe(
+      'Saldo a receber R$ 55,00',
+    );
     expect(screen.getByText('EM ABERTO')).toBeTruthy();
     expect(plain(screen.getByText(/^Te deve/).props.children)).toBe('Te deve R$ 80,00');
     expect(plain(screen.getByText(/^Você deve/).props.children)).toBe('Você deve R$ 25,00');
@@ -103,9 +133,15 @@ describe('aba Pendências', () => {
     await type(screen.getByLabelText('Descrição da pendência'), 'Pizza');
     await press(screen.getByLabelText('Salvar pendência'));
 
-    await waitFor(() => expect(insertDebt).toHaveBeenCalledWith(expect.anything(), {
-      kind: 'owe', person: 'Ana', description: 'Pizza', amountCents: 1250, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    }));
+    await waitFor(() =>
+      expect(insertDebt).toHaveBeenCalledWith(expect.anything(), {
+        kind: 'owe',
+        person: 'Ana',
+        description: 'Pizza',
+        amountCents: 1250,
+        date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      }),
+    );
   });
 
   it('valida pessoa e valor antes de salvar', async () => {
@@ -128,7 +164,9 @@ describe('aba Pendências', () => {
     await waitFor(() => expect(screen.getByText('Jantar')).toBeTruthy());
 
     await press(screen.getByLabelText('Marcar Jantar de Ana como quitado'));
-    await waitFor(() => expect(settleDebt).toHaveBeenCalledWith(expect.anything(), 1, expect.any(String)));
+    await waitFor(() =>
+      expect(settleDebt).toHaveBeenCalledWith(expect.anything(), 1, expect.any(String)),
+    );
     await waitFor(() => expect(screen.getByText('Jantar (Ana) quitado.')).toBeTruthy());
     await press(screen.getByLabelText('Desfazer'));
     await waitFor(() => expect(reopenDebt).toHaveBeenCalledWith(expect.anything(), 1));
@@ -143,9 +181,15 @@ describe('aba Pendências', () => {
     expect(screen.getByLabelText('Valor da pendência').props.value).toBe('R$ 25,00');
     await type(screen.getByLabelText('Valor da pendência'), '30,00');
     await press(screen.getByLabelText('Salvar alterações da pendência'));
-    await waitFor(() => expect(updateDebt).toHaveBeenCalledWith(expect.anything(), 2, {
-      kind: 'owe', person: 'Bia', description: '', amountCents: 3000, date: '2026-12-01',
-    }));
+    await waitFor(() =>
+      expect(updateDebt).toHaveBeenCalledWith(expect.anything(), 2, {
+        kind: 'owe',
+        person: 'Bia',
+        description: '',
+        amountCents: 3000,
+        date: '2026-12-01',
+      }),
+    );
 
     await press(screen.getByLabelText('Excluir Eu devo de Bia'));
     await waitFor(() => expect(deleteDebt).toHaveBeenCalledWith(expect.anything(), 2));

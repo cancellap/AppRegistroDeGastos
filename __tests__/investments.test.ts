@@ -60,7 +60,7 @@ class MemorySQLite {
   }
 }
 
-const plain = (text: string) => text.replace(/\u00a0/g, " ");
+const plain = (text: string) => text.replace(/\u00a0/g, ' ');
 
 describe('cálculos do investimento (funções puras)', () => {
   it('aceite: aportes 1.000 + 500, retirada 200 e valor atual 1.400', () => {
@@ -84,7 +84,10 @@ describe('cálculos do investimento (funções puras)', () => {
   });
 
   it('sem atualização não há valor atual nem rendimento', () => {
-    const summary = summarizeInvestment([{ kind: 'deposit', amountCents: 500, date: '2026-12-01' }], []);
+    const summary = summarizeInvestment(
+      [{ kind: 'deposit', amountCents: 500, date: '2026-12-01' }],
+      [],
+    );
     expect(summary.currentCents).toBeNull();
     expect(summary.yieldCents).toBeNull();
     expect(summary.movementsAfterValuation).toBe(1);
@@ -97,24 +100,32 @@ describe('cálculos do investimento (funções puras)', () => {
         { kind: 'deposit', amountCents: 100, date: '2026-12-05' },
         { kind: 'withdrawal', amountCents: 50, date: '2026-12-09' },
       ],
-      [{ id: 1, valueCents: 100, date: '2026-12-01' }, { id: 2, valueCents: 210, date: '2026-12-05' }],
+      [
+        { id: 1, valueCents: 100, date: '2026-12-01' },
+        { id: 2, valueCents: 210, date: '2026-12-05' },
+      ],
     );
     expect(summary.movementsAfterValuation).toBe(1);
     expect(summary.yieldCents).toBe(210 - 150);
   });
 
   it('valor atual é a atualização mais recente (no mesmo dia, a última registrada)', () => {
-    expect(latestValuation([
-      { id: 3, valueCents: 1, date: '2026-11-01' },
-      { id: 1, valueCents: 2, date: '2026-12-01' },
-      { id: 2, valueCents: 3, date: '2026-12-01' },
-    ])?.valueCents).toBe(3);
+    expect(
+      latestValuation([
+        { id: 3, valueCents: 1, date: '2026-11-01' },
+        { id: 1, valueCents: 2, date: '2026-12-01' },
+        { id: 2, valueCents: 3, date: '2026-12-01' },
+      ])?.valueCents,
+    ).toBe(3);
     expect(latestValuation([])).toBeNull();
   });
 
   it('rendimento negativo e retirada maior que os aportes', () => {
     const summary = summarizeInvestment(
-      [{ kind: 'deposit', amountCents: 1000, date: '2026-01-01' }, { kind: 'withdrawal', amountCents: 1500, date: '2026-02-01' }],
+      [
+        { kind: 'deposit', amountCents: 1000, date: '2026-01-01' },
+        { kind: 'withdrawal', amountCents: 1500, date: '2026-02-01' },
+      ],
       [{ id: 1, valueCents: 0, date: '2026-03-01' }],
     );
     expect(summary.investedCents).toBe(-500);
@@ -176,9 +187,17 @@ describe('painel (funções puras)', () => {
   it('barra investido x rendimento', () => {
     expect(comparisonBar(0, 0)).toBeNull();
     expect(comparisonBar(100000, 0)).toEqual({ keptPercent: 100, gainPercent: 0, lossPercent: 0 });
-    expect(comparisonBar(75000, 25000)).toEqual({ keptPercent: 75, gainPercent: 25, lossPercent: 0 });
+    expect(comparisonBar(75000, 25000)).toEqual({
+      keptPercent: 75,
+      gainPercent: 25,
+      lossPercent: 0,
+    });
     expect(comparisonBar(100000, 1)?.gainPercent).toBe(2);
-    expect(comparisonBar(100000, -10000)).toEqual({ keptPercent: 90, gainPercent: 0, lossPercent: 10 });
+    expect(comparisonBar(100000, -10000)).toEqual({
+      keptPercent: 90,
+      gainPercent: 0,
+      lossPercent: 10,
+    });
     expect(comparisonBar(100000, -200000)?.lossPercent).toBe(100);
   });
 });
@@ -198,7 +217,9 @@ describe('investimentos no banco', () => {
   it('cria, renomeia, arquiva e restaura sem nomes repetidos', async () => {
     const caixinha = await createInvestment(db, '  Caixinha  ');
     const bitcoin = await createInvestment(db, 'Bitcoin');
-    await expect(createInvestment(db, 'caixinha')).rejects.toThrow('Já existe um investimento com esse nome.');
+    await expect(createInvestment(db, 'caixinha')).rejects.toThrow(
+      'Já existe um investimento com esse nome.',
+    );
     await expect(createInvestment(db, '   ')).rejects.toThrow('Informe o nome do investimento.');
     await expect(renameInvestment(db, bitcoin, 'CAIXINHA')).rejects.toThrow('Já existe');
 
@@ -211,20 +232,44 @@ describe('investimentos no banco', () => {
     ]);
 
     await restoreInvestment(db, caixinha);
-    expect((await getInvestments(db)).map((item) => item.name)).toEqual(['Caixinha Nubank', 'Bitcoin']);
+    expect((await getInvestments(db)).map((item) => item.name)).toEqual([
+      'Caixinha Nubank',
+      'Bitcoin',
+    ]);
   });
 
   it('aceite: registra vários movimentos no mesmo mês e calcula total investido e rendimento', async () => {
     const id = await createInvestment(db, 'Caixinha');
-    await insertMovement(db, id, { kind: 'deposit', amountCents: 100000, date: '2026-12-02', note: null });
-    await insertMovement(db, id, { kind: 'deposit', amountCents: 50000, date: '2026-12-10', note: ' 13º ' });
-    await insertMovement(db, id, { kind: 'withdrawal', amountCents: 20000, date: '2026-12-11', note: '' });
+    await insertMovement(db, id, {
+      kind: 'deposit',
+      amountCents: 100000,
+      date: '2026-12-02',
+      note: null,
+    });
+    await insertMovement(db, id, {
+      kind: 'deposit',
+      amountCents: 50000,
+      date: '2026-12-10',
+      note: ' 13º ',
+    });
+    await insertMovement(db, id, {
+      kind: 'withdrawal',
+      amountCents: 20000,
+      date: '2026-12-11',
+      note: '',
+    });
     await insertValuation(db, id, 140000, '2026-12-12');
 
     const detail = await getInvestment(db, id);
-    expect(detail?.summary).toEqual(expect.objectContaining({
-      depositsCents: 150000, withdrawnCents: 20000, investedCents: 130000, currentCents: 140000, yieldCents: 10000,
-    }));
+    expect(detail?.summary).toEqual(
+      expect.objectContaining({
+        depositsCents: 150000,
+        withdrawnCents: 20000,
+        investedCents: 130000,
+        currentCents: 140000,
+        yieldCents: 10000,
+      }),
+    );
     expect(detail?.movements.map((movement) => [movement.date, movement.note])).toEqual([
       ['2026-12-11', null],
       ['2026-12-10', '13º'],
@@ -235,10 +280,27 @@ describe('investimentos no banco', () => {
 
   it('edita e exclui movimentos', async () => {
     const id = await createInvestment(db, 'Bitcoin');
-    const movement = await insertMovement(db, id, { kind: 'deposit', amountCents: 1000, date: '2026-12-01', note: null });
-    await updateMovement(db, movement, { kind: 'withdrawal', amountCents: 300, date: '2026-12-03', note: 'Venda' });
+    const movement = await insertMovement(db, id, {
+      kind: 'deposit',
+      amountCents: 1000,
+      date: '2026-12-01',
+      note: null,
+    });
+    await updateMovement(db, movement, {
+      kind: 'withdrawal',
+      amountCents: 300,
+      date: '2026-12-03',
+      note: 'Venda',
+    });
     expect((await getInvestment(db, id))?.movements).toEqual([
-      { id: movement, investmentId: id, kind: 'withdrawal', amountCents: 300, date: '2026-12-03', note: 'Venda' },
+      {
+        id: movement,
+        investmentId: id,
+        kind: 'withdrawal',
+        amountCents: 300,
+        date: '2026-12-03',
+        note: 'Venda',
+      },
     ]);
     await deleteMovement(db, movement);
     expect((await getInvestment(db, id))?.movements).toEqual([]);
@@ -259,10 +321,20 @@ describe('investimentos no banco', () => {
 
   it('guarda o histórico de valor e usa o mais recente; avisa movimento posterior', async () => {
     const id = await createInvestment(db, 'Caixinha');
-    await insertMovement(db, id, { kind: 'deposit', amountCents: 1000, date: '2026-11-01', note: null });
+    await insertMovement(db, id, {
+      kind: 'deposit',
+      amountCents: 1000,
+      date: '2026-11-01',
+      note: null,
+    });
     await insertValuation(db, id, 1010, '2026-11-30');
     const latest = await insertValuation(db, id, 1025, '2026-12-10');
-    await insertMovement(db, id, { kind: 'deposit', amountCents: 500, date: '2026-12-12', note: null });
+    await insertMovement(db, id, {
+      kind: 'deposit',
+      amountCents: 500,
+      date: '2026-12-12',
+      note: null,
+    });
 
     let detail = await getInvestment(db, id);
     expect(detail?.valuations.map((valuation) => valuation.valueCents)).toEqual([1025, 1010]);
@@ -277,7 +349,12 @@ describe('investimentos no banco', () => {
 
   it('arquivar mantém movimentos e histórico', async () => {
     const id = await createInvestment(db, 'Bitcoin');
-    await insertMovement(db, id, { kind: 'deposit', amountCents: 1000, date: '2026-11-01', note: null });
+    await insertMovement(db, id, {
+      kind: 'deposit',
+      amountCents: 1000,
+      date: '2026-11-01',
+      note: null,
+    });
     await insertValuation(db, id, 900, '2026-11-30');
     await archiveInvestment(db, id, '2026-12-14');
     const detail = await getInvestment(db, id);
@@ -289,8 +366,18 @@ describe('investimentos no banco', () => {
   it('aportes e retiradas não alteram os gastos do mês', async () => {
     const before = await getMonthSummary(db, '2026-12');
     const id = await createInvestment(db, 'Caixinha');
-    await insertMovement(db, id, { kind: 'deposit', amountCents: 100000, date: '2026-12-02', note: null });
-    await insertMovement(db, id, { kind: 'withdrawal', amountCents: 5000, date: '2026-12-03', note: null });
+    await insertMovement(db, id, {
+      kind: 'deposit',
+      amountCents: 100000,
+      date: '2026-12-02',
+      note: null,
+    });
+    await insertMovement(db, id, {
+      kind: 'withdrawal',
+      amountCents: 5000,
+      date: '2026-12-03',
+      note: null,
+    });
     expect(await getMonthSummary(db, '2026-12')).toEqual(before);
   });
 });

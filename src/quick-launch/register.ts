@@ -8,8 +8,10 @@ export function registerQuickLaunchWidget(): void {
   if (!quickLaunchSupported) return;
   try {
     /* eslint-disable @typescript-eslint/no-require-imports */
-    const { registerWidgetTaskHandler } = require('react-native-android-widget') as typeof import('react-native-android-widget');
-    const { quickLaunchWidgetTaskHandler } = require('../widgets/task-handler') as typeof import('../widgets/task-handler');
+    const { registerWidgetTaskHandler } =
+      require('react-native-android-widget') as typeof import('react-native-android-widget');
+    const { quickLaunchWidgetTaskHandler } =
+      require('../widgets/task-handler') as typeof import('../widgets/task-handler');
     /* eslint-enable @typescript-eslint/no-require-imports */
     registerWidgetTaskHandler(quickLaunchWidgetTaskHandler);
   } catch {

@@ -55,10 +55,7 @@ export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
 
     await db.withTransactionAsync(async () => {
       await migration.up(db);
-      await db.runAsync(
-        'INSERT INTO schema_migrations (name) VALUES (?)',
-        migration.name,
-      );
+      await db.runAsync('INSERT INTO schema_migrations (name) VALUES (?)', migration.name);
     });
   }
 }

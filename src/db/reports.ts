@@ -18,10 +18,7 @@ export type MonthlyReport = {
  * Busca somente os lançamentos do mês. Datas são comparadas como texto para
  * não introduzir conversões de fuso horário.
  */
-export async function getMonthlyReport(
-  db: SQLiteDatabase,
-  month: string,
-): Promise<MonthlyReport> {
+export async function getMonthlyReport(db: SQLiteDatabase, month: string): Promise<MonthlyReport> {
   const { start: firstDay, end: firstDayOfNextMonth } = monthDateRange(month);
   const total = await db.getFirstAsync<{ totalCents: number | null }>(
     `SELECT COALESCE(SUM(value_cents), 0) AS totalCents

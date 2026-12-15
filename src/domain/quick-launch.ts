@@ -31,9 +31,9 @@ export function pickQuickCategories(
   const active = new Set(activeIds);
   const ranked = usage
     .filter((row) => active.has(row.categoryId) && row.count > 0)
-    .sort((a, b) => b.count - a.count
-      || b.lastDate.localeCompare(a.lastDate)
-      || b.lastId - a.lastId)
+    .sort(
+      (a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate) || b.lastId - a.lastId,
+    )
     .map((row) => row.categoryId);
   const picked = ranked.slice(0, limit);
   for (const id of activeIds) {

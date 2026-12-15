@@ -22,7 +22,9 @@ export function AppLockGate() {
   const colors = useTheme();
   const enabled = useAppLockStore((state) => state.enabled);
   const locked = useAppLockStore((state) => state.locked);
-  const [appState, setAppState] = useState<AppStateStatus>(() => (AppState.currentState ?? 'active') as AppStateStatus);
+  const [appState, setAppState] = useState<AppStateStatus>(
+    () => (AppState.currentState ?? 'active') as AppStateStatus,
+  );
   const [busy, setBusy] = useState(false);
   const backgroundAt = useRef<number | null>(null);
   const prompting = useRef(false);
@@ -79,7 +81,11 @@ export function AppLockGate() {
       accessibilityViewIsModal
     >
       <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-        <AppIcon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} color={colors.onAccent} size={36} />
+        <AppIcon
+          name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
+          color={colors.onAccent}
+          size={36}
+        />
       </View>
       <ThemedText type="subtitle" style={styles.center}>
         Gastos bloqueados

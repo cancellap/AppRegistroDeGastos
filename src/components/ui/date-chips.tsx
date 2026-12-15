@@ -45,7 +45,10 @@ export function DateChips({
               accessibilityState={{ selected }}
               style={[styles.choice, selected && { backgroundColor: colors.accent }]}
             >
-              <ThemedText type="smallBold" style={{ color: selected ? colors.onAccent : colors.textSecondary }}>
+              <ThemedText
+                type="smallBold"
+                style={{ color: selected ? colors.onAccent : colors.textSecondary }}
+              >
                 {option.text}
               </ThemedText>
             </Pressable>
@@ -64,7 +67,11 @@ export function DateChips({
               color={custom ? colors.onAccent : colors.textSecondary}
               size={16}
             />
-            <ThemedText type="smallBold" numberOfLines={1} style={{ color: custom ? colors.onAccent : colors.textSecondary }}>
+            <ThemedText
+              type="smallBold"
+              numberOfLines={1}
+              style={{ color: custom ? colors.onAccent : colors.textSecondary }}
+            >
               {custom ? formatDateForDisplay(value).slice(0, 5) : 'Outro dia'}
             </ThemedText>
           </View>
@@ -86,7 +93,12 @@ export function DateChips({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: Spacing.one, padding: Spacing.one, borderRadius: Radius.medium },
+  row: {
+    flexDirection: 'row',
+    gap: Spacing.one,
+    padding: Spacing.one,
+    borderRadius: Radius.medium,
+  },
   choice: {
     flex: 1,
     minHeight: MinTouch,

@@ -25,7 +25,12 @@ import {
 } from '@/../src/db';
 import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
 import { debtTotals, groupByPerson, type DebtKind } from '@/../src/domain/debts';
-import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/../src/domain/money';
+import {
+  formatCents,
+  formatCentsForInput,
+  isPositiveCents,
+  parseCents,
+} from '@/../src/domain/money';
 import { hideToast, showToast } from '@/../src/feedback/toast';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
@@ -35,7 +40,14 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
-import { Colors, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import {
+  Colors,
+  MaxContentWidth,
+  MinTouch,
+  Radius,
+  ScreenPadding,
+  Spacing,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { reportError } from '@/../src/feedback/error-log';
 
@@ -44,7 +56,11 @@ const KIND_OPTIONS: { kind: DebtKind; label: string }[] = [
   { kind: 'owe', label: 'Eu devo' },
 ];
 
-const RECEIVE_ICON = { ios: 'arrow.down.left', android: 'call_received', web: 'call_received' } as const;
+const RECEIVE_ICON = {
+  ios: 'arrow.down.left',
+  android: 'call_received',
+  web: 'call_received',
+} as const;
 const PAY_ICON = { ios: 'arrow.up.right', android: 'call_made', web: 'call_made' } as const;
 
 type Form = {
@@ -97,20 +113,28 @@ export default function PendingScreen() {
     }
   }, [db]);
 
-  useFocusEffect(useCallback(() => {
-    void load();
-  }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   // O "Desfazer" é desta tela: ao sair dela, o aviso vai junto.
-  useEffect(() => () => {
-    if (undoToast.current !== null) hideToast(undoToast.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (undoToast.current !== null) hideToast(undoToast.current);
+    },
+    [],
+  );
 
   function offerUndo(next: Undo) {
     undoToast.current = showToast({
       message: next.text,
       duration: 6000,
-      action: { label: 'Desfazer', onPress: () => void act(next.run, 'Não foi possível desfazer.') },
+      action: {
+        label: 'Desfazer',
+        onPress: () => void act(next.run, 'Não foi possível desfazer.'),
+      },
     });
   }
 
@@ -164,11 +188,15 @@ export default function PendingScreen() {
       amountCents: cents,
       date: current?.date ?? localDateString(),
     };
-    await act(async () => {
-      if (form.id) await updateDebt(db, form.id, input);
-      else await insertDebt(db, input);
-      setForm(null);
-    }, 'Não foi possível salvar. Tente novamente.', form.id ? 'Pendência atualizada' : 'Pendência salva');
+    await act(
+      async () => {
+        if (form.id) await updateDebt(db, form.id, input);
+        else await insertDebt(db, input);
+        setForm(null);
+      },
+      'Não foi possível salvar. Tente novamente.',
+      form.id ? 'Pendência atualizada' : 'Pendência salva',
+    );
   }
 
   function settle(debt: Debt) {
@@ -212,7 +240,11 @@ export default function PendingScreen() {
   if (loading) {
     return (
       <ThemedView style={styles.container}>
-        <ActivityIndicator accessibilityLabel="Carregando pendências" color={colors.text} style={styles.loader} />
+        <ActivityIndicator
+          accessibilityLabel="Carregando pendências"
+          color={colors.text}
+          style={styles.loader}
+        />
       </ThemedView>
     );
   }
@@ -220,8 +252,13 @@ export default function PendingScreen() {
   function renderForm(current: Form) {
     return (
       <Card style={styles.form}>
-        <ThemedText type="subtitle">{current.id ? 'Editar pendência' : 'Nova pendência'}</ThemedText>
-        <View style={[styles.segment, { backgroundColor: colors.background }]} accessibilityRole="radiogroup">
+        <ThemedText type="subtitle">
+          {current.id ? 'Editar pendência' : 'Nova pendência'}
+        </ThemedText>
+        <View
+          style={[styles.segment, { backgroundColor: colors.background }]}
+          accessibilityRole="radiogroup"
+        >
           {KIND_OPTIONS.map((option) => {
             const selected = current.kind === option.kind;
             return (
@@ -254,7 +291,10 @@ export default function PendingScreen() {
         </ThemedText>
         <TextInput
           value={current.person}
-          onChangeText={(person) => { setForm({ ...current, person }); setError(''); }}
+          onChangeText={(person) => {
+            setForm({ ...current, person });
+            setError('');
+          }}
           placeholder="Nome da pessoa"
           placeholderTextColor={colors.textSecondary}
           accessibilityLabel="Pessoa"
@@ -268,10 +308,17 @@ export default function PendingScreen() {
             {personChoices.map((name) => (
               <Pressable
                 key={name}
-                onPress={() => { setForm({ ...current, person: name }); setError(''); }}
+                onPress={() => {
+                  setForm({ ...current, person: name });
+                  setError('');
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Usar ${name}`}
-                style={({ pressed }) => [styles.chip, { backgroundColor: colors.background }, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.chip,
+                  { backgroundColor: colors.background },
+                  pressed && styles.pressed,
+                ]}
               >
                 <ThemedText type="small">{name}</ThemedText>
               </Pressable>
@@ -279,11 +326,16 @@ export default function PendingScreen() {
           </View>
         ) : null}
 
-        <ThemedText type="smallBold" themeColor="textSecondary" style={fieldStyles.label}>Valor</ThemedText>
+        <ThemedText type="smallBold" themeColor="textSecondary" style={fieldStyles.label}>
+          Valor
+        </ThemedText>
         <MoneyInput
           ref={valueRef}
           value={current.value}
-          onChangeText={(value) => { setForm({ ...current, value }); setError(''); }}
+          onChangeText={(value) => {
+            setForm({ ...current, value });
+            setError('');
+          }}
           accessibilityLabel="Valor da pendência"
           style={[fieldStyles.input, { backgroundColor: colors.background, color: colors.text }]}
         />
@@ -303,7 +355,14 @@ export default function PendingScreen() {
         />
 
         <View style={styles.formActions}>
-          <Button variant="ghost" label="Cancelar" onPress={() => { setForm(null); setError(''); }} />
+          <Button
+            variant="ghost"
+            label="Cancelar"
+            onPress={() => {
+              setForm(null);
+              setError('');
+            }}
+          />
           <Button
             variant="primary"
             label={current.id ? 'Salvar alterações' : 'Salvar'}
@@ -323,16 +382,34 @@ export default function PendingScreen() {
     return (
       <View
         key={debt.id}
-        style={[styles.item, !isLast && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}
+        style={[
+          styles.item,
+          !isLast && {
+            borderBottomColor: colors.border,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+          },
+        ]}
       >
         <View style={styles.itemRow}>
-          <View style={[styles.kindBubble, { backgroundColor: owed ? colors.dataSoft : colors.background }]}>
-            <AppIcon name={owed ? RECEIVE_ICON : PAY_ICON} color={owed ? colors.data : colors.textSecondary} size={18} />
+          <View
+            style={[
+              styles.kindBubble,
+              { backgroundColor: owed ? colors.dataSoft : colors.background },
+            ]}
+          >
+            <AppIcon
+              name={owed ? RECEIVE_ICON : PAY_ICON}
+              color={owed ? colors.data : colors.textSecondary}
+              size={18}
+            />
           </View>
           <View style={styles.itemText}>
-            <ThemedText type="smallBold" numberOfLines={1}>{name}</ThemedText>
+            <ThemedText type="smallBold" numberOfLines={1}>
+              {name}
+            </ThemedText>
             <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-              {owed ? 'Me deve' : 'Eu devo'} · {debt.settledAt
+              {owed ? 'Me deve' : 'Eu devo'} ·{' '}
+              {debt.settledAt
                 ? `quitado em ${formatDateForDisplay(debt.settledAt)}`
                 : `desde ${formatDateForDisplay(debt.date)}`}
             </ThemedText>
@@ -386,7 +463,10 @@ export default function PendingScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <ThemedText type="title">Pendências</ThemedText>
 
@@ -405,7 +485,9 @@ export default function PendingScreen() {
               </ThemedText>
               <View style={styles.heroStats}>
                 <View style={styles.heroStat}>
-                  <ThemedText type="caption" style={styles.onAccentMuted}>Me devem</ThemedText>
+                  <ThemedText type="caption" style={styles.onAccentMuted}>
+                    Me devem
+                  </ThemedText>
                   <ThemedText
                     type="defaultSemiBold"
                     style={styles.onAccent}
@@ -415,7 +497,9 @@ export default function PendingScreen() {
                   </ThemedText>
                 </View>
                 <View style={styles.heroStat}>
-                  <ThemedText type="caption" style={styles.onAccentMuted}>Eu devo</ThemedText>
+                  <ThemedText type="caption" style={styles.onAccentMuted}>
+                    Eu devo
+                  </ThemedText>
                   <ThemedText
                     type="defaultSemiBold"
                     style={styles.onAccent}
@@ -425,13 +509,19 @@ export default function PendingScreen() {
                   </ThemedText>
                 </View>
                 <View style={[styles.heroStat, styles.alignEnd]}>
-                  <ThemedText type="caption" style={styles.onAccentMuted}>Em aberto</ThemedText>
-                  <ThemedText type="defaultSemiBold" style={styles.onAccent}>{totals.openCount}</ThemedText>
+                  <ThemedText type="caption" style={styles.onAccentMuted}>
+                    Em aberto
+                  </ThemedText>
+                  <ThemedText type="defaultSemiBold" style={styles.onAccent}>
+                    {totals.openCount}
+                  </ThemedText>
                 </View>
               </View>
             </View>
 
-            {form ? renderForm(form) : (
+            {form ? (
+              renderForm(form)
+            ) : (
               <Button
                 variant="primary"
                 large
@@ -442,13 +532,19 @@ export default function PendingScreen() {
             )}
 
             {error ? (
-              <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText>
+              <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>
+                {error}
+              </ThemedText>
             ) : null}
 
             {debts.length === 0 && !form ? (
               <Card style={styles.empty}>
                 <View style={[styles.badge, { backgroundColor: colors.dataSoft }]}>
-                  <AppIcon name={{ ios: 'person.2', android: 'group', web: 'group' }} color={colors.data} size={26} />
+                  <AppIcon
+                    name={{ ios: 'person.2', android: 'group', web: 'group' }}
+                    color={colors.data}
+                    size={26}
+                  />
                 </View>
                 <ThemedText type="defaultSemiBold">Nada pendente</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
@@ -459,19 +555,29 @@ export default function PendingScreen() {
 
             {groups.length > 0 ? (
               <View style={styles.section}>
-                <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>EM ABERTO</ThemedText>
+                <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+                  EM ABERTO
+                </ThemedText>
                 {groups.map((group) => (
                   <Card key={group.person} style={styles.group}>
                     <View style={styles.groupHeader}>
                       <View style={[styles.avatar, { backgroundColor: colors.background }]}>
-                        <ThemedText type="defaultSemiBold">{group.person.charAt(0).toLocaleUpperCase('pt-BR')}</ThemedText>
+                        <ThemedText type="defaultSemiBold">
+                          {group.person.charAt(0).toLocaleUpperCase('pt-BR')}
+                        </ThemedText>
                       </View>
                       <View style={styles.itemText}>
-                        <ThemedText type="defaultSemiBold" numberOfLines={1}>{group.person}</ThemedText>
-                        <ThemedText type="small" themeColor="textSecondary">{personBalanceText(group.balanceCents)}</ThemedText>
+                        <ThemedText type="defaultSemiBold" numberOfLines={1}>
+                          {group.person}
+                        </ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {personBalanceText(group.balanceCents)}
+                        </ThemedText>
                       </View>
                     </View>
-                    {group.items.map((debt, index) => renderDebt(debt, index === group.items.length - 1))}
+                    {group.items.map((debt, index) =>
+                      renderDebt(debt, index === group.items.length - 1),
+                    )}
                   </Card>
                 ))}
               </View>
@@ -483,16 +589,24 @@ export default function PendingScreen() {
                   onPress={() => setShowSettled((value) => !value)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showSettled }}
-                  accessibilityLabel={showSettled ? 'Ocultar quitados' : `Ver quitados (${settled.length})`}
+                  accessibilityLabel={
+                    showSettled ? 'Ocultar quitados' : `Ver quitados (${settled.length})`
+                  }
                   style={styles.sectionToggle}
                 >
-                  <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+                  <ThemedText
+                    type="smallBold"
+                    themeColor="textSecondary"
+                    style={styles.sectionTitle}
+                  >
                     QUITADOS ({settled.length})
                   </ThemedText>
                   <AppIcon
-                    name={showSettled
-                      ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
-                      : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
+                    name={
+                      showSettled
+                        ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
+                        : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }
+                    }
                     color={colors.textSecondary}
                     size={18}
                   />
@@ -501,7 +615,9 @@ export default function PendingScreen() {
                   <Card style={[styles.group, styles.settled]}>
                     {settled.map((debt, index) => (
                       <View key={debt.id}>
-                        <ThemedText type="caption" themeColor="textSecondary">{debt.person}</ThemedText>
+                        <ThemedText type="caption" themeColor="textSecondary">
+                          {debt.person}
+                        </ThemedText>
                         {renderDebt(debt, index === settled.length - 1)}
                       </View>
                     ))}
@@ -539,7 +655,12 @@ const styles = StyleSheet.create({
   heroStat: { flex: 1 },
   alignEnd: { alignItems: 'flex-end' },
   form: { gap: Spacing.two },
-  segment: { flexDirection: 'row', borderRadius: Radius.pill, padding: Spacing.one, marginTop: Spacing.one },
+  segment: {
+    flexDirection: 'row',
+    borderRadius: Radius.pill,
+    padding: Spacing.one,
+    marginTop: Spacing.one,
+  },
   segmentOption: {
     flex: 1,
     minHeight: MinTouch,
@@ -550,9 +671,19 @@ const styles = StyleSheet.create({
     gap: Spacing.one + 2,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { minHeight: MinTouch, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center' },
+  chip: {
+    minHeight: MinTouch,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.7 },
-  formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.two },
+  formActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
   saveButton: { minWidth: 140 },
   empty: { alignItems: 'center', gap: Spacing.two, padding: Spacing.four },
   badge: {
@@ -566,16 +697,43 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center', maxWidth: 300 },
   section: { gap: Spacing.two },
   sectionTitle: { letterSpacing: 0.8 },
-  sectionToggle: { minHeight: MinTouch, flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  sectionToggle: {
+    minHeight: MinTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
   group: { gap: Spacing.one },
   settled: { opacity: 0.85 },
-  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingBottom: Spacing.one },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingBottom: Spacing.one,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   item: { paddingVertical: Spacing.two, gap: Spacing.two },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  kindBubble: { width: 36, height: 36, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
+  kindBubble: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.small,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   itemText: { flex: 1, gap: 2 },
   amount: { fontVariant: ['tabular-nums'] },
-  itemActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingLeft: 36 + Spacing.three },
+  itemActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingLeft: 36 + Spacing.three,
+  },
   smallButton: { paddingHorizontal: Spacing.three },
 });

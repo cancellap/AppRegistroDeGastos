@@ -4,7 +4,17 @@
  * feriados estaduais e municipais também não. Sábado não conta.
  */
 
-const FIXED_HOLIDAYS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
+const FIXED_HOLIDAYS = [
+  '01-01',
+  '04-21',
+  '05-01',
+  '09-07',
+  '10-12',
+  '11-02',
+  '11-15',
+  '11-20',
+  '12-25',
+];
 
 function pad(value: number): string {
   return String(value).padStart(2, '0');
@@ -48,7 +58,8 @@ export function isBusinessDay(date: string): boolean {
 
 /** O n-ésimo dia útil do mês (AAAA-MM), como AAAA-MM-DD. */
 export function nthBusinessDay(month: string, n: number): string {
-  if (!Number.isInteger(n) || n < 1 || n > 18) throw new RangeError('Informe de 1 a 18 dias úteis.');
+  if (!Number.isInteger(n) || n < 1 || n > 18)
+    throw new RangeError('Informe de 1 a 18 dias úteis.');
   const [year, monthNumber] = month.split('-').map(Number);
   let count = 0;
   for (let day = 1; day <= 31; day += 1) {

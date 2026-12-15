@@ -87,7 +87,9 @@ export default function ChartsScreen() {
 
   const withSpending = history.filter((point) => point.spentCents > 0);
   const averageCents = withSpending.length
-    ? Math.round(withSpending.reduce((sum, point) => sum + point.spentCents, 0) / withSpending.length)
+    ? Math.round(
+        withSpending.reduce((sum, point) => sum + point.spentCents, 0) / withSpending.length,
+      )
     : 0;
   const previous = history.length > 1 ? history[history.length - 2] : null;
   const change =
@@ -156,10 +158,17 @@ export default function ChartsScreen() {
                             <ThemedText numberOfLines={1} style={styles.legendName}>
                               {slice.label}
                             </ThemedText>
-                            <ThemedText type="small" themeColor="textSecondary" style={styles.tabular}>
+                            <ThemedText
+                              type="small"
+                              themeColor="textSecondary"
+                              style={styles.tabular}
+                            >
                               {percentLabel(slice.share)}
                             </ThemedText>
-                            <ThemedText type="defaultSemiBold" style={[styles.tabular, styles.legendValue]}>
+                            <ThemedText
+                              type="defaultSemiBold"
+                              style={[styles.tabular, styles.legendValue]}
+                            >
                               {formatCents(slice.cents)}
                             </ThemedText>
                           </>

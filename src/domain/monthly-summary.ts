@@ -8,8 +8,18 @@ import { shiftMonthString } from './month';
 export const SUMMARY_BUSINESS_DAY = 5;
 
 const MONTH_NAMES = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
 ];
 
 export function monthName(month: string): string {
@@ -67,9 +77,10 @@ export function buildMonthlySummary(input: MonthlySummaryInput): SummaryText {
     } else {
       const percent = percentChange(input.spentCents, input.previousCents);
       const direction = input.spentCents > input.previousCents ? 'a mais' : 'a menos';
-      first += percent === 0
-        ? `, quase igual a ${previousName}`
-        : `, ${percent}% ${direction} que ${previousName}`;
+      first +=
+        percent === 0
+          ? `, quase igual a ${previousName}`
+          : `, ${percent}% ${direction} que ${previousName}`;
     }
   }
   parts.push(`${first}.`);
@@ -77,7 +88,10 @@ export function buildMonthlySummary(input: MonthlySummaryInput): SummaryText {
   if (input.previousCents && input.previousCents > 0) {
     const changes = input.categories
       .filter((category) => !category.savings)
-      .map((category) => ({ name: category.name, delta: category.spentCents - category.previousCents }))
+      .map((category) => ({
+        name: category.name,
+        delta: category.spentCents - category.previousCents,
+      }))
       .filter((category) => category.delta !== 0)
       .sort((a, b) => b.delta - a.delta || a.name.localeCompare(b.name, 'pt-BR'));
     const grew = changes[0];
@@ -85,14 +99,18 @@ export function buildMonthlySummary(input: MonthlySummaryInput): SummaryText {
     if (grew && grew.delta > 0) {
       parts.push(`${grew.name} foi o que mais cresceu (+${money(grew.delta)}).`);
     } else if (fell && fell.delta < 0) {
-      parts.push(`Nenhuma categoria cresceu; ${fell.name} foi a que mais caiu (−${money(fell.delta)}).`);
+      parts.push(
+        `Nenhuma categoria cresceu; ${fell.name} foi a que mais caiu (−${money(fell.delta)}).`,
+      );
     }
   }
 
   if (input.plannedCents > 0) {
-    parts.push(input.freeToSpendCents >= 0
-      ? `Ficou ${money(input.freeToSpendCents)} dentro do planejado.`
-      : `Passou ${money(input.freeToSpendCents)} do planejado.`);
+    parts.push(
+      input.freeToSpendCents >= 0
+        ? `Ficou ${money(input.freeToSpendCents)} dentro do planejado.`
+        : `Passou ${money(input.freeToSpendCents)} do planejado.`,
+    );
   }
 
   return { title: `Resumo de ${name}`, body: parts.join(' ') };
@@ -130,7 +148,8 @@ export function planSummaryNotifications(
   for (let offset = 0; planned.length < count; offset += 1) {
     const fireMonth = shiftMonthString(currentMonth, offset);
     const date = nthDay(fireMonth, SUMMARY_BUSINESS_DAY);
-    const passed = date < today || (date === today && (nowHour > hour || (nowHour === hour && nowMinute > 0)));
+    const passed =
+      date < today || (date === today && (nowHour > hour || (nowHour === hour && nowMinute > 0)));
     if (passed) continue;
     const month = shiftMonthString(fireMonth, -1);
     planned.push({ month, date, closed: month < currentMonth });

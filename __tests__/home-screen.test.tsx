@@ -12,7 +12,11 @@ jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  const MockDateTimePicker = ({ onValueChange }: { onValueChange: (event: unknown, date: Date) => void }) =>
+  const MockDateTimePicker = ({
+    onValueChange,
+  }: {
+    onValueChange: (event: unknown, date: Date) => void;
+  }) =>
     React.createElement(
       Pressable,
       {
@@ -30,7 +34,10 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
   };
 });
 
-jest.mock('@/../src/feedback/haptics', () => ({ successHaptic: jest.fn(), errorHaptic: jest.fn() }));
+jest.mock('@/../src/feedback/haptics', () => ({
+  successHaptic: jest.fn(),
+  errorHaptic: jest.fn(),
+}));
 
 let mockSearchParams: { month?: string; categoria?: string } = {};
 jest.mock('expo-router', () => ({
@@ -88,15 +95,21 @@ describe('tela inicial', () => {
     mockSearchParams = { categoria: '2' };
     const screen = await renderLoaded();
 
-    expect(screen.getByLabelText('Categoria Transporte')).toHaveProp('accessibilityState', { selected: true });
-    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', { selected: false });
+    expect(screen.getByLabelText('Categoria Transporte')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', {
+      selected: false,
+    });
   });
 
   it('ignora categoria do link que não está ativa', async () => {
     mockSearchParams = { categoria: '99' };
     const screen = await renderLoaded();
 
-    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', { selected: true });
+    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
   });
 
   it('exibe valor categoria e data em português brasileiro', async () => {
@@ -221,9 +234,13 @@ describe('tela inicial', () => {
   it('mantém Ontem em dois lançamentos seguidos e volta a Hoje depois de mudar o dia', async () => {
     const screen = await renderLoaded();
     const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
-    await act(async () => { fireEvent.press(screen.getByLabelText('Usar Ontem')); });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Usar Ontem'));
+    });
     for (const value of ['1,00', '2,00']) {
-      await act(async () => { fireEvent.changeText(screen.getByLabelText('Valor do gasto'), value); });
+      await act(async () => {
+        fireEvent.changeText(screen.getByLabelText('Valor do gasto'), value);
+      });
       await act(async () => {
         fireEvent.press(screen.getByLabelText('Salvar gasto'));
         await Promise.resolve();
@@ -283,12 +300,14 @@ describe('tela inicial', () => {
       getAllAsync: jest.Mock;
       runAsync: jest.Mock;
     };
-    db.getAllAsync.mockImplementation(async (sql: string) => sql.includes('lower(t.description)')
-      ? [{ description: 'uber', categoryId: 2, categoryName: 'Transporte' }]
-      : [
-        { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
-        { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
-      ]);
+    db.getAllAsync.mockImplementation(async (sql: string) =>
+      sql.includes('lower(t.description)')
+        ? [{ description: 'uber', categoryId: 2, categoryName: 'Transporte' }]
+        : [
+            { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+            { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
+          ],
+    );
     const screen = await renderLoaded();
 
     await act(async () => {
@@ -322,7 +341,10 @@ describe('tela inicial', () => {
     });
     expect(db.runAsync).toHaveBeenCalledWith(
       'INSERT INTO transactions (value_cents, category_id, date, description) VALUES (?, ?, ?, ?)',
-      1234, 1, '2026-10-23', 'uber',
+      1234,
+      1,
+      '2026-10-23',
+      'uber',
     );
   });
 
@@ -340,21 +362,20 @@ describe('tela inicial', () => {
 
       const db = useSQLiteContext() as unknown as { runAsync: jest.Mock };
       expect(db.runAsync).not.toHaveBeenCalled();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        /^Digite um valor válido, como 12,34\.$/,
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent(/^Digite um valor válido, como 12,34\.$/);
     },
   );
 
-
   it('fecha as sugestões ao escolher uma e não as mostra de novo depois de salvar', async () => {
     const db = useSQLiteContext() as unknown as { getAllAsync: jest.Mock };
-    db.getAllAsync.mockImplementation(async (sql: string) => sql.includes('lower(t.description)')
-      ? [{ description: 'uber', categoryId: 2, categoryName: 'Transporte' }]
-      : [
-        { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
-        { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
-      ]);
+    db.getAllAsync.mockImplementation(async (sql: string) =>
+      sql.includes('lower(t.description)')
+        ? [{ description: 'uber', categoryId: 2, categoryName: 'Transporte' }]
+        : [
+            { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
+            { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
+          ],
+    );
     const screen = await renderLoaded();
     const suggestion = 'Usar descrição uber, categoria Transporte';
 

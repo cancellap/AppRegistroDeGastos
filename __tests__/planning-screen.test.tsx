@@ -49,9 +49,11 @@ describe('ajuste de planejamento mensal', () => {
       incomeCents: 500000,
       budgets: [{ categoryId: 3, plannedCents: 25000 }],
     });
-    jest.mocked(getCategories).mockResolvedValue([
-      { id: 3, name: 'Moradia', icon: 'house', color: '#16A34A', archivedAt: null },
-    ]);
+    jest
+      .mocked(getCategories)
+      .mockResolvedValue([
+        { id: 3, name: 'Moradia', icon: 'house', color: '#16A34A', archivedAt: null },
+      ]);
     jest.mocked(updateMonthlyIncome).mockResolvedValue(undefined);
     jest.mocked(setMonthlyBudget).mockResolvedValue(undefined);
   });
@@ -89,7 +91,10 @@ describe('ajuste de planejamento mensal', () => {
     jest.mocked(getMonth).mockResolvedValue({
       month: '2027-02',
       incomeCents: 500000,
-      budgets: [{ categoryId: 3, plannedCents: 25000 }, { categoryId: 4, plannedCents: 9000 }],
+      budgets: [
+        { categoryId: 3, plannedCents: 25000 },
+        { categoryId: 4, plannedCents: 9000 },
+      ],
     });
     const screen = await render(<PlanningScreen />, { wrapper: WithToast });
 

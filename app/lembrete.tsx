@@ -35,7 +35,10 @@ const SUMMARY_HOURS = [8, 9, 10, 12, 18];
 export default function ReminderScreen() {
   const db = useSQLiteContext();
   const colors = useTheme();
-  const [summary, setSummary] = useState<SummarySettings>({ enabled: true, hour: DEFAULT_SUMMARY_HOUR });
+  const [summary, setSummary] = useState<SummarySettings>({
+    enabled: true,
+    hour: DEFAULT_SUMMARY_HOUR,
+  });
   const [time, setTime] = useState<ReminderTime>(DEFAULT_TIME);
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -146,7 +149,8 @@ export default function ReminderScreen() {
           {!reminderSupported ? (
             <Card>
               <ThemedText themeColor="textSecondary">
-                O lembrete funciona no app do celular. No navegador não dá para agendar notificações.
+                O lembrete funciona no app do celular. No navegador não dá para agendar
+                notificações.
               </ThemedText>
             </Card>
           ) : loading ? (
@@ -221,8 +225,9 @@ export default function ReminderScreen() {
                 <SwitchTrack on={summary.enabled} />
               </Pressable>
               <ThemedText type="small" themeColor="textSecondary">
-                Quanto você gastou no mês anterior, a comparação com o mês antes dele e a categoria que mais
-                cresceu. Dia útil é de segunda a sexta, sem os feriados nacionais. Tocar abre o mês.
+                Quanto você gastou no mês anterior, a comparação com o mês antes dele e a categoria
+                que mais cresceu. Dia útil é de segunda a sexta, sem os feriados nacionais. Tocar
+                abre o mês.
               </ThemedText>
               {summary.enabled ? (
                 <View style={styles.times}>

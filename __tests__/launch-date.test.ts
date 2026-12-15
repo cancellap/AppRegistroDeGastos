@@ -15,7 +15,8 @@ describe('data dos lançamentos por sessão', () => {
     let observedToday = '';
 
     jest.isolateModules(() => {
-      const { useLaunchDateStore } = require('../src/stores/launch-date') as typeof import('../src/stores/launch-date');
+      const { useLaunchDateStore } =
+        require('../src/stores/launch-date') as typeof import('../src/stores/launch-date');
       initialDate = useLaunchDateStore.getState().date;
       observedToday = useLaunchDateStore.getState().observedToday;
     });

@@ -77,9 +77,13 @@ describe('cálculo das parcelas', () => {
   it('monta a descrição e a prévia', () => {
     expect(installmentLabel('Geladeira', 2, 10)).toBe('Geladeira 2/10');
     expect(installmentLabel(null, 1, 3)).toBe('Parcela 1/3');
-    expect(plain(installmentPreview(10000, 3, 1, formatCents))).toBe('3x, a primeira de R$ 33,33 (a última de R$ 33,34)');
+    expect(plain(installmentPreview(10000, 3, 1, formatCents))).toBe(
+      '3x, a primeira de R$ 33,33 (a última de R$ 33,34)',
+    );
     expect(plain(installmentPreview(9000, 3, 1, formatCents))).toBe('3x, a primeira de R$ 30,00');
-    expect(plain(installmentPreview(100000, 10, 4, formatCents))).toBe('10x de R$ 100,00, lançando da 4ª à 10ª');
+    expect(plain(installmentPreview(100000, 10, 4, formatCents))).toBe(
+      '10x de R$ 100,00, lançando da 4ª à 10ª',
+    );
   });
 });
 
@@ -95,8 +99,12 @@ describe('parcelamentos (Card 06)', () => {
 
   it('gera uma parcela por mês com "n/N" e a última absorvendo os centavos', async () => {
     await insertInstallmentPurchase(sqlite.db, {
-      totalCents: 10000, installments: 3, firstNumber: 1, categoryId: 1,
-      date: '2026-12-31', description: '  Fone  ',
+      totalCents: 10000,
+      installments: 3,
+      firstNumber: 1,
+      categoryId: 1,
+      date: '2026-12-31',
+      description: '  Fone  ',
     });
 
     const rows = (await getTransactions(sqlite.db)).reverse();
@@ -105,13 +113,19 @@ describe('parcelamentos (Card 06)', () => {
       ['2027-01-31', 3333, 'Fone 2/3'],
       ['2027-02-28', 3334, 'Fone 3/3'],
     ]);
-    expect(rows.every((row) => row.installmentId === rows[0].installmentId && row.installmentId)).toBe(true);
+    expect(
+      rows.every((row) => row.installmentId === rows[0].installmentId && row.installmentId),
+    ).toBe(true);
   });
 
   it('cadastra parcelamento em andamento a partir da parcela N', async () => {
     await insertInstallmentPurchase(sqlite.db, {
-      totalCents: 100000, installments: 10, firstNumber: 8, categoryId: 1,
-      date: '2026-12-05', description: null,
+      totalCents: 100000,
+      installments: 10,
+      firstNumber: 8,
+      categoryId: 1,
+      date: '2026-12-05',
+      description: null,
     });
 
     const rows = (await getTransactions(sqlite.db)).reverse();
@@ -124,36 +138,72 @@ describe('parcelamentos (Card 06)', () => {
 
   it('mostra o andamento e cancela removendo só as parcelas futuras', async () => {
     const id = await insertInstallmentPurchase(sqlite.db, {
-      totalCents: 60000, installments: 6, firstNumber: 1, categoryId: 1,
-      date: '2026-10-10', description: 'TV',
+      totalCents: 60000,
+      installments: 6,
+      firstNumber: 1,
+      categoryId: 1,
+      date: '2026-10-10',
+      description: 'TV',
     });
 
     let [plan] = await getInstallmentPlans(sqlite.db, '2026-12-14');
     expect(plan).toMatchObject({
-      id, description: 'TV', installments: 6, installmentCents: 10000, status: 'active',
-      paidCount: 3, futureCount: 3, futureCents: 30000, nextDate: '2027-01-10', endDate: '2027-03-10',
+      id,
+      description: 'TV',
+      installments: 6,
+      installmentCents: 10000,
+      status: 'active',
+      paidCount: 3,
+      futureCount: 3,
+      futureCents: 30000,
+      nextDate: '2027-01-10',
+      endDate: '2027-03-10',
     });
 
     expect(await cancelInstallmentPlan(sqlite.db, id, '2026-12-14')).toBe(3);
     const rows = (await getTransactions(sqlite.db)).map((row) => row.description);
     expect(rows).toEqual(['TV 3/6', 'TV 2/6', 'TV 1/6']);
     [plan] = await getInstallmentPlans(sqlite.db, '2026-12-14');
-    expect(plan).toMatchObject({ status: 'cancelled', paidCount: 3, futureCount: 0, nextDate: null });
+    expect(plan).toMatchObject({
+      status: 'cancelled',
+      paidCount: 3,
+      futureCount: 0,
+      nextDate: null,
+    });
   });
 
   it('não lança nada quando os dados são inválidos', async () => {
-    await expect(insertInstallmentPurchase(sqlite.db, {
-      totalCents: 1000, installments: 3, firstNumber: 4, categoryId: 1, date: '2026-12-01', description: null,
-    })).rejects.toThrow(TypeError);
-    await expect(insertInstallmentPurchase(sqlite.db, {
-      totalCents: 1000, installments: 3, firstNumber: 1, categoryId: 1, date: '2026-13-01', description: null,
-    })).rejects.toThrow();
+    await expect(
+      insertInstallmentPurchase(sqlite.db, {
+        totalCents: 1000,
+        installments: 3,
+        firstNumber: 4,
+        categoryId: 1,
+        date: '2026-12-01',
+        description: null,
+      }),
+    ).rejects.toThrow(TypeError);
+    await expect(
+      insertInstallmentPurchase(sqlite.db, {
+        totalCents: 1000,
+        installments: 3,
+        firstNumber: 1,
+        categoryId: 1,
+        date: '2026-13-01',
+        description: null,
+      }),
+    ).rejects.toThrow();
     expect(await getTransactions(sqlite.db)).toEqual([]);
   });
 
   it('não sugere descrições de parcelas', async () => {
     await insertInstallmentPurchase(sqlite.db, {
-      totalCents: 1000, installments: 2, firstNumber: 1, categoryId: 1, date: '2026-12-01', description: 'Sofá',
+      totalCents: 1000,
+      installments: 2,
+      firstNumber: 1,
+      categoryId: 1,
+      date: '2026-12-01',
+      description: 'Sofá',
     });
     expect(await getDescriptionSuggestions(sqlite.db, 'sof')).toEqual([]);
   });

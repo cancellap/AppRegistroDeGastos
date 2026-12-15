@@ -34,8 +34,15 @@ export async function getCategoryUsageSince(
 /** As categorias dos atalhos e do widget, já na ordem de exibição. */
 export async function getQuickCategories(db: SQLiteDatabase, today: string): Promise<Category[]> {
   const active = await getActiveCategories(db);
-  const usage = await getCategoryUsageSince(db, shiftDateString(today, -(QUICK_USAGE_DAYS - 1)), today);
-  const ids = pickQuickCategories(usage, active.map((category) => category.id));
+  const usage = await getCategoryUsageSince(
+    db,
+    shiftDateString(today, -(QUICK_USAGE_DAYS - 1)),
+    today,
+  );
+  const ids = pickQuickCategories(
+    usage,
+    active.map((category) => category.id),
+  );
   return ids
     .map((id) => active.find((category) => category.id === id))
     .filter((category): category is Category => Boolean(category));
@@ -48,17 +55,23 @@ export async function getQuickCategories(db: SQLiteDatabase, today: string): Pro
 export async function getFreeToSpend(db: SQLiteDatabase, month: string): Promise<number | null> {
   const plan = await getMonth(db, month);
   if (!plan) return null;
-  const [report, savingsIds] = await Promise.all([getMonthlyReport(db, month), getSavingsCategoryIds(db)]);
+  const [report, savingsIds] = await Promise.all([
+    getMonthlyReport(db, month),
+    getSavingsCategoryIds(db),
+  ]);
   const spent = new Map(report.categories.map((category) => [category.categoryId, category]));
   const ids = new Set([...plan.budgets.map((budget) => budget.categoryId), ...spent.keys()]);
   const planned = new Map(plan.budgets.map((budget) => [budget.categoryId, budget.plannedCents]));
-  const summary = calculateMonthSummary(plan.incomeCents, [...ids].map((id) => ({
-    categoryId: id,
-    categoryName: spent.get(id)?.categoryName ?? '',
-    savings: savingsIds.has(id),
-    plannedCents: planned.get(id) ?? 0,
-    spentCents: spent.get(id)?.totalCents ?? 0,
-  })));
+  const summary = calculateMonthSummary(
+    plan.incomeCents,
+    [...ids].map((id) => ({
+      categoryId: id,
+      categoryName: spent.get(id)?.categoryName ?? '',
+      savings: savingsIds.has(id),
+      plannedCents: planned.get(id) ?? 0,
+      spentCents: spent.get(id)?.totalCents ?? 0,
+    })),
+  );
   return summary.freeToSpendCents;
 }
 
@@ -71,12 +84,16 @@ export type QuickLaunchData = {
 };
 
 /** Tudo o que os atalhos e o widget mostram. */
-export async function getQuickLaunchData(db: SQLiteDatabase, today: string): Promise<QuickLaunchData> {
+export async function getQuickLaunchData(
+  db: SQLiteDatabase,
+  today: string,
+): Promise<QuickLaunchData> {
   const month = monthFromDate(today);
   const categories = await getQuickCategories(db, today);
   // Com o bloqueio com digital (Card 13) ligado, nenhum valor aparece fora do app.
-  const show = !(await getFlag(db, SETTINGS.appLockEnabled))
-    && await getFlag(db, SETTINGS.widgetShowsFreeToSpend);
+  const show =
+    !(await getFlag(db, SETTINGS.appLockEnabled)) &&
+    (await getFlag(db, SETTINGS.widgetShowsFreeToSpend));
   return {
     categories,
     month,

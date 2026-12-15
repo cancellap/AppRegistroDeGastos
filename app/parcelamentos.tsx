@@ -13,7 +13,14 @@ import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import {
+  Colors,
+  FontFamily,
+  MaxContentWidth,
+  Radius,
+  ScreenPadding,
+  Spacing,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { reportError } from '@/../src/feedback/error-log';
 
@@ -58,9 +65,11 @@ export default function InstallmentsScreen() {
     }
   }, [db]);
 
-  useFocusEffect(useCallback(() => {
-    void load();
-  }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   async function cancel(plan: InstallmentPlan) {
     if (confirmId !== plan.id) {
@@ -92,7 +101,11 @@ export default function InstallmentsScreen() {
   if (loading) {
     return (
       <ThemedView style={styles.container}>
-        <ActivityIndicator accessibilityLabel="Carregando parcelamentos" color={colors.text} style={styles.loader} />
+        <ActivityIndicator
+          accessibilityLabel="Carregando parcelamentos"
+          color={colors.text}
+          style={styles.loader}
+        />
       </ThemedView>
     );
   }
@@ -104,7 +117,11 @@ export default function InstallmentsScreen() {
     return (
       <View
         key={plan.id}
-        style={[styles.card, { backgroundColor: colors.backgroundElement }, !ongoingPlan && styles.inactive]}
+        style={[
+          styles.card,
+          { backgroundColor: colors.backgroundElement },
+          !ongoingPlan && styles.inactive,
+        ]}
         accessible={false}
       >
         <View style={styles.cardRow}>
@@ -112,16 +129,23 @@ export default function InstallmentsScreen() {
             <CategoryIcon icon={plan.icon} color={plan.color} size={20} />
           </View>
           <View style={styles.cardText}>
-            <ThemedText type="smallBold" numberOfLines={1}>{planName(plan)}</ThemedText>
+            <ThemedText type="smallBold" numberOfLines={1}>
+              {planName(plan)}
+            </ThemedText>
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
               {plan.installments}x de {formatCents(plan.installmentCents)} · {plan.categoryName}
             </ThemedText>
           </View>
           <View style={styles.cardValue}>
-            <ThemedText type="smallBold" accessibilityLabel={`${done} de ${plan.installments} parcelas pagas`}>
+            <ThemedText
+              type="smallBold"
+              accessibilityLabel={`${done} de ${plan.installments} parcelas pagas`}
+            >
               {done}/{plan.installments}
             </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{statusLine(plan)}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {statusLine(plan)}
+            </ThemedText>
           </View>
         </View>
 
@@ -143,8 +167,16 @@ export default function InstallmentsScreen() {
               onPress={() => void cancel(plan)}
               disabled={busy}
               accessibilityRole="button"
-              accessibilityLabel={confirmId === plan.id ? `Confirmar cancelar ${planName(plan)}` : `Cancelar ${planName(plan)}`}
-              style={[styles.secondary, { backgroundColor: colors.background }, busy && styles.disabled]}
+              accessibilityLabel={
+                confirmId === plan.id
+                  ? `Confirmar cancelar ${planName(plan)}`
+                  : `Cancelar ${planName(plan)}`
+              }
+              style={[
+                styles.secondary,
+                { backgroundColor: colors.background },
+                busy && styles.disabled,
+              ]}
             >
               <ThemedText type="smallBold" style={{ color: colors.danger }}>
                 {confirmId === plan.id ? 'Tocar de novo para cancelar' : 'Cancelar'}
@@ -161,25 +193,37 @@ export default function InstallmentsScreen() {
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.content}>
           <BackButton />
-          <ThemedText type="title" style={styles.title}>Parcelamentos</ThemedText>
+          <ThemedText type="title" style={styles.title}>
+            Parcelamentos
+          </ThemedText>
 
           <View style={[styles.hero, { backgroundColor: colors.backgroundElement }]}>
             <ThemedText themeColor="textSecondary">Ainda a pagar</ThemedText>
-            <ThemedText style={styles.heroValue} accessibilityLabel={`Total ainda a pagar ${formatCents(owed)}`}>
+            <ThemedText
+              style={styles.heroValue}
+              accessibilityLabel={`Total ainda a pagar ${formatCents(owed)}`}
+            >
               {formatCents(owed)}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {ongoing.length === 1 ? '1 parcelamento em andamento' : `${ongoing.length} parcelamentos em andamento`}
+              {ongoing.length === 1
+                ? '1 parcelamento em andamento'
+                : `${ongoing.length} parcelamentos em andamento`}
             </ThemedText>
           </View>
 
-          {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
+          {error ? (
+            <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+              {error}
+            </ThemedText>
+          ) : null}
 
           {plans.length === 0 ? (
             <View style={[styles.empty, { backgroundColor: colors.backgroundElement }]}>
               <ThemedText type="smallBold">Nenhum parcelamento ainda</ThemedText>
               <ThemedText themeColor="textSecondary">
-                Ao lançar uma compra parcelada, ligue “Parcelar” e escolha em quantas vezes. Cada parcela cai no seu mês.
+                Ao lançar uma compra parcelada, ligue “Parcelar” e escolha em quantas vezes. Cada
+                parcela cai no seu mês.
               </ThemedText>
               <Pressable
                 onPress={() => router.push('/lancamento' as never)}
@@ -194,13 +238,17 @@ export default function InstallmentsScreen() {
 
           {ongoing.length > 0 ? (
             <View style={styles.section}>
-              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>EM ANDAMENTO</ThemedText>
+              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+                EM ANDAMENTO
+              </ThemedText>
               {ongoing.map(renderPlan)}
             </View>
           ) : null}
           {finished.length > 0 ? (
             <View style={styles.section}>
-              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>QUITADOS E CANCELADOS</ThemedText>
+              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+                QUITADOS E CANCELADOS
+              </ThemedText>
               {finished.map(renderPlan)}
             </View>
           ) : null}
@@ -214,24 +262,55 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
   loader: { flex: 1 },
-  content: { paddingHorizontal: ScreenPadding, paddingTop: Spacing.two, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingBottom: Spacing.five, gap: Spacing.three },
+  content: {
+    paddingHorizontal: ScreenPadding,
+    paddingTop: Spacing.two,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingBottom: Spacing.five,
+    gap: Spacing.three,
+  },
   title: { marginTop: Spacing.three },
   hero: { borderRadius: Radius.hero, padding: Spacing.four, gap: Spacing.one },
-  heroValue: { fontFamily: FontFamily.displayHeavy, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  heroValue: {
+    fontFamily: FontFamily.displayHeavy,
+    fontSize: 40,
+    lineHeight: 46,
+    letterSpacing: -0.8,
+    fontVariant: ['tabular-nums'],
+  },
   empty: { borderRadius: Radius.large, padding: Spacing.four, gap: Spacing.two },
   section: { gap: Spacing.two },
   sectionTitle: { letterSpacing: 0.8, marginTop: Spacing.two },
   card: { borderRadius: Radius.large, padding: Spacing.three, gap: Spacing.two },
   inactive: { opacity: 0.7 },
   cardRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  iconBubble: { width: 40, height: 40, borderRadius: Radius.small + 2, alignItems: 'center', justifyContent: 'center' },
+  iconBubble: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.small + 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cardText: { flex: 1, gap: 2 },
   cardValue: { alignItems: 'flex-end', gap: 2 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   footerText: { flex: 1 },
-  primary: { minHeight: 52, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.one },
-  secondary: { minHeight: 44, borderRadius: 22, paddingHorizontal: Spacing.three, justifyContent: 'center' },
-  danger: {  },
+  primary: {
+    minHeight: 52,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: Spacing.one,
+  },
+  secondary: {
+    minHeight: 44,
+    borderRadius: 22,
+    paddingHorizontal: Spacing.three,
+    justifyContent: 'center',
+  },
+  danger: {},
   disabled: { opacity: 0.5 },
-  error: {  },
+  error: {},
 });

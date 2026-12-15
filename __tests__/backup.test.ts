@@ -6,7 +6,12 @@ import { exportBackup, restoreBackup } from '@/../src/db/backup';
 import { setCategorySavings, createCategory } from '@/../src/db/categories';
 import { insertDebt, settleDebt } from '@/../src/db/debts';
 import { insertInstallmentPurchase } from '@/../src/db/installments';
-import { createInvestment, insertMovement, insertValuation, archiveInvestment } from '@/../src/db/investments';
+import {
+  createInvestment,
+  insertMovement,
+  insertValuation,
+  archiveInvestment,
+} from '@/../src/db/investments';
 import { setMonthlyBudget, updateMonthlyIncome } from '@/../src/db/months';
 import { insertRecurringTransaction } from '@/../src/db/recurring';
 import { insertTransaction } from '@/../src/db/transactions';
@@ -48,28 +53,66 @@ class MemorySQLite {
   }
 }
 
-
 async function fill(db: SQLiteDatabase): Promise<void> {
   await createCategory(db, 'Academia', { icon: 'heart', color: '#DB2777' });
   const ids = Object.fromEntries(
-    (await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM categories')).map((row) => [row.name, row.id]),
+    (await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM categories')).map(
+      (row) => [row.name, row.id],
+    ),
   );
   await setCategorySavings(db, ids.Academia, true);
-  await db.runAsync('UPDATE categories SET archived_at = ? WHERE id = ?', '2026-12-01', ids.Celular);
+  await db.runAsync(
+    'UPDATE categories SET archived_at = ? WHERE id = ?',
+    '2026-12-01',
+    ids.Celular,
+  );
   await updateMonthlyIncome(db, '2026-11', 320000);
   await setMonthlyBudget(db, '2026-11', ids.Lazer, 35000);
-  await insertTransaction(db, 5294, ids.Lazer, '2026-11-07', 'Maquiagem "rosa"; com vírgula, e acento');
+  await insertTransaction(
+    db,
+    5294,
+    ids.Lazer,
+    '2026-11-07',
+    'Maquiagem "rosa"; com vírgula, e acento',
+  );
   await insertTransaction(db, 2400, ids.Lazer, '2026-11-07');
   await insertRecurringTransaction(db, 3190, ids.Mensalidades, '2026-11-11', 'spotify');
   await insertInstallmentPurchase(db, {
-    totalCents: 10000, installments: 3, firstNumber: 1, categoryId: ids.Parcelas, date: '2026-11-20', description: 'Sofá',
+    totalCents: 10000,
+    installments: 3,
+    firstNumber: 1,
+    categoryId: ids.Parcelas,
+    date: '2026-11-20',
+    description: 'Sofá',
   });
-  const debt = await insertDebt(db, { kind: 'owed', person: 'Ana', description: 'Pizza', amountCents: 3000, date: '2026-11-08' });
+  const debt = await insertDebt(db, {
+    kind: 'owed',
+    person: 'Ana',
+    description: 'Pizza',
+    amountCents: 3000,
+    date: '2026-11-08',
+  });
   await settleDebt(db, debt, '2026-11-10');
-  await insertDebt(db, { kind: 'owe', person: 'Bia', description: null, amountCents: 1500, date: '2026-11-09' });
+  await insertDebt(db, {
+    kind: 'owe',
+    person: 'Bia',
+    description: null,
+    amountCents: 1500,
+    date: '2026-11-09',
+  });
   const tesouro = await createInvestment(db, 'Tesouro');
-  await insertMovement(db, tesouro, { kind: 'deposit', amountCents: 100000, date: '2026-10-01', note: 'primeiro' });
-  await insertMovement(db, tesouro, { kind: 'withdrawal', amountCents: 20000, date: '2026-11-01', note: null });
+  await insertMovement(db, tesouro, {
+    kind: 'deposit',
+    amountCents: 100000,
+    date: '2026-10-01',
+    note: 'primeiro',
+  });
+  await insertMovement(db, tesouro, {
+    kind: 'withdrawal',
+    amountCents: 20000,
+    date: '2026-11-01',
+    note: null,
+  });
   await insertValuation(db, tesouro, 140000, '2026-12-01');
   const old = await createInvestment(db, 'Antigo');
   await archiveInvestment(db, old, '2026-06-01');
@@ -120,7 +163,9 @@ describe('backup completo', () => {
 
     // Um gasto novo depois de restaurar não colide com os ids restaurados.
     await insertTransaction(phoneB.db, 100, 1, '2026-12-02');
-    const maxId = await phoneB.getFirstAsync<{ id: number }>('SELECT MAX(id) AS id FROM transactions');
+    const maxId = await phoneB.getFirstAsync<{ id: number }>(
+      'SELECT MAX(id) AS id FROM transactions',
+    );
     expect(maxId?.id).toBe(7);
   });
 
@@ -133,7 +178,9 @@ describe('backup completo', () => {
     const parsed = parseBackup(JSON.stringify(broken), MIGRATION_NAMES);
     if (!parsed.ok) throw new Error(parsed.error);
     await expect(restoreBackup(phoneB.db, parsed.backup)).rejects.toThrow();
-    const rows = await phoneB.getAllAsync<{ description: string }>('SELECT description FROM transactions');
+    const rows = await phoneB.getAllAsync<{ description: string }>(
+      'SELECT description FROM transactions',
+    );
     expect(rows).toEqual([{ description: 'continua aqui' }]);
   });
 
@@ -144,25 +191,51 @@ describe('backup completo', () => {
     delete old.tables.investments;
     delete old.tables.investment_movements;
     delete old.tables.investment_valuations;
-    old.tables.categories = old.tables.categories.map(({ is_savings: _ignored, ...rest }: Record<string, unknown>) => rest);
+    old.tables.categories = old.tables.categories.map(
+      ({ is_savings: _ignored, ...rest }: Record<string, unknown>) => rest,
+    );
     old.migrations = old.migrations.filter((name: string) => name < '014');
     const parsed = parseBackup(JSON.stringify(old), MIGRATION_NAMES);
     if (!parsed.ok) throw new Error(parsed.error);
     await restoreBackup(phoneB.db, parsed.backup);
     expect((await phoneB.getAllAsync('SELECT id FROM transactions')).length).toBe(6);
     expect((await phoneB.getAllAsync('SELECT id FROM investments')).length).toBe(0);
-    const savings = await phoneB.getAllAsync<{ is_savings: number }>('SELECT DISTINCT is_savings FROM categories');
+    const savings = await phoneB.getAllAsync<{ is_savings: number }>(
+      'SELECT DISTINCT is_savings FROM categories',
+    );
     expect(savings).toEqual([{ is_savings: 0 }]);
   });
 
   it('recusa arquivos que não são backup ou de versão mais nova', () => {
-    expect(parseBackup('não é json', MIGRATION_NAMES)).toEqual({ ok: false, error: 'O arquivo não é um backup válido (JSON ilegível).' });
-    expect(parseBackup('{"a":1}', MIGRATION_NAMES)).toEqual({ ok: false, error: 'O arquivo não é um backup deste app.' });
-    const newer = { format: 'app-gastos-backup', version: 1, migrations: [...MIGRATION_NAMES, '099_futuro'], tables: {} };
-    expect(parseBackup(JSON.stringify(newer), MIGRATION_NAMES)).toMatchObject({ ok: false, error: expect.stringContaining('versão mais nova') });
+    expect(parseBackup('não é json', MIGRATION_NAMES)).toEqual({
+      ok: false,
+      error: 'O arquivo não é um backup válido (JSON ilegível).',
+    });
+    expect(parseBackup('{"a":1}', MIGRATION_NAMES)).toEqual({
+      ok: false,
+      error: 'O arquivo não é um backup deste app.',
+    });
+    const newer = {
+      format: 'app-gastos-backup',
+      version: 1,
+      migrations: [...MIGRATION_NAMES, '099_futuro'],
+      tables: {},
+    };
+    expect(parseBackup(JSON.stringify(newer), MIGRATION_NAMES)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('versão mais nova'),
+    });
     const v2 = { format: 'app-gastos-backup', version: 2, migrations: [], tables: {} };
     expect(parseBackup(JSON.stringify(v2), MIGRATION_NAMES)).toMatchObject({ ok: false });
-    const badRow = { format: 'app-gastos-backup', version: 1, migrations: [], tables: { debts: [{ id: { x: 1 } }] } };
-    expect(parseBackup(JSON.stringify(badRow), MIGRATION_NAMES)).toEqual({ ok: false, error: 'Backup corrompido: há uma linha inválida em "debts".' });
+    const badRow = {
+      format: 'app-gastos-backup',
+      version: 1,
+      migrations: [],
+      tables: { debts: [{ id: { x: 1 } }] },
+    };
+    expect(parseBackup(JSON.stringify(badRow), MIGRATION_NAMES)).toEqual({
+      ok: false,
+      error: 'Backup corrompido: há uma linha inválida em "debts".',
+    });
   });
 });

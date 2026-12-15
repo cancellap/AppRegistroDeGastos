@@ -7,12 +7,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { checkDatabaseSchema, exportBackup, MIGRATION_NAMES, restoreBackup } from '@/../src/db';
 import { prepareRestoredSettings, reloadAppLock } from '@/../src/security/app-lock';
-import { backupFileName, parseBackup, summarizeBackup, type Backup, type BackupSummary } from '@/../src/domain/backup';
+import {
+  backupFileName,
+  parseBackup,
+  summarizeBackup,
+  type Backup,
+  type BackupSummary,
+} from '@/../src/domain/backup';
 import { formatDateForDisplay } from '@/../src/domain/date';
 import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
-import { clearErrorLog, formatErrorLog, reportError, useErrorLogStore } from '@/../src/feedback/error-log';
+import {
+  clearErrorLog,
+  formatErrorLog,
+  reportError,
+  useErrorLogStore,
+} from '@/../src/feedback/error-log';
 import { showToast } from '@/../src/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -30,7 +41,8 @@ function exportedLabel(exportedAt: string): string {
 }
 
 function summaryLines(summary: BackupSummary): string[] {
-  const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+  const count = (value: number, one: string, many: string) =>
+    `${value} ${value === 1 ? one : many}`;
   return [
     count(summary.transactions, 'gasto', 'gastos'),
     count(summary.months, 'mês planejado', 'meses planejados'),
@@ -52,21 +64,28 @@ export default function DataScreen() {
   const errors = useErrorLogStore((state) => state.entries);
   const [schemaProblems, setSchemaProblems] = useState<string[] | null>(null);
 
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    checkDatabaseSchema(db)
-      .then((problems) => { if (active) setSchemaProblems(problems); })
-      .catch((cause) => {
-        reportError('Banco de dados: conferir', cause);
-        if (active) setSchemaProblems(['Não foi possível conferir o banco.']);
-      });
-    return () => { active = false; };
-  }, [db]));
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      checkDatabaseSchema(db)
+        .then((problems) => {
+          if (active) setSchemaProblems(problems);
+        })
+        .catch((cause) => {
+          reportError('Banco de dados: conferir', cause);
+          if (active) setSchemaProblems(['Não foi possível conferir o banco.']);
+        });
+      return () => {
+        active = false;
+      };
+    }, [db]),
+  );
 
   async function shareErrors() {
-    const header = schemaProblems && schemaProblems.length > 0
-      ? `Banco de dados:\n${schemaProblems.join('\n')}\n\n`
-      : '';
+    const header =
+      schemaProblems && schemaProblems.length > 0
+        ? `Banco de dados:\n${schemaProblems.join('\n')}\n\n`
+        : '';
     try {
       await Share.share({ message: `${header}${formatErrorLog(errors)}` });
     } catch (cause) {
@@ -81,7 +100,10 @@ export default function DataScreen() {
       const backup = await exportBackup(db);
       const name = backupFileName(backup.exportedAt);
       await saveTextFile(name, JSON.stringify(backup), 'application/json');
-      showToast({ message: 'Backup salvo', detail: `${name}. Guarde no Drive ou mande para você mesmo.` });
+      showToast({
+        message: 'Backup salvo',
+        detail: `${name}. Guarde no Drive ou mande para você mesmo.`,
+      });
     } catch (cause) {
       reportError('Backup: exportar', cause);
       showToast({ type: 'error', message: 'Não foi possível exportar o backup. Tente novamente.' });
@@ -102,7 +124,11 @@ export default function DataScreen() {
         setError(parsed.error);
         return;
       }
-      setPending({ backup: parsed.backup, summary: summarizeBackup(parsed.backup), fileName: file.name });
+      setPending({
+        backup: parsed.backup,
+        summary: summarizeBackup(parsed.backup),
+        fileName: file.name,
+      });
     } catch (cause) {
       reportError('Backup: ler arquivo', cause);
       setError('Não foi possível ler o arquivo.');
@@ -123,7 +149,11 @@ export default function DataScreen() {
       showToast({ message: 'Backup restaurado', detail: 'Seus dados agora são os do arquivo.' });
     } catch (cause) {
       reportError('Backup: restaurar', cause);
-      showToast({ type: 'error', message: 'Não foi possível restaurar', detail: 'O arquivo tem dados que o app recusou. Nada foi alterado.' });
+      showToast({
+        type: 'error',
+        message: 'Não foi possível restaurar',
+        detail: 'O arquivo tem dados que o app recusou. Nada foi alterado.',
+      });
     } finally {
       setBusy(null);
     }
@@ -141,16 +171,26 @@ export default function DataScreen() {
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={title}
-        style={({ pressed }) => [styles.navRow, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.navRow,
+          !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
+          pressed && styles.pressed,
+        ]}
       >
         <View style={[styles.iconBubble, { backgroundColor: colors.dataSoft }]}>
           <AppIcon name={icon} color={colors.data} size={20} />
         </View>
         <View style={styles.flex}>
           <ThemedText type="smallBold">{title}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">{subtitle}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {subtitle}
+          </ThemedText>
         </View>
-        <AppIcon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} color={colors.textSecondary} size={18} />
+        <AppIcon
+          name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+          color={colors.textSecondary}
+          size={18}
+        />
       </Pressable>
     );
   }
@@ -162,11 +202,15 @@ export default function DataScreen() {
           <BackButton />
           <View style={styles.titleBlock}>
             <ThemedText type="title">Planilha e backup</ThemedText>
-            <ThemedText themeColor="textSecondary">Traga o histórico da planilha e guarde uma cópia de tudo.</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Traga o histórico da planilha e guarde uma cópia de tudo.
+            </ThemedText>
           </View>
 
           <View style={styles.section}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>IMPORTAR DA PLANILHA</ThemedText>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+              IMPORTAR DA PLANILHA
+            </ThemedText>
             <Card style={styles.list}>
               {navRow(
                 { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
@@ -179,17 +223,21 @@ export default function DataScreen() {
                 { ios: 'chart.line.uptrend.xyaxis', android: 'savings', web: 'savings' },
                 'Aportes e retiradas',
                 'Da aba Poupança ou de um CSV',
-                () => router.push({ pathname: '/importar', params: { tipo: 'movimentos' } } as never),
+                () =>
+                  router.push({ pathname: '/importar', params: { tipo: 'movimentos' } } as never),
                 false,
               )}
             </Card>
           </View>
 
           <View style={styles.section}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>BACKUP</ThemedText>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+              BACKUP
+            </ThemedText>
             <Card style={styles.card}>
               <ThemedText themeColor="textSecondary">
-                Um arquivo com tudo: gastos, planejamento, mensalidades, parcelas, pendências e investimentos. Para trocar de celular, exporte aqui e restaure no novo.
+                Um arquivo com tudo: gastos, planejamento, mensalidades, parcelas, pendências e
+                investimentos. Para trocar de celular, exporte aqui e restaure no novo.
               </ThemedText>
               <Button
                 large
@@ -202,7 +250,11 @@ export default function DataScreen() {
               />
               <Button
                 large
-                icon={{ ios: 'arrow.counterclockwise', android: 'settings_backup_restore', web: 'settings_backup_restore' }}
+                icon={{
+                  ios: 'arrow.counterclockwise',
+                  android: 'settings_backup_restore',
+                  web: 'settings_backup_restore',
+                }}
                 label="Restaurar backup"
                 onPress={() => void chooseBackup()}
                 loading={busy === 'pick'}
@@ -212,12 +264,18 @@ export default function DataScreen() {
             </Card>
           </View>
 
-          {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
+          {error ? (
+            <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>
+              {error}
+            </ThemedText>
+          ) : null}
 
           {pending ? (
             <Card style={styles.card}>
               <ThemedText type="subtitle">{exportedLabel(pending.summary.exportedAt)}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{pending.fileName}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {pending.fileName}
+              </ThemedText>
               <View style={styles.summary}>
                 {summaryLines(pending.summary).map((line) => (
                   <View key={line} style={styles.summaryRow}>
@@ -227,12 +285,22 @@ export default function DataScreen() {
                 ))}
               </View>
               <View style={[styles.warning, { backgroundColor: colors.dangerSoft }]}>
-                <AppIcon name={{ ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }} color={colors.danger} size={18} />
+                <AppIcon
+                  name={{ ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }}
+                  color={colors.danger}
+                  size={18}
+                />
                 <ThemedText type="small" style={[styles.flex, { color: colors.danger }]}>
-                  Restaurar substitui todos os dados deste aparelho pelos do arquivo. Se quiser guardar os atuais, exporte antes.
+                  Restaurar substitui todos os dados deste aparelho pelos do arquivo. Se quiser
+                  guardar os atuais, exporte antes.
                 </ThemedText>
               </View>
-              <Button label="Exportar os dados atuais antes" onPress={() => void runExport()} disabled={busy !== null} style={{ backgroundColor: colors.background }} />
+              <Button
+                label="Exportar os dados atuais antes"
+                onPress={() => void runExport()}
+                disabled={busy !== null}
+                style={{ backgroundColor: colors.background }}
+              />
               <Button
                 variant="danger"
                 label="Substituir meus dados"
@@ -240,15 +308,30 @@ export default function DataScreen() {
                 loading={busy === 'restore'}
                 disabled={busy !== null}
               />
-              <Button variant="ghost" label="Cancelar" onPress={() => setPending(null)} disabled={busy !== null} />
+              <Button
+                variant="ghost"
+                label="Cancelar"
+                onPress={() => setPending(null)}
+                disabled={busy !== null}
+              />
             </Card>
           ) : null}
 
           <View style={styles.section}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>DIAGNÓSTICO</ThemedText>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+              DIAGNÓSTICO
+            </ThemedText>
             <Card style={styles.card}>
               <View style={styles.summaryRow}>
-                <View style={[styles.dot, { backgroundColor: schemaProblems && schemaProblems.length > 0 ? colors.danger : colors.data }]} />
+                <View
+                  style={[
+                    styles.dot,
+                    {
+                      backgroundColor:
+                        schemaProblems && schemaProblems.length > 0 ? colors.danger : colors.data,
+                    },
+                  ]}
+                />
                 <ThemedText type="smallBold">
                   {schemaProblems === null
                     ? 'Conferindo o banco de dados…'
@@ -258,19 +341,26 @@ export default function DataScreen() {
                 </ThemedText>
               </View>
               {schemaProblems?.map((problem) => (
-                <ThemedText key={problem} type="small" style={{ color: colors.danger }}>{problem}</ThemedText>
+                <ThemedText key={problem} type="small" style={{ color: colors.danger }}>
+                  {problem}
+                </ThemedText>
               ))}
               {errors.length === 0 ? (
-                <ThemedText type="small" themeColor="textSecondary">Nenhum erro desde que o app abriu.</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Nenhum erro desde que o app abriu.
+                </ThemedText>
               ) : (
                 <>
                   <ThemedText type="small" themeColor="textSecondary">
-                    Erros desde que o app abriu. Se algo não funcionou, compartilhe os detalhes para descobrir o motivo.
+                    Erros desde que o app abriu. Se algo não funcionou, compartilhe os detalhes para
+                    descobrir o motivo.
                   </ThemedText>
                   {errors.slice(0, 5).map((entry) => (
                     <View key={entry.id} style={styles.errorRow}>
                       <ThemedText type="smallBold">{entry.where}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">{entry.at.slice(11, 16)} · {entry.message}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {entry.at.slice(11, 16)} · {entry.message}
+                      </ThemedText>
                     </View>
                   ))}
                   <Button
@@ -306,8 +396,20 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.two },
   sectionTitle: { letterSpacing: 0.8, marginTop: Spacing.one },
   list: { paddingVertical: Spacing.one, paddingHorizontal: Spacing.three },
-  navRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
-  iconBubble: { width: 40, height: 40, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
+  navRow: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  iconBubble: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.small,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
   card: { gap: Spacing.three },
@@ -315,5 +417,11 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dot: { width: 6, height: 6, borderRadius: 3 },
   errorRow: { gap: 2 },
-  warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.medium },
+  warning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: Radius.medium,
+  },
 });

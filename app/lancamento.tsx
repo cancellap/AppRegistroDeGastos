@@ -34,7 +34,12 @@ import {
 } from '@/../src/domain/installments';
 import { isValidMonthString, monthFromDate } from '@/../src/domain/month';
 import { alertAfterSave } from '@/../src/domain/insights';
-import { formatCents, formatMoneyInputDisplay, isPositiveCents, parseCents } from '@/../src/domain/money';
+import {
+  formatCents,
+  formatMoneyInputDisplay,
+  isPositiveCents,
+  parseCents,
+} from '@/../src/domain/money';
 import { showToast } from '@/../src/feedback/toast';
 import { parseCategoryParam } from '@/../src/domain/quick-launch';
 import { refreshQuickLaunch } from '@/../src/quick-launch';
@@ -48,7 +53,14 @@ import { Button } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SwitchTrack } from '@/components/ui/switch-track';
-import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import {
+  Colors,
+  FontFamily,
+  MaxContentWidth,
+  Radius,
+  ScreenPadding,
+  Spacing,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLaunchDateStore } from '@/../src/stores/launch-date';
 import { reportError } from '@/../src/feedback/error-log';
@@ -113,56 +125,75 @@ function QuickExpenseForm() {
   useEffect(() => {
     if (!viewedMonth || !isValidMonthString(viewedMonth)) return;
     const { date: current, observedToday } = useLaunchDateStore.getState();
-    if (viewedMonth === monthFromDate(observedToday) || monthFromDate(current) === viewedMonth) return;
+    if (viewedMonth === monthFromDate(observedToday) || monthFromDate(current) === viewedMonth)
+      return;
     setDate(occurrenceDate(viewedMonth, Number(observedToday.slice(8, 10))));
   }, [viewedMonth, setDate]);
 
-  useFocusEffect(useCallback(() => {
-    refreshToday();
-    let mounted = true;
-    async function load() {
-      try {
-        const active = await getActiveCategories(db);
-        const last = await getLastCategoryId(db);
-        if (mounted) {
-          setCategories(active);
-          const fromLink = appliedCategoryParam.current === categoryParam
-            ? null
-            : parseCategoryParam(categoryParam, active.map((item) => item.id));
-          appliedCategoryParam.current = categoryParam;
-          setCategoryId((current) => fromLink ?? (active.some((item) => item.id === current)
-            ? current
-            : active.some((item) => item.id === last) ? last : active[0]?.id ?? null));
-        }
-      } catch (cause) {
-        reportError('Novo gasto: carregar categorias', cause);
-        if (mounted) setError('Não foi possível carregar as categorias. Tente novamente.');
-      } finally {
-        if (mounted) {
-          setLoading(false);
-          setTimeout(() => inputRef.current?.focus(), 100);
+  useFocusEffect(
+    useCallback(() => {
+      refreshToday();
+      let mounted = true;
+      async function load() {
+        try {
+          const active = await getActiveCategories(db);
+          const last = await getLastCategoryId(db);
+          if (mounted) {
+            setCategories(active);
+            const fromLink =
+              appliedCategoryParam.current === categoryParam
+                ? null
+                : parseCategoryParam(
+                    categoryParam,
+                    active.map((item) => item.id),
+                  );
+            appliedCategoryParam.current = categoryParam;
+            setCategoryId(
+              (current) =>
+                fromLink ??
+                (active.some((item) => item.id === current)
+                  ? current
+                  : active.some((item) => item.id === last)
+                    ? last
+                    : (active[0]?.id ?? null)),
+            );
+          }
+        } catch (cause) {
+          reportError('Novo gasto: carregar categorias', cause);
+          if (mounted) setError('Não foi possível carregar as categorias. Tente novamente.');
+        } finally {
+          if (mounted) {
+            setLoading(false);
+            setTimeout(() => inputRef.current?.focus(), 100);
+          }
         }
       }
-    }
-    void load();
-    return () => {
-      mounted = false;
-    };
-  }, [db, refreshToday, categoryParam]));
+      void load();
+      return () => {
+        mounted = false;
+      };
+    }, [db, refreshToday, categoryParam]),
+  );
 
   useEffect(() => {
     let active = true;
     const query = description.trim();
     if (!query) {
-      return () => { active = false; };
+      return () => {
+        active = false;
+      };
     }
     void getDescriptionSuggestions(db, query)
-      .then((matches) => { if (active) setSuggestions(matches); })
+      .then((matches) => {
+        if (active) setSuggestions(matches);
+      })
       .catch((cause) => {
         reportError('Novo gasto: sugestões', cause);
         if (active) setError('Não foi possível carregar as sugestões. Tente novamente.');
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [db, description]);
 
   async function save() {
@@ -213,7 +244,8 @@ function QuickExpenseForm() {
       if (!installmentsOn) {
         try {
           const usage = await getCategoryUsage(db, categoryId, monthFromDate(date));
-          const name = categories.find((category) => category.id === categoryId)?.name ?? 'A categoria';
+          const name =
+            categories.find((category) => category.id === categoryId)?.name ?? 'A categoria';
           note = usage
             ? alertAfterSave(name, usage.spentCents - cents, usage.spentCents, usage.plannedCents)
             : null;
@@ -230,14 +262,19 @@ function QuickExpenseForm() {
       setSuggestionsOpen(false);
       const remaining = installmentCount - firstNumber + 1;
       // Aviso visual + vibração de sucesso (o padrão do app para confirmações).
-      showToast(installmentsOn
-        ? {
-            message: 'Parcelamento salvo',
-            detail: `${remaining === 1 ? '1 parcela' : `${remaining} parcelas`}, até ${monthLabel(addMonths(monthFromDate(date), remaining - 1))}.`,
-          }
-        : repeatMonthly
-          ? { message: 'Gasto salvo', detail: `Ele se repete todo dia ${Number(date.slice(8, 10))}.${note ? ` ${note}` : ''}` }
-          : { message: 'Gasto salvo', detail: note });
+      showToast(
+        installmentsOn
+          ? {
+              message: 'Parcelamento salvo',
+              detail: `${remaining === 1 ? '1 parcela' : `${remaining} parcelas`}, até ${monthLabel(addMonths(monthFromDate(date), remaining - 1))}.`,
+            }
+          : repeatMonthly
+            ? {
+                message: 'Gasto salvo',
+                detail: `Ele se repete todo dia ${Number(date.slice(8, 10))}.${note ? ` ${note}` : ''}`,
+              }
+            : { message: 'Gasto salvo', detail: note },
+      );
       setRepeatMonthly(false);
       setInstallmentsOn(false);
       setInstallmentCount(2);
@@ -264,9 +301,10 @@ function QuickExpenseForm() {
   const customDate = date !== today && date !== yesterday;
   const typedCents = parseCents(value);
   const remainingInstallments = installmentCount - firstNumber + 1;
-  const preview = installmentsOn && isPositiveCents(typedCents) && typedCents >= installmentCount
-    ? installmentPreview(typedCents, installmentCount, firstNumber, formatCents)
-    : null;
+  const preview =
+    installmentsOn && isPositiveCents(typedCents) && typedCents >= installmentCount
+      ? installmentPreview(typedCents, installmentCount, firstNumber, formatCents)
+      : null;
 
   function changeCount(next: number) {
     const count = Math.min(MAX_INSTALLMENTS, Math.max(MIN_INSTALLMENTS, next));
@@ -279,7 +317,9 @@ function QuickExpenseForm() {
     setInstallmentsOn(turningOn);
     setRepeatMonthly(false);
     // Como na planilha: parcelas vão para a categoria "Parcelas", se existir.
-    const parcelas = categories.find((category) => category.name.trim().toLowerCase() === 'parcelas');
+    const parcelas = categories.find(
+      (category) => category.name.trim().toLowerCase() === 'parcelas',
+    );
     if (turningOn && parcelas) setCategoryId(parcelas.id);
   }
 
@@ -294,25 +334,38 @@ function QuickExpenseForm() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
             <BackButton label="Fechar" />
-            <ThemedText type="subtitle" style={styles.heading}>Novo gasto</ThemedText>
+            <ThemedText type="subtitle" style={styles.heading}>
+              Novo gasto
+            </ThemedText>
             <View style={styles.headerSpacer} />
           </View>
           <View style={styles.amountBlock}>
-          <ThemedText themeColor="textSecondary" type="small" style={styles.amountLabel}>
-            {installmentsOn ? 'Valor total da compra' : 'Valor'}
-          </ThemedText>
-          <MoneyInput
-            ref={inputRef}
-            value={value}
-            onChangeText={(text) => { setValue(text); setError(''); }}
-            accessibilityLabel="Valor do gasto"
-            returnKeyType="done"
-            onSubmitEditing={() => void save()}
-            style={[styles.valueInput, { color: colors.text, fontSize: valueFontSize(formatMoneyInputDisplay(value).length) }]}
-          />
+            <ThemedText themeColor="textSecondary" type="small" style={styles.amountLabel}>
+              {installmentsOn ? 'Valor total da compra' : 'Valor'}
+            </ThemedText>
+            <MoneyInput
+              ref={inputRef}
+              value={value}
+              onChangeText={(text) => {
+                setValue(text);
+                setError('');
+              }}
+              accessibilityLabel="Valor do gasto"
+              returnKeyType="done"
+              onSubmitEditing={() => void save()}
+              style={[
+                styles.valueInput,
+                {
+                  color: colors.text,
+                  fontSize: valueFontSize(formatMoneyInputDisplay(value).length),
+                },
+              ]}
+            />
           </View>
 
-          <ThemedText type="smallBold" style={styles.label}>Descrição (opcional)</ThemedText>
+          <ThemedText type="smallBold" style={styles.label}>
+            Descrição (opcional)
+          </ThemedText>
           <TextInput
             value={description}
             onChangeText={(text) => {
@@ -325,7 +378,10 @@ function QuickExpenseForm() {
             placeholderTextColor={colors.textSecondary}
             accessibilityLabel="Descrição do gasto"
             returnKeyType="next"
-            style={[fieldStyles.input, { color: colors.text, backgroundColor: colors.backgroundElement }]}
+            style={[
+              fieldStyles.input,
+              { color: colors.text, backgroundColor: colors.backgroundElement },
+            ]}
           />
           {suggestionsOpen && suggestions.length > 0 ? (
             <View style={styles.suggestions}>
@@ -351,9 +407,13 @@ function QuickExpenseForm() {
             </View>
           ) : null}
 
-          <ThemedText type="smallBold" style={styles.label}>Categoria</ThemedText>
+          <ThemedText type="smallBold" style={styles.label}>
+            Categoria
+          </ThemedText>
           {categories.length === 0 ? (
-            <ThemedText themeColor="textSecondary">Nenhuma categoria cadastrada. Crie uma categoria para começar.</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Nenhuma categoria cadastrada. Crie uma categoria para começar.
+            </ThemedText>
           ) : (
             <View style={styles.categoryList}>
               {categories.map((category) => {
@@ -371,7 +431,10 @@ function QuickExpenseForm() {
                     ]}
                   >
                     <CategoryIcon icon={category.icon} color={category.color} size={18} />
-                    <ThemedText type={selected ? 'smallBold' : 'small'} style={selected ? { color: colors.onAccent } : undefined}>
+                    <ThemedText
+                      type={selected ? 'smallBold' : 'small'}
+                      style={selected ? { color: colors.onAccent } : undefined}
+                    >
                       {category.name}
                     </ThemedText>
                   </Pressable>
@@ -380,7 +443,9 @@ function QuickExpenseForm() {
             </View>
           )}
 
-          <ThemedText type="smallBold" style={styles.label}>Data</ThemedText>
+          <ThemedText type="smallBold" style={styles.label}>
+            Data
+          </ThemedText>
           <View style={[styles.dateOptions, { backgroundColor: colors.backgroundElement }]}>
             <Pressable
               onPress={() => setDate(today)}
@@ -389,7 +454,14 @@ function QuickExpenseForm() {
               accessibilityState={{ selected: date === today }}
               style={[styles.dateChoice, date === today && { backgroundColor: colors.accent }]}
             >
-              <ThemedText type="smallBold" style={date === today ? { color: colors.onAccent } : { color: colors.textSecondary }}>Hoje</ThemedText>
+              <ThemedText
+                type="smallBold"
+                style={
+                  date === today ? { color: colors.onAccent } : { color: colors.textSecondary }
+                }
+              >
+                Hoje
+              </ThemedText>
             </Pressable>
             <Pressable
               onPress={() => setDate(yesterday)}
@@ -398,7 +470,14 @@ function QuickExpenseForm() {
               accessibilityState={{ selected: date === yesterday }}
               style={[styles.dateChoice, date === yesterday && { backgroundColor: colors.accent }]}
             >
-              <ThemedText type="smallBold" style={date === yesterday ? { color: colors.onAccent } : { color: colors.textSecondary }}>Ontem</ThemedText>
+              <ThemedText
+                type="smallBold"
+                style={
+                  date === yesterday ? { color: colors.onAccent } : { color: colors.textSecondary }
+                }
+              >
+                Ontem
+              </ThemedText>
             </Pressable>
             <Pressable
               onPress={() => setShowDatePicker(true)}
@@ -413,7 +492,11 @@ function QuickExpenseForm() {
                   color={customDate ? colors.onAccent : colors.textSecondary}
                   size={18}
                 />
-                <ThemedText type="smallBold" numberOfLines={1} style={customDate ? { color: colors.onAccent } : { color: colors.textSecondary }}>
+                <ThemedText
+                  type="smallBold"
+                  numberOfLines={1}
+                  style={customDate ? { color: colors.onAccent } : { color: colors.textSecondary }}
+                >
                   {customDate ? formatDateForDisplay(date).slice(0, 5) : 'Outro dia'}
                 </ThemedText>
               </View>
@@ -423,7 +506,8 @@ function QuickExpenseForm() {
             themeColor={date === today ? 'textSecondary' : undefined}
             style={date !== today ? [styles.selectedDate, { color: colors.text }] : undefined}
           >
-            {formatDateForDisplay(date)}{date !== today ? ' · Data diferente de hoje' : ''}
+            {formatDateForDisplay(date)}
+            {date !== today ? ' · Data diferente de hoje' : ''}
           </ThemedText>
           {showDatePicker ? (
             <DateTimePicker
@@ -442,28 +526,22 @@ function QuickExpenseForm() {
             accessibilityRole="switch"
             accessibilityLabel="Repetir todo mês"
             accessibilityState={{ checked: repeatMonthly }}
-            style={[
-              styles.repeatRow,
-              { backgroundColor: colors.backgroundElement },
-            ]}
+            style={[styles.repeatRow, { backgroundColor: colors.backgroundElement }]}
           >
             <View style={styles.repeatText}>
               <ThemedText type="smallBold">↻ Repetir todo mês</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {repeatMonthly
                   ? `Lança sozinho todo dia ${Number(date.slice(8, 10))}${Number(date.slice(8, 10)) > 28 ? ' (ou no último dia do mês)' : ''}.`
-                  : installmentsOn ? 'Desliga o parcelamento.' : 'Para assinaturas e contas fixas.'}
+                  : installmentsOn
+                    ? 'Desliga o parcelamento.'
+                    : 'Para assinaturas e contas fixas.'}
               </ThemedText>
             </View>
             <SwitchTrack on={repeatMonthly} />
           </Pressable>
 
-          <View
-            style={[
-              styles.installmentBox,
-              { backgroundColor: colors.backgroundElement },
-            ]}
-          >
+          <View style={[styles.installmentBox, { backgroundColor: colors.backgroundElement }]}>
             <Pressable
               onPress={toggleInstallments}
               accessibilityRole="switch"
@@ -476,7 +554,9 @@ function QuickExpenseForm() {
                 <ThemedText type="small" themeColor="textSecondary">
                   {installmentsOn
                     ? 'Uma parcela por mês, a partir da data escolhida.'
-                    : repeatMonthly ? 'Desliga o “Repetir todo mês”.' : 'Para compras no cartão em várias vezes.'}
+                    : repeatMonthly
+                      ? 'Desliga o “Repetir todo mês”.'
+                      : 'Para compras no cartão em várias vezes.'}
                 </ThemedText>
               </View>
               <SwitchTrack on={installmentsOn} />
@@ -485,13 +565,19 @@ function QuickExpenseForm() {
             {installmentsOn ? (
               <View style={styles.installmentBody}>
                 <View style={styles.stepperRow}>
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.stepperLabel}>Parcelas</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.stepperLabel}>
+                    Parcelas
+                  </ThemedText>
                   <Pressable
                     onPress={() => changeCount(installmentCount - 1)}
                     disabled={installmentCount <= MIN_INSTALLMENTS}
                     accessibilityRole="button"
                     accessibilityLabel="Menos parcelas"
-                    style={[styles.stepperButton, { backgroundColor: colors.background }, installmentCount <= MIN_INSTALLMENTS && styles.disabled]}
+                    style={[
+                      styles.stepperButton,
+                      { backgroundColor: colors.background },
+                      installmentCount <= MIN_INSTALLMENTS && styles.disabled,
+                    ]}
                   >
                     <ThemedText type="smallBold">−</ThemedText>
                   </Pressable>
@@ -507,7 +593,11 @@ function QuickExpenseForm() {
                     disabled={installmentCount >= MAX_INSTALLMENTS}
                     accessibilityRole="button"
                     accessibilityLabel="Mais parcelas"
-                    style={[styles.stepperButton, { backgroundColor: colors.background }, installmentCount >= MAX_INSTALLMENTS && styles.disabled]}
+                    style={[
+                      styles.stepperButton,
+                      { backgroundColor: colors.background },
+                      installmentCount >= MAX_INSTALLMENTS && styles.disabled,
+                    ]}
                   >
                     <ThemedText type="smallBold">+</ThemedText>
                   </Pressable>
@@ -522,9 +612,17 @@ function QuickExpenseForm() {
                         accessibilityRole="radio"
                         accessibilityState={{ selected }}
                         accessibilityLabel={`Parcelar em ${count}x`}
-                        style={[styles.quickCount, { backgroundColor: selected ? colors.accent : colors.background }]}
+                        style={[
+                          styles.quickCount,
+                          { backgroundColor: selected ? colors.accent : colors.background },
+                        ]}
                       >
-                        <ThemedText type="smallBold" style={selected ? { color: colors.onAccent } : undefined}>{count}x</ThemedText>
+                        <ThemedText
+                          type="smallBold"
+                          style={selected ? { color: colors.onAccent } : undefined}
+                        >
+                          {count}x
+                        </ThemedText>
                       </Pressable>
                     );
                   })}
@@ -532,15 +630,25 @@ function QuickExpenseForm() {
 
                 <View style={styles.stepperRow}>
                   <View style={styles.stepperLabel}>
-                    <ThemedText type="small" themeColor="textSecondary">Começa na parcela</ThemedText>
-                    <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>Já em andamento? Avance aqui.</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Começa na parcela
+                    </ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
+                      Já em andamento? Avance aqui.
+                    </ThemedText>
                   </View>
                   <Pressable
-                    onPress={() => { setFirstNumber((current) => Math.max(1, current - 1)); }}
+                    onPress={() => {
+                      setFirstNumber((current) => Math.max(1, current - 1));
+                    }}
                     disabled={firstNumber <= 1}
                     accessibilityRole="button"
                     accessibilityLabel="Parcela inicial anterior"
-                    style={[styles.stepperButton, { backgroundColor: colors.background }, firstNumber <= 1 && styles.disabled]}
+                    style={[
+                      styles.stepperButton,
+                      { backgroundColor: colors.background },
+                      firstNumber <= 1 && styles.disabled,
+                    ]}
                   >
                     <ThemedText type="smallBold">−</ThemedText>
                   </Pressable>
@@ -552,24 +660,38 @@ function QuickExpenseForm() {
                     {firstNumber}/{installmentCount}
                   </ThemedText>
                   <Pressable
-                    onPress={() => { setFirstNumber((current) => Math.min(installmentCount, current + 1)); }}
+                    onPress={() => {
+                      setFirstNumber((current) => Math.min(installmentCount, current + 1));
+                    }}
                     disabled={firstNumber >= installmentCount}
                     accessibilityRole="button"
                     accessibilityLabel="Próxima parcela inicial"
-                    style={[styles.stepperButton, { backgroundColor: colors.background }, firstNumber >= installmentCount && styles.disabled]}
+                    style={[
+                      styles.stepperButton,
+                      { backgroundColor: colors.background },
+                      firstNumber >= installmentCount && styles.disabled,
+                    ]}
                   >
                     <ThemedText type="smallBold">+</ThemedText>
                   </Pressable>
                 </View>
 
-                <View style={[styles.preview, { backgroundColor: colors.background }]} accessibilityLiveRegion="polite">
+                <View
+                  style={[styles.preview, { backgroundColor: colors.background }]}
+                  accessibilityLiveRegion="polite"
+                >
                   {preview ? (
                     <>
                       <ThemedText type="smallBold">{preview}</ThemedText>
                       <ThemedText type="small" themeColor="textSecondary">
-                        {remainingInstallments === 1 ? '1 lançamento' : `${remainingInstallments} lançamentos`}
-                        {' · de '}{monthLabel(monthFromDate(date))}
-                        {remainingInstallments > 1 ? ` a ${monthLabel(addMonths(monthFromDate(date), remainingInstallments - 1))}` : ''}
+                        {remainingInstallments === 1
+                          ? '1 lançamento'
+                          : `${remainingInstallments} lançamentos`}
+                        {' · de '}
+                        {monthLabel(monthFromDate(date))}
+                        {remainingInstallments > 1
+                          ? ` a ${monthLabel(addMonths(monthFromDate(date), remainingInstallments - 1))}`
+                          : ''}
                       </ThemedText>
                     </>
                   ) : (
@@ -582,7 +704,11 @@ function QuickExpenseForm() {
             ) : null}
           </View>
 
-          {error ? <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</ThemedText> : null}
+          {error ? (
+            <ThemedText accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+              {error}
+            </ThemedText>
+          ) : null}
           <Button
             onPress={() => void save()}
             disabled={saving || categories.length === 0}
@@ -632,25 +758,86 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
   },
   suggestions: { gap: Spacing.one },
-  suggestion: { minHeight: 48, paddingHorizontal: Spacing.three, borderRadius: Radius.small, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  suggestion: {
+    minHeight: 48,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.small,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
   categoryList: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  category: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing.three - 2, flexDirection: 'row', alignItems: 'center', gap: Spacing.two - 1, justifyContent: 'center', borderRadius: Radius.pill },
-  dateOptions: { flexDirection: 'row', gap: Spacing.one, padding: Spacing.one, borderRadius: Radius.medium },
-  dateChoice: { flex: 1, minHeight: 44, paddingHorizontal: Spacing.two, borderRadius: Radius.small + 2, alignItems: 'center', justifyContent: 'center' },
+  category: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: Spacing.three - 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two - 1,
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+  },
+  dateOptions: {
+    flexDirection: 'row',
+    gap: Spacing.one,
+    padding: Spacing.one,
+    borderRadius: Radius.medium,
+  },
+  dateChoice: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Radius.small + 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   calendarChoice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 },
   selectedDate: { fontFamily: FontFamily.bodySemiBold },
-  repeatRow: { minHeight: 64, borderRadius: Radius.medium, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three - 4, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.three },
+  repeatRow: {
+    minHeight: 64,
+    borderRadius: Radius.medium,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three - 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    marginTop: Spacing.three,
+  },
   repeatText: { flex: 1, gap: 2 },
-  installmentBox: { borderRadius: Radius.medium, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three - 4, gap: Spacing.two },
-  installmentHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  installmentBox: {
+    borderRadius: Radius.medium,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three - 4,
+    gap: Spacing.two,
+  },
+  installmentHeader: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
   installmentBody: { gap: Spacing.three, paddingBottom: Spacing.two },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   stepperLabel: { flex: 1 },
   hint: { fontSize: 12, lineHeight: 16 },
-  stepperButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  stepperButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepperValue: { minWidth: 52, textAlign: 'center', fontSize: 18, fontVariant: ['tabular-nums'] },
   quickCounts: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  quickCount: { minHeight: 44, minWidth: 52, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  quickCount: {
+    minHeight: 44,
+    minWidth: 52,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   preview: { borderRadius: Radius.small, padding: Spacing.three, gap: 2 },
   save: { marginTop: Spacing.four },
   disabled: { opacity: 0.45 },

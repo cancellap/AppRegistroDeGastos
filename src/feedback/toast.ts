@@ -52,7 +52,9 @@ function clearTimer() {
   timer = null;
 }
 
-export function toastDuration(input: Pick<ToastInput, 'type' | 'detail' | 'action' | 'duration'>): number {
+export function toastDuration(
+  input: Pick<ToastInput, 'type' | 'detail' | 'action' | 'duration'>,
+): number {
   if (input.duration !== undefined) return input.duration;
   if (input.action) return 5000;
   if (input.type === 'error' || input.detail) return 4000;

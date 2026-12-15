@@ -23,10 +23,15 @@ import { QuickLaunchWidget } from '@/../src/widgets/quick-launch-widget';
 function memoryDatabase() {
   const connection = new DatabaseSync(':memory:');
   const db = {
-    execAsync: async (sql: string) => { connection.exec(sql); },
-    getAllAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).all(...values),
-    getFirstAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).get(...values) ?? null,
-    runAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).run(...values),
+    execAsync: async (sql: string) => {
+      connection.exec(sql);
+    },
+    getAllAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).all(...values),
+    getFirstAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).get(...values) ?? null,
+    runAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).run(...values),
     withTransactionAsync: async (task: () => Promise<void>) => {
       connection.exec('BEGIN');
       try {
@@ -42,27 +47,37 @@ function memoryDatabase() {
 }
 
 describe('escolha das categorias do lançamento rápido', () => {
-  const usage = (categoryId: number, count: number, lastDate: string, lastId = 1) => ({ categoryId, count, lastDate, lastId });
+  const usage = (categoryId: number, count: number, lastDate: string, lastId = 1) => ({
+    categoryId,
+    count,
+    lastDate,
+    lastId,
+  });
 
   it('ordena pelas mais usadas e desempata pela mais recente', () => {
-    expect(pickQuickCategories([
-      usage(1, 2, '2026-12-01'),
-      usage(2, 5, '2026-12-02'),
-      usage(3, 2, '2026-12-10'),
-      usage(4, 1, '2026-12-14'),
-    ], [1, 2, 3, 4])).toEqual([2, 3, 1]);
+    expect(
+      pickQuickCategories(
+        [
+          usage(1, 2, '2026-12-01'),
+          usage(2, 5, '2026-12-02'),
+          usage(3, 2, '2026-12-10'),
+          usage(4, 1, '2026-12-14'),
+        ],
+        [1, 2, 3, 4],
+      ),
+    ).toEqual([2, 3, 1]);
   });
 
   it('no mesmo dia, desempata pelo gasto lançado por último', () => {
-    expect(pickQuickCategories([
-      usage(1, 1, '2026-12-10', 5),
-      usage(2, 1, '2026-12-10', 9),
-    ], [1, 2], 1)).toEqual([2]);
+    expect(
+      pickQuickCategories([usage(1, 1, '2026-12-10', 5), usage(2, 1, '2026-12-10', 9)], [1, 2], 1),
+    ).toEqual([2]);
   });
 
   it('ignora arquivadas e completa com a ordem do app', () => {
-    expect(pickQuickCategories([usage(9, 10, '2026-12-10'), usage(3, 1, '2026-12-10')], [5, 3, 7, 8]))
-      .toEqual([3, 5, 7]);
+    expect(
+      pickQuickCategories([usage(9, 10, '2026-12-10'), usage(3, 1, '2026-12-10')], [5, 3, 7, 8]),
+    ).toEqual([3, 5, 7]);
   });
 
   it('sem histórico usa as 3 primeiras categorias', () => {
@@ -74,7 +89,9 @@ describe('links do lançamento rápido', () => {
   it('monta a rota e o link do app', () => {
     expect(launchHref()).toBe('/lancamento');
     expect(launchHref(3)).toBe('/lancamento?categoria=3');
-    expect(launchUri('gerenciadordegastos', 3)).toBe('gerenciadordegastos://lancamento?categoria=3');
+    expect(launchUri('gerenciadordegastos', 3)).toBe(
+      'gerenciadordegastos://lancamento?categoria=3',
+    );
     expect(launchUri('gerenciadordegastos')).toBe('gerenciadordegastos://lancamento');
   });
 
@@ -121,7 +138,10 @@ describe('widget da tela inicial', () => {
   ];
 
   it('cada botão abre o Novo gasto com a sua categoria', () => {
-    const { uris, texts } = collect(QuickLaunchWidget({ categories, freeToSpendCents: null }), { uris: [], texts: [] });
+    const { uris, texts } = collect(QuickLaunchWidget({ categories, freeToSpendCents: null }), {
+      uris: [],
+      texts: [],
+    });
     expect(uris).toEqual([
       'gerenciadordegastos://lancamento',
       'gerenciadordegastos://lancamento?categoria=2',
@@ -131,7 +151,10 @@ describe('widget da tela inicial', () => {
   });
 
   it('mostra o Livre para gastar só quando pedido', () => {
-    const { texts } = collect(QuickLaunchWidget({ categories, freeToSpendCents: 45500 }), { uris: [], texts: [] });
+    const { texts } = collect(QuickLaunchWidget({ categories, freeToSpendCents: 45500 }), {
+      uris: [],
+      texts: [],
+    });
     expect(texts.join(' ').replace(/\s/g, ' ')).toContain('R$ 455,00');
   });
 });
@@ -147,7 +170,9 @@ describe('dados do lançamento rápido no banco', () => {
   afterEach(() => connection.close());
 
   it('usa os últimos 30 dias e esquece categorias arquivadas', async () => {
-    const all = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM categories WHERE archived_at IS NULL ORDER BY category_order');
+    const all = await db.getAllAsync<{ id: number; name: string }>(
+      'SELECT id, name FROM categories WHERE archived_at IS NULL ORDER BY category_order',
+    );
     const [first, second, third] = all;
     const lazer = all.find((category) => category.name === 'Lazer') as { id: number };
     // Antigo (fora da janela) não conta.
@@ -166,14 +191,21 @@ describe('dados do lançamento rápido no banco', () => {
 
   it('Livre para gastar igual ao da aba Mês, sem criar mês', async () => {
     expect(await getFreeToSpend(db, '2026-12')).toBeNull();
-    expect(await db.getFirstAsync('SELECT month FROM months WHERE month = ?', '2026-12')).toBeNull();
+    expect(
+      await db.getFirstAsync('SELECT month FROM months WHERE month = ?', '2026-12'),
+    ).toBeNull();
 
     await getOrCreateMonth(db, '2026-12');
     await updateMonthlyIncome(db, '2026-12', 320000);
     await createCategory(db, 'Viagem');
     await createCategory(db, 'Reserva');
     const idOf = async (name: string) =>
-      ((await db.getFirstAsync<{ id: number }>('SELECT id FROM categories WHERE name = ?', name)) as { id: number }).id;
+      (
+        (await db.getFirstAsync<{ id: number }>(
+          'SELECT id FROM categories WHERE name = ?',
+          name,
+        )) as { id: number }
+      ).id;
     const lazer = await idOf('Viagem');
     const poupanca = await idOf('Reserva');
     await setCategorySavings(db, poupanca, true);
@@ -189,7 +221,9 @@ describe('dados do lançamento rápido no banco', () => {
     await getOrCreateMonth(db, '2026-12');
     expect((await getQuickLaunchData(db, '2026-12-15')).freeToSpendCents).toBeNull();
     await setFlag(db, SETTINGS.widgetShowsFreeToSpend, true);
-    expect((await getQuickLaunchData(db, '2026-12-15')).freeToSpendCents).toEqual(expect.any(Number));
+    expect((await getQuickLaunchData(db, '2026-12-15')).freeToSpendCents).toEqual(
+      expect.any(Number),
+    );
   });
 
   it('preferências entram no backup e backup antigo não as apaga', async () => {

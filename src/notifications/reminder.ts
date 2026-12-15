@@ -10,7 +10,6 @@ export type { ReminderTime };
 const REMINDER_ID = 'lembrete-diario';
 const CHANNEL_ID = 'lembretes';
 
-
 export const reminderSupported = true;
 
 export const REMINDER_CONTENT = {

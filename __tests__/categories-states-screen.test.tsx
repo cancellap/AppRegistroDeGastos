@@ -37,9 +37,9 @@ describe('estados da tela de categorias', () => {
     jest.mocked(getCategories).mockRejectedValue(new Error('falha'));
     const screen = await render(<CategoriesScreen />);
 
-    await waitFor(() => expect(
-      screen.getByText('Não foi possível carregar as categorias.'),
-    ).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText('Não foi possível carregar as categorias.')).toBeTruthy(),
+    );
     expect(screen.getByRole('alert')).toBeTruthy();
   });
 });

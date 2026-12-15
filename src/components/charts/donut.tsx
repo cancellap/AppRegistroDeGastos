@@ -34,33 +34,37 @@ export function Donut({
   );
 
   return (
-    <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View
+      style={{ width: size, height: size }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       {/* Gira o anel para a primeira fatia começar no topo. */}
       <Svg width={size} height={size} style={styles.rotated}>
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            stroke={colors.backgroundSelected}
-            strokeWidth={thickness}
-            fill="none"
-          />
-          {slices.map((slice, index) => {
-            const length = Math.max(0, slice.share * circumference - gap);
-            return (
-              <Circle
-                key={slice.key}
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                stroke={sliceColor(slice, colors.textSecondary)}
-                strokeWidth={thickness}
-                strokeDasharray={`${length} ${circumference - length}`}
-                strokeDashoffset={-starts[index]}
-                fill="none"
-              />
-            );
-          })}
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={colors.backgroundSelected}
+          strokeWidth={thickness}
+          fill="none"
+        />
+        {slices.map((slice, index) => {
+          const length = Math.max(0, slice.share * circumference - gap);
+          return (
+            <Circle
+              key={slice.key}
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              stroke={sliceColor(slice, colors.textSecondary)}
+              strokeWidth={thickness}
+              strokeDasharray={`${length} ${circumference - length}`}
+              strokeDashoffset={-starts[index]}
+              fill="none"
+            />
+          );
+        })}
       </Svg>
       <View style={styles.center}>{children}</View>
     </View>

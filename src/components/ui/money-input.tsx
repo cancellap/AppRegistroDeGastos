@@ -19,7 +19,14 @@ type Props = Omit<
  * dígito e o cursor fica sempre no fim, sem vírgula para digitar.
  */
 export const MoneyInput = forwardRef<ElementRef<typeof TextInput>, Props>(function MoneyInput(
-  { value, onChangeText, onSelectionChange, placeholder = 'R$ 0,00', placeholderTextColor, ...rest },
+  {
+    value,
+    onChangeText,
+    onSelectionChange,
+    placeholder = 'R$ 0,00',
+    placeholderTextColor,
+    ...rest
+  },
   ref,
 ) {
   const colors = useTheme();

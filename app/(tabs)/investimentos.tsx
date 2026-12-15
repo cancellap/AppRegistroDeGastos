@@ -33,14 +33,29 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Colors, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import {
+  Colors,
+  MaxContentWidth,
+  MinTouch,
+  Radius,
+  ScreenPadding,
+  Spacing,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { reportError } from '@/../src/feedback/error-log';
 
-const CHART_ICON = { ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' } as const;
+const CHART_ICON = {
+  ios: 'chart.line.uptrend.xyaxis',
+  android: 'trending_up',
+  web: 'trending_up',
+} as const;
 /** Trilho da barra sobre o cartão lima. */
 const HERO_TRACK = 'rgba(23, 24, 27, 0.14)';
-const WARNING_ICON = { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' } as const;
+const WARNING_ICON = {
+  ios: 'exclamationmark.triangle',
+  android: 'warning',
+  web: 'warning',
+} as const;
 
 /**
  * O ajuste automático de fonte não existe na web; valores longos
@@ -75,9 +90,11 @@ export default function InvestmentsScreen() {
     }
   }, [db]);
 
-  useFocusEffect(useCallback(() => {
-    void load();
-  }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   function open(id: number) {
     router.push({ pathname: '/investimento/[id]', params: { id: String(id) } });
@@ -98,7 +115,9 @@ export default function InvestmentsScreen() {
       open(id);
     } catch (reason) {
       reportError('Investimentos: criar', reason);
-      setError(reason instanceof TypeError ? reason.message : 'Não foi possível criar. Tente novamente.');
+      setError(
+        reason instanceof TypeError ? reason.message : 'Não foi possível criar. Tente novamente.',
+      );
     } finally {
       setBusy(false);
     }
@@ -121,7 +140,11 @@ export default function InvestmentsScreen() {
   if (loading) {
     return (
       <ThemedView style={styles.container}>
-        <ActivityIndicator accessibilityLabel="Carregando investimentos" color={colors.text} style={styles.flex} />
+        <ActivityIndicator
+          accessibilityLabel="Carregando investimentos"
+          color={colors.text}
+          style={styles.flex}
+        />
       </ThemedView>
     );
   }
@@ -131,7 +154,13 @@ export default function InvestmentsScreen() {
   const portfolio = summarizePortfolio(active);
   const byId = new Map(active.map((investment) => [investment.id, investment]));
 
-  function renderHero({ totalCents, investedCents, yieldCents, yieldRate, withoutValuation }: Portfolio) {
+  function renderHero({
+    totalCents,
+    investedCents,
+    yieldCents,
+    yieldRate,
+    withoutValuation,
+  }: Portfolio) {
     const bar = comparisonBar(investedCents, yieldCents);
     const negative = yieldCents < 0;
     const yieldRateText = yieldRate === null ? '' : formatPercent(yieldRate, { signed: true });
@@ -139,7 +168,9 @@ export default function InvestmentsScreen() {
     const totalText = formatCents(totalCents);
     return (
       <View style={[styles.hero, { backgroundColor: colors.accent }]}>
-        <ThemedText type="smallBold" style={styles.onAccentMuted}>Valor total</ThemedText>
+        <ThemedText type="smallBold" style={styles.onAccentMuted}>
+          Valor total
+        </ThemedText>
         <ThemedText
           type="display"
           adjustsFontSizeToFit
@@ -154,12 +185,27 @@ export default function InvestmentsScreen() {
             style={[styles.compareTrack, { backgroundColor: HERO_TRACK }]}
             accessibilityLabel={`Investido ${formatCents(investedCents)}, ${negative ? 'perda' : 'rendimento'} ${yieldLabel}`}
           >
-            <View style={[styles.compareSegment, { width: `${bar.keptPercent}%`, backgroundColor: Colors.light.onAccent }]} />
+            <View
+              style={[
+                styles.compareSegment,
+                { width: `${bar.keptPercent}%`, backgroundColor: Colors.light.onAccent },
+              ]}
+            />
             {bar.gainPercent > 0 ? (
-              <View style={[styles.compareSegment, { width: `${bar.gainPercent}%`, backgroundColor: Colors.light.data }]} />
+              <View
+                style={[
+                  styles.compareSegment,
+                  { width: `${bar.gainPercent}%`, backgroundColor: Colors.light.data },
+                ]}
+              />
             ) : null}
             {bar.lossPercent > 0 ? (
-              <View style={[styles.compareSegment, { width: `${bar.lossPercent}%`, backgroundColor: Colors.light.danger }]} />
+              <View
+                style={[
+                  styles.compareSegment,
+                  { width: `${bar.lossPercent}%`, backgroundColor: Colors.light.danger },
+                ]}
+              />
             ) : null}
           </View>
         ) : null}
@@ -167,7 +213,9 @@ export default function InvestmentsScreen() {
           <View style={styles.heroStat}>
             <View style={styles.legend}>
               <View style={[styles.dot, { backgroundColor: Colors.light.onAccent }]} />
-              <ThemedText type="caption" style={styles.onAccentMuted}>Investido</ThemedText>
+              <ThemedText type="caption" style={styles.onAccentMuted}>
+                Investido
+              </ThemedText>
             </View>
             <ThemedText
               type="defaultSemiBold"
@@ -179,8 +227,15 @@ export default function InvestmentsScreen() {
           </View>
           <View style={[styles.heroStat, styles.alignEnd]}>
             <View style={styles.legend}>
-              <View style={[styles.dot, { backgroundColor: negative ? Colors.light.danger : Colors.light.data }]} />
-              <ThemedText type="caption" style={styles.onAccentMuted}>{negative ? 'Rendimento (perda)' : 'Rendimento'}</ThemedText>
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: negative ? Colors.light.danger : Colors.light.data },
+                ]}
+              />
+              <ThemedText type="caption" style={styles.onAccentMuted}>
+                {negative ? 'Rendimento (perda)' : 'Rendimento'}
+              </ThemedText>
             </View>
             <ThemedText
               type="defaultSemiBold"
@@ -226,18 +281,26 @@ export default function InvestmentsScreen() {
             <View style={[styles.bubble, { backgroundColor: colors.dataSoft }]}>
               <AppIcon name={CHART_ICON} color={colors.data} size={20} />
             </View>
-            <ThemedText type="defaultSemiBold" numberOfLines={1} style={styles.flex}>{investment.name}</ThemedText>
+            <ThemedText type="defaultSemiBold" numberOfLines={1} style={styles.flex}>
+              {investment.name}
+            </ThemedText>
             {stale ? (
               <View style={[styles.tag, { backgroundColor: colors.background }]}>
                 <AppIcon name={WARNING_ICON} color={colors.text} size={14} />
                 <ThemedText type="caption">Desatualizado</ThemedText>
               </View>
             ) : null}
-            <AppIcon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} color={colors.textSecondary} size={18} />
+            <AppIcon
+              name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+              color={colors.textSecondary}
+              size={18}
+            />
           </View>
           <View style={styles.valueRow}>
             <View style={styles.flex}>
-              <ThemedText type="caption" themeColor="textSecondary">Valor atual</ThemedText>
+              <ThemedText type="caption" themeColor="textSecondary">
+                Valor atual
+              </ThemedText>
               <ThemedText
                 type="subtitle"
                 style={styles.number}
@@ -247,13 +310,22 @@ export default function InvestmentsScreen() {
               </ThemedText>
             </View>
             <View style={styles.alignEnd}>
-              <ThemedText type="caption" themeColor="textSecondary">Investido</ThemedText>
-              <ThemedText type="smallBold" style={styles.number}>{formatCents(summary.investedCents)}</ThemedText>
+              <ThemedText type="caption" themeColor="textSecondary">
+                Investido
+              </ThemedText>
+              <ThemedText type="smallBold" style={styles.number}>
+                {formatCents(summary.investedCents)}
+              </ThemedText>
             </View>
           </View>
           <ThemedText
             type="small"
-            style={{ color: summary.yieldCents !== null && summary.yieldCents < 0 ? colors.danger : colors.textSecondary }}
+            style={{
+              color:
+                summary.yieldCents !== null && summary.yieldCents < 0
+                  ? colors.danger
+                  : colors.textSecondary,
+            }}
           >
             {yieldText(summary.yieldCents)}
           </ThemedText>
@@ -272,7 +344,9 @@ export default function InvestmentsScreen() {
             >
               {shareText}
             </ThemedText>
-            <ThemedText type="caption" themeColor="textSecondary">do patrimônio</ThemedText>
+            <ThemedText type="caption" themeColor="textSecondary">
+              do patrimônio
+            </ThemedText>
           </View>
         </Card>
       </Pressable>
@@ -282,7 +356,10 @@ export default function InvestmentsScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <ThemedText type="title">Investimentos</ThemedText>
 
@@ -293,7 +370,10 @@ export default function InvestmentsScreen() {
                 <ThemedText type="subtitle">Novo investimento</ThemedText>
                 <TextInput
                   value={newName}
-                  onChangeText={(name) => { setNewName(name); setError(''); }}
+                  onChangeText={(name) => {
+                    setNewName(name);
+                    setError('');
+                  }}
                   placeholder="Ex.: Caixinha, Bitcoin, Tesouro"
                   placeholderTextColor={colors.textSecondary}
                   accessibilityLabel="Nome do investimento"
@@ -301,10 +381,20 @@ export default function InvestmentsScreen() {
                   autoCapitalize="sentences"
                   returnKeyType="done"
                   onSubmitEditing={() => void create()}
-                  style={[fieldStyles.input, { backgroundColor: colors.background, color: colors.text }]}
+                  style={[
+                    fieldStyles.input,
+                    { backgroundColor: colors.background, color: colors.text },
+                  ]}
                 />
                 <View style={styles.formActions}>
-                  <Button variant="ghost" label="Cancelar" onPress={() => { setNewName(null); setError(''); }} />
+                  <Button
+                    variant="ghost"
+                    label="Cancelar"
+                    onPress={() => {
+                      setNewName(null);
+                      setError('');
+                    }}
+                  />
                   <Button
                     variant="primary"
                     label="Criar"
@@ -321,12 +411,17 @@ export default function InvestmentsScreen() {
                 large
                 icon={{ ios: 'plus', android: 'add', web: 'add' }}
                 label="Novo investimento"
-                onPress={() => { setNewName(''); setError(''); }}
+                onPress={() => {
+                  setNewName('');
+                  setError('');
+                }}
               />
             )}
 
             {error ? (
-              <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText>
+              <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>
+                {error}
+              </ThemedText>
             ) : null}
 
             {active.length === 0 && newName === null ? (
@@ -336,7 +431,8 @@ export default function InvestmentsScreen() {
                 </View>
                 <ThemedText type="defaultSemiBold">Nenhum investimento</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-                  Crie um investimento (ex.: Caixinha) e registre aportes, retiradas e o valor atual. Nada disso entra nos gastos do mês.
+                  Crie um investimento (ex.: Caixinha) e registre aportes, retiradas e o valor
+                  atual. Nada disso entra nos gastos do mês.
                 </ThemedText>
               </Card>
             ) : null}
@@ -349,16 +445,24 @@ export default function InvestmentsScreen() {
                   onPress={() => setShowArchived((value) => !value)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showArchived }}
-                  accessibilityLabel={showArchived ? 'Ocultar arquivados' : `Ver arquivados (${archived.length})`}
+                  accessibilityLabel={
+                    showArchived ? 'Ocultar arquivados' : `Ver arquivados (${archived.length})`
+                  }
                   style={styles.sectionToggle}
                 >
-                  <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+                  <ThemedText
+                    type="smallBold"
+                    themeColor="textSecondary"
+                    style={styles.sectionTitle}
+                  >
                     ARQUIVADOS ({archived.length})
                   </ThemedText>
                   <AppIcon
-                    name={showArchived
-                      ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
-                      : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
+                    name={
+                      showArchived
+                        ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
+                        : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }
+                    }
                     color={colors.textSecondary}
                     size={18}
                   />
@@ -370,7 +474,10 @@ export default function InvestmentsScreen() {
                         key={investment.id}
                         style={[
                           styles.archivedRow,
-                          index < archived.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
+                          index < archived.length - 1 && {
+                            borderBottomColor: colors.border,
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                          },
                         ]}
                       >
                         <Pressable
@@ -379,7 +486,9 @@ export default function InvestmentsScreen() {
                           accessibilityLabel={`Abrir ${investment.name}`}
                           style={styles.flex}
                         >
-                          <ThemedText type="smallBold" numberOfLines={1}>{investment.name}</ThemedText>
+                          <ThemedText type="smallBold" numberOfLines={1}>
+                            {investment.name}
+                          </ThemedText>
                           <ThemedText type="caption" themeColor="textSecondary">
                             Arquivado em {formatDateForDisplay(investment.archivedAt ?? '')}
                           </ThemedText>
@@ -419,7 +528,12 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.8 },
   form: { gap: Spacing.two },
-  formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.two },
+  formActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
   saveButton: { minWidth: 120 },
   empty: { alignItems: 'center', gap: Spacing.two, padding: Spacing.four },
   badge: {
@@ -433,7 +547,13 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center', maxWidth: 300 },
   item: { gap: Spacing.three },
   itemHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  bubble: { width: 40, height: 40, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
+  bubble: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.small,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   valueRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three },
   alignEnd: { alignItems: 'flex-end' },
   number: { fontVariant: ['tabular-nums'] },
@@ -452,12 +572,28 @@ const styles = StyleSheet.create({
   heroStat: { flex: 1, gap: Spacing.half },
   legend: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  compareTrack: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: Spacing.two },
+  compareTrack: {
+    flexDirection: 'row',
+    height: 10,
+    borderRadius: 5,
+    overflow: 'hidden',
+    marginTop: Spacing.two,
+  },
   compareSegment: { height: 10 },
   share: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   section: { gap: Spacing.two },
   sectionTitle: { letterSpacing: 0.8 },
-  sectionToggle: { minHeight: MinTouch, flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  sectionToggle: {
+    minHeight: MinTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
   archived: { paddingVertical: Spacing.one },
-  archivedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
+  archivedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
 });

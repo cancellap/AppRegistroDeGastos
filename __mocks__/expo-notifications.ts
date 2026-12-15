@@ -13,10 +13,15 @@ export const getPermissionsAsync = jest.fn(async () => ({ granted }));
 export const requestPermissionsAsync = jest.fn(async () => ({ granted }));
 export const getAllScheduledNotificationsAsync = jest.fn(async () => scheduled);
 export const scheduleNotificationAsync = jest.fn(
-  async (request: { identifier: string; content: unknown; trigger: { type?: string; hour?: number; minute?: number; date?: Date } }) => {
-    const trigger = request.trigger.type === 'date'
-      ? { type: 'date', date: request.trigger.date }
-      : { type: 'daily', hour: request.trigger.hour, minute: request.trigger.minute };
+  async (request: {
+    identifier: string;
+    content: unknown;
+    trigger: { type?: string; hour?: number; minute?: number; date?: Date };
+  }) => {
+    const trigger =
+      request.trigger.type === 'date'
+        ? { type: 'date', date: request.trigger.date }
+        : { type: 'daily', hour: request.trigger.hour, minute: request.trigger.minute };
     scheduled = [
       ...scheduled.filter((item) => item.identifier !== request.identifier),
       { identifier: request.identifier, content: request.content, trigger },

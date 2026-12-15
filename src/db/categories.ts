@@ -44,7 +44,8 @@ async function categoryNameIsInUse(
 }
 
 function validateAppearance(appearance: CategoryAppearance): void {
-  if (!isCategoryAppearance(appearance)) throw new Error('Selecione um ícone e uma cor do catálogo.');
+  if (!isCategoryAppearance(appearance))
+    throw new Error('Selecione um ícone e uma cor do catálogo.');
 }
 
 export async function createCategory(
@@ -61,7 +62,9 @@ export async function createCategory(
   await db.runAsync(
     `INSERT INTO categories (name, icon, color, category_order)
      VALUES (?, ?, ?, COALESCE((SELECT MAX(category_order) + 1 FROM categories), 1))`,
-    normalized, appearance.icon, appearance.color,
+    normalized,
+    appearance.icon,
+    appearance.color,
   );
 }
 
@@ -74,14 +77,18 @@ export async function reorderCategories(
   db: SQLiteDatabase,
   orderedActiveIds: number[],
 ): Promise<void> {
-  const rows = await db.getAllAsync<{ id: number; archived_at: string | null; category_order: number }>(
-    'SELECT id, archived_at, category_order FROM categories ORDER BY category_order, id',
-  );
+  const rows = await db.getAllAsync<{
+    id: number;
+    archived_at: string | null;
+    category_order: number;
+  }>('SELECT id, archived_at, category_order FROM categories ORDER BY category_order, id');
   const activeRows = rows.filter((row) => row.archived_at === null);
   const activeIds = activeRows.map((row) => row.id);
-  if (activeIds.length !== orderedActiveIds.length
-    || new Set(orderedActiveIds).size !== orderedActiveIds.length
-    || orderedActiveIds.some((id) => !activeIds.includes(id))) {
+  if (
+    activeIds.length !== orderedActiveIds.length ||
+    new Set(orderedActiveIds).size !== orderedActiveIds.length ||
+    orderedActiveIds.some((id) => !activeIds.includes(id))
+  ) {
     throw new Error('A sequência de categorias está desatualizada.');
   }
   // A posição pertence à lista inteira, não à lista filtrada. Assim, um
@@ -97,7 +104,11 @@ export async function reorderCategories(
   await db.withTransactionAsync(async () => {
     // Primeiro usa valores negativos para não haver colisão entre posições.
     for (const item of positions) {
-      await db.runAsync('UPDATE categories SET category_order = ? WHERE id = ?', -item.position - 1, item.id);
+      await db.runAsync(
+        'UPDATE categories SET category_order = ? WHERE id = ?',
+        -item.position - 1,
+        item.id,
+      );
     }
     // A segunda passagem usa a posição solicitada (a primeira só remove colisões).
     for (const [id, position] of requested) {
@@ -121,7 +132,10 @@ export async function updateCategory(
   }
   await db.runAsync(
     'UPDATE categories SET name = ?, icon = ?, color = ? WHERE id = ?',
-    normalized, appearance.icon, appearance.color, id,
+    normalized,
+    appearance.icon,
+    appearance.color,
+    id,
   );
 }
 
@@ -131,14 +145,15 @@ export async function updateCategoryAppearance(
   appearance: CategoryAppearance,
 ): Promise<void> {
   validateAppearance(appearance);
-  await db.runAsync('UPDATE categories SET icon = ?, color = ? WHERE id = ?', appearance.icon, appearance.color, id);
+  await db.runAsync(
+    'UPDATE categories SET icon = ?, color = ? WHERE id = ?',
+    appearance.icon,
+    appearance.color,
+    id,
+  );
 }
 
-export async function renameCategory(
-  db: SQLiteDatabase,
-  id: number,
-  name: string,
-): Promise<void> {
+export async function renameCategory(db: SQLiteDatabase, id: number, name: string): Promise<void> {
   const normalized = name.trim();
   if (!normalized) throw new Error('O nome da categoria é obrigatório.');
   if (await categoryNameIsInUse(db, normalized, id)) {

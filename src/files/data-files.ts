@@ -7,13 +7,22 @@ export type FileKind = 'csv' | 'json';
 
 const PICK_TYPES: Record<FileKind, string[]> = {
   // Alguns gerenciadores de arquivo informam CSV como texto ou genérico.
-  csv: ['text/csv', 'text/comma-separated-values', 'text/tab-separated-values', 'text/plain', '*/*'],
+  csv: [
+    'text/csv',
+    'text/comma-separated-values',
+    'text/tab-separated-values',
+    'text/plain',
+    '*/*',
+  ],
   json: ['application/json', 'text/plain', '*/*'],
 };
 
 /** Abre o seletor de arquivos e lê o escolhido como texto. null = cancelado. */
 export async function pickTextFile(kind: FileKind): Promise<PickedFile | null> {
-  const result = await DocumentPicker.getDocumentAsync({ type: PICK_TYPES[kind], copyToCacheDirectory: true });
+  const result = await DocumentPicker.getDocumentAsync({
+    type: PICK_TYPES[kind],
+    copyToCacheDirectory: true,
+  });
   if (result.canceled || result.assets.length === 0) return null;
   const asset = result.assets[0];
   return { name: asset.name, text: await new File(asset.uri).text() };

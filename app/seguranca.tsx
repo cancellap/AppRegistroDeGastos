@@ -18,7 +18,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 const PROBLEMS: Record<Exclude<LockChange, 'ok'>, string> = {
   'no-hardware': 'Este celular não tem leitor de digital.',
-  'not-enrolled': 'Nenhuma digital cadastrada. Cadastre uma nas configurações do celular (Segurança › Digital) e tente de novo.',
+  'not-enrolled':
+    'Nenhuma digital cadastrada. Cadastre uma nas configurações do celular (Segurança › Digital) e tente de novo.',
   cancelled: 'A digital não foi confirmada. Nada mudou.',
 };
 
@@ -36,7 +37,10 @@ export default function SecurityScreen() {
     try {
       const result = await changeAppLock(db, !enabled);
       if (result === 'ok') {
-        showToast({ message: enabled ? 'Bloqueio desligado' : 'Bloqueio ligado', detail: enabled ? null : 'O app vai pedir a digital ao abrir.' });
+        showToast({
+          message: enabled ? 'Bloqueio desligado' : 'Bloqueio ligado',
+          detail: enabled ? null : 'O app vai pedir a digital ao abrir.',
+        });
       } else {
         setError(PROBLEMS[result]);
       }
@@ -85,8 +89,9 @@ export default function SecurityScreen() {
                 <SwitchTrack on={enabled} />
               </Pressable>
               <ThemedText type="small" themeColor="textSecondary">
-                Pede a digital ao abrir o app e ao voltar depois de 1 minuto fora dele. O PIN, padrão ou senha
-                do celular também desbloqueiam. Com o bloqueio ligado, o widget não mostra valores.
+                Pede a digital ao abrir o app e ao voltar depois de 1 minuto fora dele. O PIN,
+                padrão ou senha do celular também desbloqueiam. Com o bloqueio ligado, o widget não
+                mostra valores.
               </ThemedText>
             </Card>
           )}

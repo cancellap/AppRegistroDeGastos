@@ -10,7 +10,11 @@ import { getFlag, setFlag, SETTINGS } from '@/../src/db/settings';
 import { localDateString } from '@/../src/domain/date';
 import { reportError } from '@/../src/feedback/error-log';
 import { showToast } from '@/../src/feedback/toast';
-import { pinQuickLaunchWidget, quickLaunchSupported, refreshQuickLaunch } from '@/../src/quick-launch';
+import {
+  pinQuickLaunchWidget,
+  quickLaunchSupported,
+  refreshQuickLaunch,
+} from '@/../src/quick-launch';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
@@ -82,7 +86,8 @@ export default function QuickLaunchScreen() {
       showToast({
         type: 'error',
         message: 'Este celular não deixa adicionar por aqui',
-        detail: 'Segure um espaço vazio da tela inicial, toque em Widgets e procure Gerenciador de Gastos.',
+        detail:
+          'Segure um espaço vazio da tela inicial, toque em Widgets e procure Gerenciador de Gastos.',
         duration: 8000,
       });
     }
@@ -118,10 +123,16 @@ export default function QuickLaunchScreen() {
               <Card style={styles.card}>
                 <ThemedText type="defaultSemiBold">Widget na tela inicial</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Botão “+ Novo” e as categorias abaixo. Dá para aumentar ou diminuir segurando o widget.
+                  Botão “+ Novo” e as categorias abaixo. Dá para aumentar ou diminuir segurando o
+                  widget.
                 </ThemedText>
                 {quickLaunchSupported ? (
-                  <Button label="Adicionar à tela inicial" variant="accent" icon={{ ios: 'plus', android: 'add', web: 'add' }} onPress={() => void pin()} />
+                  <Button
+                    label="Adicionar à tela inicial"
+                    variant="accent"
+                    icon={{ ios: 'plus', android: 'add', web: 'add' }}
+                    onPress={() => void pin()}
+                  />
                 ) : null}
               </Card>
 
@@ -155,7 +166,10 @@ export default function QuickLaunchScreen() {
                   disabled={busy || lockEnabled}
                   accessibilityRole="switch"
                   accessibilityLabel="Mostrar Livre para gastar no widget"
-                  accessibilityState={{ checked: showValue && !lockEnabled, disabled: busy || lockEnabled }}
+                  accessibilityState={{
+                    checked: showValue && !lockEnabled,
+                    disabled: busy || lockEnabled,
+                  }}
                   style={[styles.switchRow, lockEnabled && styles.disabled]}
                 >
                   <View style={styles.switchText}>
@@ -164,8 +178,8 @@ export default function QuickLaunchScreen() {
                       {lockEnabled
                         ? 'Indisponível com o bloqueio com digital ligado: o widget não mostra valores.'
                         : showValue
-                        ? 'O widget mostra quanto ainda pode gastar no mês. Qualquer um que vir sua tela inicial também vê.'
-                        : 'Desligado: o widget não mostra valores.'}
+                          ? 'O widget mostra quanto ainda pode gastar no mês. Qualquer um que vir sua tela inicial também vê.'
+                          : 'Desligado: o widget não mostra valores.'}
                     </ThemedText>
                   </View>
                   <SwitchTrack on={showValue && !lockEnabled} />

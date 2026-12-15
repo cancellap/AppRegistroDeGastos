@@ -43,7 +43,9 @@ export function personKey(person: string): string {
  * Agrupa por pessoa, mantendo a ordem de entrada dos itens e ordenando as
  * pessoas pelo maior valor absoluto em aberto.
  */
-export function groupByPerson<T extends DebtLike & { person: string }>(debts: readonly T[]): PersonGroup<T>[] {
+export function groupByPerson<T extends DebtLike & { person: string }>(
+  debts: readonly T[],
+): PersonGroup<T>[] {
   const groups = new Map<string, PersonGroup<T>>();
   for (const debt of debts) {
     const key = personKey(debt.person);
@@ -53,9 +55,12 @@ export function groupByPerson<T extends DebtLike & { person: string }>(debts: re
       groups.set(key, group);
     }
     group.items.push(debt);
-    if (!debt.settledAt) group.balanceCents += debt.kind === 'owed' ? debt.amountCents : -debt.amountCents;
+    if (!debt.settledAt)
+      group.balanceCents += debt.kind === 'owed' ? debt.amountCents : -debt.amountCents;
   }
   return [...groups.values()].sort(
-    (a, b) => Math.abs(b.balanceCents) - Math.abs(a.balanceCents) || a.person.localeCompare(b.person, 'pt-BR'),
+    (a, b) =>
+      Math.abs(b.balanceCents) - Math.abs(a.balanceCents) ||
+      a.person.localeCompare(b.person, 'pt-BR'),
   );
 }
