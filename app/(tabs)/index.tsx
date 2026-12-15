@@ -956,13 +956,46 @@ export default function MonthScreen() {
                 </Pressable>
               ) : null}
 
+              {Platform.OS === "android" ? (
+                <Pressable
+                  onPress={() => router.push("/widget" as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Widget e atalhos"
+                  style={({ pressed }) => [
+                    styles.dataLink,
+                    reminderSupported && styles.dataLinkFollowing,
+                    { backgroundColor: colors.backgroundElement },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View style={[styles.dataLinkIcon, { backgroundColor: colors.dataSoft }]}>
+                    <AppIcon
+                      name={{ ios: "square.grid.2x2", android: "widgets", web: "widgets" }}
+                      color={colors.data}
+                      size={20}
+                    />
+                  </View>
+                  <View style={styles.dataLinkText}>
+                    <ThemedText type="smallBold">Widget e atalhos</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Novo gasto direto da tela inicial
+                    </ThemedText>
+                  </View>
+                  <AppIcon
+                    name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                    color={colors.textSecondary}
+                    size={18}
+                  />
+                </Pressable>
+              ) : null}
+
               <Pressable
                 onPress={() => router.push("/dados" as never)}
                 accessibilityRole="button"
                 accessibilityLabel="Importar da planilha e fazer backup"
                 style={({ pressed }) => [
                   styles.dataLink,
-                  reminderSupported && styles.dataLinkFollowing,
+                  (reminderSupported || Platform.OS === "android") && styles.dataLinkFollowing,
                   { backgroundColor: colors.backgroundElement },
                   pressed && styles.pressed,
                 ]}

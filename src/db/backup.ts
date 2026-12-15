@@ -8,6 +8,7 @@ import {
   type BackupTable,
 } from '../domain/backup';
 import { localDateString } from '../domain/date';
+import { getAllSettings } from './settings';
 
 function localTimestamp(now: Date): string {
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -26,6 +27,7 @@ export async function exportBackup(db: SQLiteDatabase, now: Date = new Date()): 
     exportedAt: localTimestamp(now),
     migrations: migrations.map((row) => row.name),
     tables,
+    settings: await getAllSettings(db),
   };
 }
 
@@ -56,6 +58,13 @@ export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise
            VALUES (${names.map(() => '?').join(', ')})`,
           ...names.map((name) => row[name]),
         );
+      }
+    }
+    // Backup antigo (sem preferências): as deste celular ficam como estão.
+    if (backup.settings) {
+      await db.runAsync('DELETE FROM app_settings');
+      for (const [key, value] of Object.entries(backup.settings)) {
+        await db.runAsync('INSERT INTO app_settings (key, value) VALUES (?, ?)', key, value);
       }
     }
   });

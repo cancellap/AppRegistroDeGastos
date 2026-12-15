@@ -234,6 +234,69 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** um mês importado tem os mesmos totais da planilha. Trocar de celular e restaurar o backup não perde nada.
 
+## CARD 11: Lançamento rápido fora do app ✅
+
+**Objetivo:** registrar um gasto sem procurar o app: da tela inicial até o "Novo gasto" pronto para digitar o valor em 1 toque, e salvo com mais 1.
+**Depende de:** 02 e 10 (precisa do APK do EAS; não funciona no Expo Go).
+
+- [x] **Atalhos do ícone** (segurar o ícone do app): "Novo gasto" e as 3 categorias mais usadas nos últimos 30 dias. Cada atalho abre o "Novo gasto" com o teclado numérico aberto e, se for de categoria, com ela já marcada
+- [x] Os atalhos de categoria se atualizam ao salvar um gasto (categoria arquivada sai do atalho)
+- [x] **Widget na tela inicial do Android** (tamanho 4x1, redimensionável): botão "+ Novo gasto" e até 3 categorias mais usadas, com ícone e cor da categoria. Tocar abre o mesmo "Novo gasto" dos atalhos
+- [x] Visual do widget com os tokens do redesign (lima, cantos arredondados, claro e escuro conforme o sistema)
+- [x] Por padrão o widget **não mostra valores**. Opção para exibir "Livre para gastar" do mês atual, atualizada ao salvar, editar ou excluir um gasto e na virada do mês. Se o bloqueio com digital (Card 13) estiver ligado, essa opção fica desligada e indisponível
+- [x] Mesmo caminho de abertura para atalho, widget e lembrete diário: link `gerenciadordegastos://lancamento?categoria=<id>`. Categoria inexistente ou arquivada abre sem categoria marcada
+- [x] Com o app já aberto em outra tela, o atalho leva ao "Novo gasto" sem perder a tela de trás (Voltar retorna a ela)
+- [x] A data segue a regra do Card 02 (abre em hoje se o app estava fechado)
+- [x] A escolha das 3 categorias é uma função pura testada (empate: a que foi usada mais recentemente; sem histórico: as 3 primeiras da ordem das categorias)
+
+**Como fazer (sugestão):** atalhos com `expo-quick-actions` e widget com `react-native-android-widget` (ambos com config plugin do Expo; o `expo-widgets` é só iOS). Testar no APK gerado com `eas build -p android --profile preview`.
+
+**Aceite:** com o app fechado, tocar em "Transporte" no widget abre o "Novo gasto" com Transporte marcado e o teclado aberto; digitar 12 e tocar em Salvar grava R$ 12,00 hoje em Transporte. Arquivar Transporte tira a categoria do widget e dos atalhos.
+
+## CARD 12: Resumo do mês no 5º dia útil
+
+**Objetivo:** fechar o mês como na planilha, sem precisar abrir o app para saber como foi.
+**Depende de:** 04 e o lembrete diário (já existe, `src/notifications/reminder.ts`).
+
+- [ ] Notificação no **5º dia útil** de cada mês, com o resumo do mês anterior. Exemplo: "Novembro: R$ 2.340 em gastos, 8% a menos que outubro. Lazer foi o que mais cresceu (+R$ 120)."
+- [ ] **Dia útil** = segunda a sexta, menos os feriados nacionais: 1/1, Sexta-feira Santa (calculada pela Páscoa), 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11 e 25/12. Carnaval e Corpus Christi (ponto facultativo) e feriados estaduais ou municipais **não** entram. Sábado não conta
+- [ ] Cálculo do 5º dia útil em função pura, com testes: dez/2026 → 07/12; jan/2027 → 08/01 (1º de janeiro cai na sexta); set/2027 → 08/09 (7 de setembro); nov/2027 → 08/11 (Finados na terça)
+- [ ] Conteúdo calculado por função pura a partir dos dados do mês:
+  - Gastos do mês = mesmo total da aba Mês (poupança e investimentos fora, como hoje)
+  - Comparação com o mês anterior em R$ e %, com "a mais" ou "a menos" escrito (nunca só sinal ou cor)
+  - Categoria que mais cresceu = maior aumento em R$ entre os dois meses, só categorias de gasto. Se nenhuma cresceu, dizer a que mais caiu
+  - Se terminou o mês dentro ou acima do planejado: "Ficou R$ 455 dentro do planejado" ou "Passou R$ 104 do planejado"
+  - Mês anterior sem gastos ou primeiro mês com dados: sem comparação, só o total
+- [ ] Notificação local agendada para a data exata (gatilho de data, às 9h por padrão), com id fixo por mês para não duplicar. Ao abrir o app, reagendar os próximos 3 meses. Como o texto é fixado no agendamento, o do mês que ainda não fechou é genérico ("Seu resumo de dezembro está pronto. Toque para ver."), e é trocado pelo texto com números na primeira abertura depois que o mês acaba
+- [ ] Tocar na notificação abre a aba Mês já no mês resumido
+- [ ] Ligar, desligar e escolher o horário na tela de Lembretes, ao lado do lembrete diário (usa o mesmo canal e a mesma permissão). Ligado por padrão para quem já deu permissão de notificação
+- [ ] Gastos lançados depois do agendamento (ex.: retroativo no mês resumido) são considerados se o app for aberto antes do 5º dia útil
+
+**Fica para depois:** feriados estaduais e municipais; resumo por tarefa em segundo plano (`expo-background-task`) para atualizar os números mesmo sem abrir o app.
+
+**Aceite:** com novembro em R$ 2.340 e outubro em R$ 2.540, a notificação de dezembro chega em 07/12 dizendo "8% a menos que outubro" e a categoria certa; tocar nela abre novembro. Em janeiro de 2027 ela chega no dia 08, não no dia 07.
+
+## CARD 13: Bloqueio com digital
+
+**Objetivo:** só quem desbloqueia o celular vê os gastos.
+**Depende de:** nada (funciona no Expo Go no Android; testar também no APK).
+
+- [ ] Opção "Bloquear com digital" em uma tela de Segurança (atalho junto de Lembretes e Planilha e backup). **Desligada por padrão**
+- [ ] Ao ligar, pedir a digital uma vez para confirmar. Sem digital cadastrada no celular, não liga e explica como cadastrar
+- [ ] Com o bloqueio ligado, pedir a digital **ao abrir o app** e ao voltar do segundo plano depois de **1 minuto**. Menos de 1 minuto não pede (evita pedir de novo ao voltar do seletor de arquivo do importar, do compartilhar do backup e do calendário)
+- [ ] Alternativa: PIN, padrão ou senha do próprio celular, sempre disponível (nunca fica trancado fora do app)
+- [ ] Enquanto bloqueado, uma tela cobre tudo: ícone do app, "Gastos bloqueados" e botão "Desbloquear". Nenhum valor aparece por trás, nem na tela de apps recentes
+- [ ] Cancelar a digital mantém a tela de bloqueio com o botão para tentar de novo
+- [ ] Atalhos, widget (Card 11) e notificações (lembrete diário e Card 12) abrem a tela de bloqueio primeiro e, depois de desbloquear, seguem para o destino
+- [ ] Desligar o bloqueio também pede a digital
+- [ ] A preferência fica no banco (migração nova de preferências do app), entra no backup e, ao restaurar em outro celular, só volta ligada se o celular tiver digital cadastrada
+- [ ] Na web o bloqueio não existe e a opção não aparece
+- [ ] Regra de "precisa pedir?" (ligado, tempo em segundo plano) em função pura testada
+
+**Como fazer (sugestão):** `expo-local-authentication` (`hasHardwareAsync`, `isEnrolledAsync`, `authenticateAsync` com o fallback do aparelho), checado no `_layout` junto do `AppState`.
+
+**Aceite:** com o bloqueio ligado, fechar e abrir o app pede a digital antes de mostrar qualquer valor; sair para o seletor de arquivo e voltar em 10 segundos não pede; voltar depois de 2 minutos pede. Tocar no lembrete diário com o app bloqueado pede a digital e depois abre o "Novo gasto".
+
 ---
 
 ## O que acontece com o plano antigo
@@ -253,14 +316,14 @@ Adapte aos nomes que já existirem no código.
 ## Backlog (depois do pivot)
 
 - [ ] Usar o app por uma semana e anotar o que atrapalha (fazer logo após o Card 04)
-- [ ] Relatórios semanal e anual, médias e comparação entre períodos
+- [ ] Relatórios semanal e anual, médias e comparação entre períodos (resumo mensal: Card 12)
 - [ ] Gráfico de evolução do patrimônio (usa o histórico do Card 08)
 - [ ] Mesclar categorias
 - [ ] Contas (dinheiro, cartão, conta corrente)
 - [ ] Alertas de 80% e 100% do planejado e lembrete diário
-- [ ] Bloqueio por biometria ou PIN
+- [ ] Bloqueio por biometria ou PIN (digital: Card 13)
 - [ ] Tema claro e escuro, moeda e data pelo idioma
-- [ ] Widget ou atalho de lançamento
+- [ ] Widget ou atalho de lançamento (Card 11)
 - [ ] Testes das telas, ícone, abertura e publicação em teste fechado
 
 ## Em aberto (não implementar sem definir)

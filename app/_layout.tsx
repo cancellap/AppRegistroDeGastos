@@ -30,10 +30,16 @@ import {
   configureNotifications,
   useReminderTap,
 } from "@/../src/notifications/reminder";
+import { useQuickActionTap } from "@/../src/quick-launch";
 import { OpeningSplash } from "@/components/opening-splash";
+import { QuickLaunchSync } from "@/components/quick-launch-sync";
 import { ToastHost } from "@/components/ui/toast-host";
 import { Colors } from "@/constants/theme";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+
+// Um link direto (widget, atalho) para uma tela interna mantém a aba Mês por
+// baixo, para o Voltar levar ao app em vez de fechá-lo.
+export const unstable_settings = { initialRouteName: "(tabs)" };
 
 SplashScreen.preventAutoHideAsync();
 configureNotifications();
@@ -78,6 +84,17 @@ export default function TabLayout() {
       return true;
     }, [appReady, router]),
   );
+  // Atalhos do ícone (Card 11): abrem o "Novo gasto", já com a categoria.
+  useQuickActionTap(
+    useCallback(
+      (href: string) => {
+        if (!appReady) return false;
+        router.push(href as never);
+        return true;
+      },
+      [appReady, router],
+    ),
+  );
   useEffect(() => {
     if (!appReady || !databaseProblem) return;
     showToast({
@@ -121,6 +138,7 @@ export default function TabLayout() {
         databaseName="gastos.db"
         onInit={onDatabaseInit}
       >
+        {databaseReady ? <QuickLaunchSync /> : null}
         <Stack
           screenOptions={{
             headerShown: false,
