@@ -112,10 +112,51 @@ describe('Repetir todo mês no lançamento', () => {
       expect.anything(), 3990, 1, date, 'Netflix',
     ));
     expect(insertTransaction).not.toHaveBeenCalled();
-    expect(applyRecurringExpenses).toHaveBeenCalledWith(expect.anything(), date.slice(0, 7));
+    // Gasto do mês atual já é a ocorrência do mês: não há meses seguintes a lançar.
+    expect(applyRecurringExpenses).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Gasto salvo')).toBeTruthy());
     expect(screen.getByText(`Ele se repete todo dia ${Number(date.slice(8))}.`)).toBeTruthy();
     expect(screen.getByLabelText('Repetir todo mês').props.accessibilityState.checked).toBe(false);
+  });
+
+  it('gasto retroativo lança os meses seguintes, e uma falha nisso não vira erro de salvar', async () => {
+    const { observedToday } = useLaunchDateStore.getState();
+    const [year, month] = observedToday.split('-').map(Number);
+    const previous = month === 1 ? `${year - 1}-12-10` : `${year}-${String(month - 1).padStart(2, '0')}-10`;
+    useLaunchDateStore.setState({ date: previous, observedToday });
+    jest.mocked(applyRecurringExpenses).mockRejectedValue(new Error('database is locked'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
+    await waitFor(() => expect(screen.getByLabelText('Categoria Mensalidades')).toBeTruthy());
+
+    await type(screen.getByLabelText('Valor do gasto'), '110.00');
+    await press(screen.getByLabelText('Repetir todo mês'));
+    await press(screen.getByLabelText('Salvar gasto'));
+
+    await waitFor(() => expect(insertRecurringTransaction).toHaveBeenCalledWith(
+      expect.anything(), 11000, 1, previous, '',
+    ));
+    expect(applyRecurringExpenses).toHaveBeenCalledWith(expect.anything(), observedToday.slice(0, 7));
+    await waitFor(() => expect(screen.getByText('Gasto salvo')).toBeTruthy());
+    expect(screen.getByText('Ele se repete todo dia 10.')).toBeTruthy();
+    expect(screen.queryByText(/Não foi possível salvar/)).toBeNull();
+    warn.mockRestore();
+  });
+
+  it('quando salvar falha, registra o erro real no log', async () => {
+    jest.mocked(insertRecurringTransaction).mockRejectedValue(new Error('FOREIGN KEY constraint failed'));
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
+    await waitFor(() => expect(screen.getByLabelText('Categoria Mensalidades')).toBeTruthy());
+
+    await type(screen.getByLabelText('Valor do gasto'), '110.00');
+    await press(screen.getByLabelText('Repetir todo mês'));
+    await press(screen.getByLabelText('Salvar gasto'));
+
+    await waitFor(() => expect(screen.getByText(/Não foi possível salvar/)).toBeTruthy());
+    expect(screen.getByText(/FOREIGN KEY constraint failed/)).toBeTruthy();
+    expect(logged).toHaveBeenCalledWith('[Novo gasto] Falha ao salvar', expect.any(Error));
+    logged.mockRestore();
   });
 
   it('sem a opção, continua um gasto comum', async () => {

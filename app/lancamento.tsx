@@ -181,7 +181,16 @@ function QuickExpenseForm() {
       } else if (repeatMonthly) {
         await insertRecurringTransaction(db, cents, categoryId, date, description);
         // Gasto retroativo de outro mês: lança também os meses seguintes até hoje.
-        await applyRecurringExpenses(db, monthFromDate(today));
+        // O gasto e a mensalidade já foram salvos; se esse acerto falhar, a aba
+        // Mês tenta de novo ao abrir, então não é motivo para avisar erro (e o
+        // usuário salvaria de novo, duplicando).
+        if (monthFromDate(date) < monthFromDate(today)) {
+          try {
+            await applyRecurringExpenses(db, monthFromDate(today));
+          } catch (error) {
+            console.warn('[Novo gasto] Mensalidade salva, mas os meses seguintes não foram lançados agora.', error);
+          }
+        }
       } else {
         await insertTransaction(db, cents, categoryId, date, description);
       }
@@ -216,8 +225,14 @@ function QuickExpenseForm() {
       setInstallmentCount(2);
       setFirstNumber(1);
       inputRef.current?.focus();
-    } catch {
-      showToast({ type: 'error', message: 'Não foi possível salvar. Tente novamente.' });
+    } catch (error) {
+      console.error('[Novo gasto] Falha ao salvar', error);
+      showToast({
+        type: 'error',
+        message: __DEV__
+          ? `Não foi possível salvar. Tente novamente. (${errorDetail(error)})`
+          : 'Não foi possível salvar. Tente novamente.',
+      });
     } finally {
       setSaving(false);
     }
@@ -629,4 +644,10 @@ function valueFontSize(length: number): number {
   if (length <= 11) return 52;
   if (length <= 14) return 40;
   return 30;
+}
+
+/** Texto curto do erro real, mostrado só em desenvolvimento para facilitar o diagnóstico. */
+function errorDetail(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
 }
