@@ -19,6 +19,7 @@ import { pickTextFile, saveTextFile } from '@/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
 import { clearErrorLog, formatErrorLog, reportError, useErrorLogStore } from '@/feedback/error-log';
+import { useReceiptStore } from '@/receipt/store';
 import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -57,6 +58,7 @@ export default function DataScreen() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState('');
   const errors = useErrorLogStore((state) => state.entries);
+  const receiptText = useReceiptStore((state) => state.lastText);
   const [schemaProblems, setSchemaProblems] = useState<string[] | null>(null);
 
   useFocusEffect(
@@ -85,6 +87,15 @@ export default function DataScreen() {
       await Share.share({ message: `${header}${formatErrorLog(errors)}` });
     } catch (cause) {
       reportError('Diagnóstico: compartilhar', cause);
+    }
+  }
+
+  async function shareReceiptText() {
+    if (!receiptText) return;
+    try {
+      await Share.share({ message: receiptText });
+    } catch (cause) {
+      reportError('Diagnóstico: compartilhar notinha', cause);
     }
   }
 
@@ -367,6 +378,20 @@ export default function DataScreen() {
                   <Button variant="ghost" label="Limpar lista" onPress={clearErrorLog} />
                 </>
               )}
+              {receiptText ? (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    A última notinha lida não saiu certa? Compartilhe o texto que o celular leu dela
+                    para ajustar o leitor.
+                  </ThemedText>
+                  <Button
+                    icon={{ ios: 'doc.text', android: 'receipt_long', web: 'receipt_long' }}
+                    label="Compartilhar texto da última notinha"
+                    onPress={() => void shareReceiptText()}
+                    style={{ backgroundColor: colors.background }}
+                  />
+                </>
+              ) : null}
             </Card>
           </View>
         </ScrollView>

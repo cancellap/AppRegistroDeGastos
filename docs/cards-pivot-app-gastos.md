@@ -297,6 +297,114 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** com o bloqueio ligado, fechar e abrir o app pede a digital antes de mostrar qualquer valor; sair para o seletor de arquivo e voltar em 10 segundos não pede; voltar depois de 2 minutos pede. Tocar no lembrete diário com o app bloqueado pede a digital e depois abre o "Novo gasto".
 
+## Leitor de notinha sem IA (cards 14 a 16)
+
+Foto da notinha → "Novo gasto" preenchido com valor, data, loja e categoria, para conferir e salvar. Tudo no celular, sem internet e sem custo (ML Kit com modelo embutido + regras). Nada é salvo sozinho, a foto não é guardada e só existe no APK (no Expo Go e na web o botão não aparece). A interpretação do texto fica em `src/domain/receipt.ts`, pura e testada.
+
+### Bibliotecas (verificado em 15/12/2026)
+
+| Uso                         | Biblioteca                                        | Por quê                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Câmera e QR code            | `expo-camera` (58.0.15, do próprio Expo SDK 58)   | `CameraView` tira a foto e lê QR ao vivo; `scanFromURLAsync` lê o QR de uma foto já tirada ou da galeria                                                     |
+| Foto da galeria             | `expo-image-picker` (58.0.10)                     | Para notinha que já está salva como foto                                                                                                                    |
+| Leitura de texto (OCR)      | `@infinitered/react-native-mlkit-text-recognition` (5.0.1) | Módulo Expo, mantido pela Infinite Red, usa `com.google.mlkit:text-recognition` (modelo **embutido**, funciona offline desde a 1ª vez). Devolve blocos, linhas e **posição** de cada linha |
+
+Alternativas descartadas: `expo-text-extractor` (2.0.0) devolve só uma lista de textos, sem posição, e a posição é o que permite juntar "VALOR TOTAL" com o "87,40" que fica na mesma altura do outro lado da notinha. `@react-native-ml-kit/text-recognition` (2.0.0) funciona, mas não é módulo Expo. O ML Kit embutido aumenta o APK em cerca de 4 MB.
+
+### O que a NFC-e (notinha fiscal do Brasil) oferece
+
+- **Chave de acesso** (44 números, impressa em grupos de 4 e dentro do QR code). Ela contém: estado (2), ano e mês da emissão (4), **CNPJ da loja** (14), modelo `65` = NFC-e (2), série (3), número da nota (9), tipo de emissão (1), código (8) e dígito verificador (1). Dá para validar o dígito (módulo 11) para ter certeza de que a leitura está certa.
+- **QR code**: o link de consulta da SEFAZ do estado com `?p=chave|versão|ambiente|...`. Na emissão normal (versões 2 e 3 do QR, NT 2025.001), o QR traz **só a chave**, sem valor. Só em contingência (`tpEmis=9`, notinha emitida sem internet) o QR traz também o dia e o **valor total exato**.
+- Ou seja, offline o QR não dá o valor na maioria das notinhas, mas dá algo muito útil: o **CNPJ da loja**, que identifica a loja com certeza para a memória de categoria, e permite **avisar notinha lançada em dobro**.
+- O valor exato e o nome oficial da loja só vêm consultando o site da SEFAZ (Card 16, opcional, precisa de internet).
+
+### O que as notinhas reais do pedro mostraram (15/12/2026)
+
+O pedro mandou 5 fotos. Elas mudam o plano em pontos importantes:
+
+| Foto | Tipo | Valor certo | Data | Loja | O que ensina |
+| ---- | ---- | ----------- | ---- | ---- | ------------ |
+| 1 | Maquininha **Stone**, sem NFC-e | R$ 159,90 | 11/11/2026 | Scarpan | Compra **parcelada**: "3X SEM JUROS DE R$ 53,30". Foto **deitada** (texto girado 90°) |
+| 2 | Maquininha **Getnet**, sem NFC-e | R$ 32,90 | 14/12/26 | Padaria Sineria | Não existe a palavra "total": o valor está ao lado de "CREDITO". Ano com 2 dígitos. Foto deitada |
+| 3 | **NFC-e** + comprovante do cartão (Rede) na mesma foto | R$ 12,32 | 14/12/26 | Cereais Bramil | Valores com **ponto** ("12.32"). "Valor a Pagar R$" à esquerda e o número à direita, uma linha desalinhada. Chave de acesso legível e **válida** (CNPJ e número da nota batem) |
+| 4 | Ticket de lavanderia, sem nota fiscal | R$ 50,00 | 4/12 (manchado) | Disk Lav Lavanderia | "(=) Total", "(-) PIX", "Saldo R$ 0,00". A data de cima é a **previsão de entrega**, não a da compra. Tem nome e endereço do cliente logo abaixo da loja |
+| 5 | Ticket de lavanderia (relavagem) | R$ 0,00 | 9/12/2026 | Disk Lav Lavanderia | Total zero: não há gasto. Data escrita por extenso ("9 de dez. de 2026") |
+
+Conclusões:
+
+- **Comprovante de maquininha é tão comum quanto NFC-e** e entra já no Card 14 (antes estava em "fica para depois").
+- A leitura precisa aceitar foto deitada: se não achar valor, girar a imagem 90° e tentar de novo.
+- Compra parcelada na maquininha deve sugerir o **Parcelar** do Card 06 já preenchido.
+- O QR/chave só aparece em 1 das 5 fotos. Ele continua útil (Card 15), mas o leitor de texto é o principal.
+
+---
+
+## CARD 14: Ler a notinha e preencher valor e data ✅
+
+**Objetivo:** tirar foto da notinha e abrir o "Novo gasto" com valor e data preenchidos, para conferir e salvar.
+**Depende de:** 02 e 11 (APK do EAS).
+
+- [x] Instalar `expo-camera`, `expo-image-picker` e `@infinitered/react-native-mlkit-text-recognition` com `npx expo install`; configurar permissão de câmera no `app.json` (texto: "Para ler a notinha do gasto")
+- [x] Botão de câmera no "Novo gasto", ao lado do valor, abrindo a tela **Ler notinha**. Só aparece quando o módulo nativo existe (APK no Android)
+- [x] Tela Ler notinha: câmera em tela cheia, moldura vertical de notinha, botão de foto, botão de flash e "Escolher da galeria". Dica curta: "Enquadre a notinha inteira, com o total aparecendo"
+- [x] Depois da foto: carregamento curto ("Lendo a notinha…"), leitura do texto com o ML Kit e volta para o "Novo gasto" preenchido
+- [x] Se a leitura não achar valor, girar a foto 90° (e depois 270°) com `expo-image-manipulator` e ler de novo. Fotos 1 e 2 do pedro estão deitadas
+- [x] `parseReceipt(texto)` em `src/domain/receipt.ts`, pura e testada:
+  - Valor: procurar, nesta ordem, "VALOR A PAGAR", "VALOR TOTAL" (inclusive "VALOR TOTAL DA COMPRA"), "(=) TOTAL", "TOTAL R$", "VALOR PAGO", e nos comprovantes de maquininha "CRÉDITO", "DÉBITO", "VOUCHER" e "PIX" seguidos de `R$`. Juntar o rótulo com o número da mesma linha pela posição vertical, com folga de uma linha (na foto 3 o número fica meia linha acima do rótulo)
+  - Ignorar "QTD. TOTAL DE ITENS", "TRIBUTOS", "DESCONTO", "TROCO", "VALOR RECEBIDO", "DINHEIRO", "SALDO", "CRÉDITO ATUAL", "(-)" e números de cartão (`****4265`, `xxxxxxxx9329`). Sem rótulo, usar o maior valor em formato `0,00` que não seja um desses, com confiança baixa
+  - Aceitar vírgula **ou ponto** como decimal ("32,90" e "12.32") e milhar com ponto ("1.234,56")
+  - Aceitar os erros comuns de leitura nos números (`O`→`0`, `l`/`I`→`1`, `S`→`5`, espaço no lugar da vírgula) só dentro de valores
+  - Vários valores totais iguais na mesma foto (NFC-e + comprovante do cartão, foto 3) reforçam a confiança; diferentes, vale o rótulo de maior prioridade
+  - **Parcelado** na maquininha ("3X SEM JUROS DE R$ 53,30", "PARCELADO 3X"): o valor é o total (R$ 159,90) e o "Novo gasto" abre com **Parcelar em 3x** ligado (Card 06), para o pedro confirmar
+  - Total **R$ 0,00** (foto 5): não abre o "Novo gasto"; mostra "Essa notinha está com total R$ 0,00. Nada para lançar"
+  - Data: "Emissão"/"Emitido em" ou a data na linha da hora da compra. Aceitar `dd/mm/aaaa`, `dd/mm/aa`, `dd.mm.aa` e por extenso ("9 de dez. de 2026"). Ignorar datas depois de "Previsão de entrega", "Vencimento" e "Validade", e datas futuras. Data com mais de 60 dias atrás é ignorada (provável leitura errada)
+  - Valor em centavos inteiros, nunca float
+- [x] No "Novo gasto" preenchido, uma faixa no topo: "Lido da notinha. Confira antes de salvar", com miniatura da foto (tocar amplia, para comparar). Campos preenchidos pela leitura ficam com contorno lima; campo com confiança baixa mostra "confira?"
+- [x] Não achou o valor: abre com o teclado no valor e o aviso "Não achei o total. Digite o valor". Não achou nada: toast "Não consegui ler. Tente com mais luz" e volta para a câmera
+- [x] A data lida segue a regra do Card 02 só para este gasto: não muda a data "fixada" dos próximos lançamentos
+- [x] Apagar a foto do cache ao salvar ou cancelar
+- [x] Erros de leitura vão para o Diagnóstico (`reportError`)
+- [x] No Diagnóstico, "Compartilhar texto da última notinha" (texto exato que o ML Kit devolveu, com as posições). É assim que as fotos viram testes: o texto real do ML Kit, não uma digitação nossa
+- [x] Testes com os textos das 5 fotos do pedro (por enquanto transcritos das fotos; trocar pelo texto real do ML Kit, compartilhado pelo Diagnóstico, no primeiro teste no APK) (anonimizados: nome e endereço do cliente, final do cartão, CPF e números de autorização trocados) e mais 5 conforme ele for usando (mercado com desconto, com troco, posto, farmácia, restaurante)
+
+**Fica para depois:** atalho "Ler notinha" no ícone e no widget (Card 11).
+
+**Aceite:** com o APK e as notinhas reais do pedro: a da padaria (Getnet, deitada) abre com R$ 32,90 em 14/12; a do Bramil abre com R$ 12,32 em 14/12; a da Scarpan abre com R$ 159,90, 11/11 e Parcelar em 3x ligado; a da lavanderia abre com R$ 50,00 e **não** usa a data da previsão de entrega; a relavagem avisa que o total é zero. Uma notinha com "Troco R$ 12,60" não usa o troco como valor. No Expo Go o botão de câmera não aparece e nada quebra.
+
+## CARD 15: Loja, categoria e memória por loja
+
+**Objetivo:** preencher também a descrição (loja) e a categoria, aprendendo com o que o pedro escolhe.
+**Depende de:** 14.
+
+- [ ] **Loja**: das primeiras linhas antes do "CNPJ" (ou logo depois de "CNPJ do Emitente" e de "VIA CLIENTE - COMPRA"), preferir o nome fantasia. Pular nomes de maquininha e de rede ("Stone", "Getnet", "Rede", "Cielo", "PagSeguro", "SiTef", "Via Cliente") e linhas de endereço, telefone e CEP. No ticket da lavanderia, parar na primeira linha de `****` (abaixo dela vêm nome e endereço do cliente). Limpar código de loja/caixa ("- PV17", "LJ 00017"), "LTDA", "ME", "EIRELI", "S/A", "S.A.", "COMERCIO DE", números e pontuação sobrando; deixar em formato de título ("SUPERMERCADO BOM PRECO LTDA" → "Supermercado Bom Preço")
+- [ ] **Chave da NFC-e** (testada à mão na foto 3: `3326 1232 2963 7800 2467 6531 1000 0707 5211 8209 2092` → RJ, dez/2026, CNPJ 32.296.378/0024-67, NFC-e 70752 série 311, dígito 2 confere): ler o QR code da foto com `scanFromURLAsync` (e, se falhar, procurar os 44 números no texto lido). Validar o dígito verificador (módulo 11). Extrair CNPJ, estado e ano/mês. Função pura `parseNfceKey` testada
+- [ ] Se o QR for de contingência (traz valor), usar esse valor como **valor exato** (confiança alta), no lugar do lido no texto
+- [ ] Migração nova `017_store_memory`: tabela `store_memory` (chave da loja = CNPJ, ou o nome limpo quando não houver CNPJ; nome mostrado; categoria; última vez usada; vezes usada) e coluna `transactions.receipt_key` (chave de acesso, opcional). Atualizar `EXPECTED_SCHEMA` e o backup JSON
+- [ ] **Categoria**, nesta ordem:
+  1. Memória da loja (mesmo CNPJ ou mesmo nome): categoria escolhida da última vez
+  2. Sugestões de descrição que já existem (Card 02): se o pedro já lançou "Bom Preço" à mão, usar a categoria daquele lançamento
+  3. Palavras-chave, mapeadas para as categorias da planilha pelo nome: mercado, supermercado, atacadão, hortifruti, padaria, açougue, farmácia, drogaria → **Necessidades**; posto, combustível, gasolina, etanol, estacionamento → **Transporte**; cereais, restaurante, lanchonete, bar, pizzaria, hamburgueria, cinema, ingresso → **Lazer**; salão, barbearia → **Cabelo**. Categoria arquivada ou inexistente fica de fora
+  4. Nenhuma: deixa sem categoria marcada (o pedro escolhe)
+- [ ] Ao **salvar** um gasto vindo da notinha, gravar na memória a loja com a categoria e a descrição finais (se o pedro trocou o nome da loja para "Mercado", da próxima vez aparece "Mercado")
+- [ ] **Notinha em dobro**: se a chave de acesso já está em um gasto, avisar "Essa notinha já foi lançada em 12/12 (R$ 87,40)", com "Ver gasto" e "Lançar mesmo assim"
+- [ ] Tela em Planilha e backup (ou Diagnóstico): lista "Lojas lembradas" com nome e categoria, permitindo trocar a categoria ou esquecer a loja
+- [ ] **Medir o acerto**: contar, só no celular, quantas vezes valor, data, loja e categoria lidos foram mantidos ou trocados antes de salvar, e mostrar a porcentagem no Diagnóstico. Serve para saber se vale ajustar as regras
+- [ ] Testes: limpeza de nome, chave válida e inválida, prioridade da categoria (memória vence palavra-chave), contingência com valor
+
+**Aceite:** com as fotos do pedro, as lojas saem como "Scarpan", "Padaria Sineria", "Cereais Bramil" e "Disk Lav Lavanderia"; a do Bramil cai em Necessidades e a padaria também. A primeira notinha do "Posto Ipiranga" abre com "Posto Ipiranga" e Transporte; a primeira de uma loja desconhecida abre sem categoria e o pedro escolhe Lazer; a segunda notinha dessa mesma loja (mesmo CNPJ) já abre em Lazer. Fotografar a mesma notinha duas vezes mostra o aviso de notinha em dobro.
+
+## CARD 16 (opcional, precisa de internet): Consultar a NFC-e na SEFAZ
+
+**Objetivo:** com internet, trocar os dados lidos pelos dados oficiais da nota (valor exato, nome da loja e itens).
+**Depende de:** 15.
+**Por que é opcional:** foge do "sem internet"; cada estado tem um site de consulta diferente (o QR já traz o endereço certo), alguns pedem captcha ou mudam o layout sem aviso, então quebra com o tempo. Fazer só se o acerto medido no Card 15 ficar abaixo do esperado.
+
+- [ ] Com internet, abrir o link do QR em segundo plano e ler da página: valor total, nome e CNPJ da loja e data de emissão. Começar só pelo estado onde o pedro compra (ex.: SP ou RJ), um leitor por estado
+- [ ] Se a consulta falhar, demorar mais de 5 segundos ou o layout não bater, seguir com o que foi lido offline, sem erro na tela
+- [ ] Opção para guardar os itens da nota (descrição e valor de cada item) no gasto, para buscar depois ("quanto gastei com café?")
+
+**Aceite:** com internet, uma notinha de mercado do estado escolhido abre com o valor exato da SEFAZ mesmo com a foto meio torta; sem internet, o resultado é igual ao do Card 15.
+
 ---
 
 ## O que acontece com o plano antigo
