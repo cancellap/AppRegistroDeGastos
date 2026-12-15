@@ -16,15 +16,30 @@ export async function up(db: SQLiteDatabase): Promise<void> {
   }
   if (!addIcon && !addColor) return;
 
-  const categories = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM categories');
+  const categories = await db.getAllAsync<{ id: number; name: string }>(
+    'SELECT id, name FROM categories',
+  );
   for (const category of categories) {
     const normalized = category.name.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
-    const appearance = normalized === 'alimentação'
-      ? { icon: 'fork.knife', color: '#EA580C' }
-      : normalized === 'transporte' ? { icon: 'car', color: '#2563EB' } : null;
+    const appearance =
+      normalized === 'alimentação'
+        ? { icon: 'fork.knife', color: '#EA580C' }
+        : normalized === 'transporte'
+          ? { icon: 'car', color: '#2563EB' }
+          : null;
     if (!appearance) continue;
     // Uma nova execução nunca sobrescreve atributos que já existiam.
-    if (addIcon) await db.runAsync('UPDATE categories SET icon = ? WHERE id = ?', appearance.icon, category.id);
-    if (addColor) await db.runAsync('UPDATE categories SET color = ? WHERE id = ?', appearance.color, category.id);
+    if (addIcon)
+      await db.runAsync(
+        'UPDATE categories SET icon = ? WHERE id = ?',
+        appearance.icon,
+        category.id,
+      );
+    if (addColor)
+      await db.runAsync(
+        'UPDATE categories SET color = ? WHERE id = ?',
+        appearance.color,
+        category.id,
+      );
   }
 }

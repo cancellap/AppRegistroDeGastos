@@ -7,7 +7,7 @@ import {
   renameCategory,
   reorderCategories,
   restoreCategory,
-} from '@/../src/db/categories';
+} from '@/db/categories';
 
 describe('categorias do lançamento rápido', () => {
   it('consulta somente categorias não arquivadas', async () => {
@@ -148,12 +148,8 @@ describe('categorias do lançamento rápido', () => {
       runAsync: jest.fn(),
     } as never;
 
-    await expect(createCategory(db, '   ')).rejects.toThrow(
-      'O nome da categoria é obrigatório.',
-    );
-    await expect(renameCategory(db, 7, '\t')).rejects.toThrow(
-      'O nome da categoria é obrigatório.',
-    );
+    await expect(createCategory(db, '   ')).rejects.toThrow('O nome da categoria é obrigatório.');
+    await expect(renameCategory(db, 7, '\t')).rejects.toThrow('O nome da categoria é obrigatório.');
     expect((db as { getAllAsync: jest.Mock }).getAllAsync).not.toHaveBeenCalled();
     expect((db as { runAsync: jest.Mock }).runAsync).not.toHaveBeenCalled();
   });
@@ -187,8 +183,11 @@ describe('categorias do lançamento rápido', () => {
       'UPDATE categories SET archived_at = CURRENT_TIMESTAMP WHERE id = ?',
       23,
     );
-    expect((db as { runAsync: jest.Mock }).runAsync.mock.calls
-      .every(([sql]) => !String(sql).includes('DELETE'))).toBe(true);
+    expect(
+      (db as { runAsync: jest.Mock }).runAsync.mock.calls.every(
+        ([sql]) => !String(sql).includes('DELETE'),
+      ),
+    ).toBe(true);
   });
 
   it('restaura a categoria mantendo os gastos vinculados', async () => {
@@ -218,7 +217,9 @@ describe('categorias do lançamento rápido', () => {
 
     await reorderCategories(db, [3, 1]);
 
-    expect((db as { withTransactionAsync: jest.Mock }).withTransactionAsync).toHaveBeenCalledTimes(1);
+    expect((db as { withTransactionAsync: jest.Mock }).withTransactionAsync).toHaveBeenCalledTimes(
+      1,
+    );
     expect((db as { runAsync: jest.Mock }).runAsync).toHaveBeenCalledWith(
       'UPDATE categories SET category_order = ? WHERE id = ?',
       1,
@@ -254,9 +255,14 @@ describe('categorias do lançamento rápido', () => {
     } as never;
 
     await reorderCategories(db, [3, 1]);
-    expect(rows.map((row) => [row.id, row.category_order])).toEqual([[1, 3], [2, 2], [3, 1]]);
+    expect(rows.map((row) => [row.id, row.category_order])).toEqual([
+      [1, 3],
+      [2, 2],
+      [3, 1],
+    ]);
     rows[1].archived_at = null;
-    expect(rows.sort((a, b) => a.category_order - b.category_order).map((row) => row.id))
-      .toEqual([3, 2, 1]);
+    expect(rows.sort((a, b) => a.category_order - b.category_order).map((row) => row.id)).toEqual([
+      3, 2, 1,
+    ]);
   });
 });

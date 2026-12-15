@@ -15,8 +15,8 @@ import { reportError } from '../feedback/error-log';
  */
 
 /** Widget e atalhos só existem no APK (no Expo Go não há o código nativo). */
-export const quickLaunchSupported = Platform.OS === 'android'
-  && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
+export const quickLaunchSupported =
+  Platform.OS === 'android' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
 
 type WidgetModule = typeof import('react-native-android-widget');
 type WidgetView = typeof import('../widgets/quick-launch-widget');

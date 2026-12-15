@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import DataScreen from '@/dados';
-import ImportScreen from '@/importar';
+import DataScreen from '@/app/dados';
+import ImportScreen from '@/app/importar';
 import { Share } from 'react-native';
 
-import { clearErrorLog, reportError } from '@/../src/feedback/error-log';
+import { clearErrorLog, reportError } from '@/feedback/error-log';
 import {
   checkDatabaseSchema,
   exportBackup,
@@ -13,22 +13,27 @@ import {
   importExpenses,
   importMovements,
   restoreBackup,
-} from '@/../src/db';
-import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
-import { BACKUP_TABLES, type Backup } from '@/../src/domain/backup';
+} from '@/db';
+import { pickTextFile, saveTextFile } from '@/files/data-files';
+import { BACKUP_TABLES, type Backup } from '@/domain/backup';
 import { WithToast } from '../test-utils/with-toast';
 
 let mockParams: Record<string, string> = { tipo: 'gastos' };
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({
+    push: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+    replace: jest.fn(),
+  }),
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('@/../src/db', () => {
-  const actual = jest.requireActual<typeof import('@/../src/db/import')>('@/../src/db/import');
+jest.mock('@/db', () => {
+  const actual = jest.requireActual<typeof import('@/db/import')>('@/db/import');
   return {
     MIGRATION_NAMES: ['001_initial', '014_investments'],
     checkDatabaseSchema: jest.fn().mockResolvedValue([]),
@@ -41,7 +46,7 @@ jest.mock('@/../src/db', () => {
     restoreBackup: jest.fn(),
   };
 });
-jest.mock('@/../src/files/data-files', () => ({
+jest.mock('@/files/data-files', () => ({
   pickTextFile: jest.fn(),
   saveTextFile: jest.fn(),
 }));
@@ -63,7 +68,6 @@ async function type(element: Element, text: string) {
   });
 }
 
-
 const categories = ['Transporte', 'Lazer', 'Mensalidades', 'Necessidades'];
 
 beforeEach(() => {
@@ -71,10 +75,21 @@ beforeEach(() => {
   mockParams = { tipo: 'gastos' };
   jest.mocked(getExpenseImportContext).mockResolvedValue({
     categories,
-    existing: [{ date: '2026-11-07', valueCents: 2400, categoryName: 'Lazer', description: 'Estacionamento' }],
+    existing: [
+      {
+        date: '2026-11-07',
+        valueCents: 2400,
+        categoryName: 'Lazer',
+        description: 'Estacionamento',
+      },
+    ],
   });
-  jest.mocked(getMovementImportContext).mockResolvedValue({ investments: ['Tesouro'], existing: [] });
-  jest.mocked(importExpenses).mockResolvedValue({ imported: 2, createdCategories: 0, planMonth: null });
+  jest
+    .mocked(getMovementImportContext)
+    .mockResolvedValue({ investments: ['Tesouro'], existing: [] });
+  jest
+    .mocked(importExpenses)
+    .mockResolvedValue({ imported: 2, createdCategories: 0, planMonth: null });
   jest.mocked(importMovements).mockResolvedValue({ imported: 2, createdInvestments: 1 });
 });
 afterEach(cleanup);
@@ -84,12 +99,15 @@ describe('Importar gastos', () => {
     const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
 
-    await type(screen.getByLabelText('Texto da planilha'), [
-      '07/11/2026;R$ 52,94;Maquiagem;Lazer',
-      '07/11/2026;R$ 24,00;Estacionamento;Lazer',
-      ';R$ 31,90;spotify;Mensalidades',
-      '08/11/2026;abc;Pastel;Lazer',
-    ].join('\n'));
+    await type(
+      screen.getByLabelText('Texto da planilha'),
+      [
+        '07/11/2026;R$ 52,94;Maquiagem;Lazer',
+        '07/11/2026;R$ 24,00;Estacionamento;Lazer',
+        ';R$ 31,90;spotify;Mensalidades',
+        '08/11/2026;abc;Pastel;Lazer',
+      ].join('\n'),
+    );
 
     // Hero: 2 novos (o estacionamento já existe, a linha "abc" tem erro).
     expect(screen.getByLabelText('2 gastos, R$ 84,84')).toBeTruthy();
@@ -119,7 +137,9 @@ describe('Importar gastos', () => {
     const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
     await type(screen.getByLabelText('Texto da planilha'), '07/11/2026;24;Estacionamento;Lazer');
-    expect(screen.getByLabelText('Nada novo para importar').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByLabelText('Nada novo para importar').props.accessibilityState.disabled).toBe(
+      true,
+    );
     await press(screen.getByLabelText('Importar duplicados também'));
     await press(screen.getByLabelText('Importar 1 gasto'));
     expect(jest.mocked(importExpenses).mock.calls[0][1]).toHaveLength(1);
@@ -139,16 +159,29 @@ describe('Importar gastos', () => {
     await type(screen.getByLabelText('Texto da planilha'), tab);
 
     expect(screen.getByLabelText('Mês escolhido: Novembro 2026')).toBeTruthy();
-    expect(screen.getByText('Renda R$ 3.200,00 e planejado de 2 categorias (R$ 400,00)', { normalizer: plain })).toBeTruthy();
+    expect(
+      screen.getByText('Renda R$ 3.200,00 e planejado de 2 categorias (R$ 400,00)', {
+        normalizer: plain,
+      }),
+    ).toBeTruthy();
     await press(screen.getByLabelText('Importar 1 gasto'));
     expect(jest.mocked(importExpenses).mock.calls[0][2]).toEqual({
-      plan: { incomeCents: 320000, budgets: [{ categoryName: 'Lazer', plannedCents: 35000 }, { categoryName: 'Transporte', plannedCents: 5000 }] },
+      plan: {
+        incomeCents: 320000,
+        budgets: [
+          { categoryName: 'Lazer', plannedCents: 35000 },
+          { categoryName: 'Transporte', plannedCents: 5000 },
+        ],
+      },
       planMonth: '2026-11',
     });
   });
 
   it('lê um arquivo CSV escolhido', async () => {
-    jest.mocked(pickTextFile).mockResolvedValue({ name: 'NOV-26.csv', text: 'data,valor,descricao,categoria\n10/11/2026,"5,00",Café,Lazer' });
+    jest.mocked(pickTextFile).mockResolvedValue({
+      name: 'NOV-26.csv',
+      text: 'data,valor,descricao,categoria\n10/11/2026,"5,00",Café,Lazer',
+    });
     const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
     await press(screen.getByText('Escolher arquivo CSV'));
@@ -163,7 +196,10 @@ describe('Importar aportes e retiradas', () => {
     mockParams = { tipo: 'movimentos' };
     const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getMovementImportContext).toHaveBeenCalled());
-    await type(screen.getByLabelText('Texto da planilha'), 'Valor\tMês\nR$ 2.548,44\tjun./25\nR$ 550,00\tjul./25');
+    await type(
+      screen.getByLabelText('Texto da planilha'),
+      'Valor\tMês\nR$ 2.548,44\tjun./25\nR$ 550,00\tjul./25',
+    );
     expect(screen.getByText('Escolha de qual investimento são essas linhas.')).toBeTruthy();
 
     await type(screen.getByLabelText('Nome do investimento'), 'Poupança Nubank');
@@ -175,7 +211,9 @@ describe('Importar aportes e retiradas', () => {
       ['Poupança Nubank', 'withdrawal', 254844, '2025-06-01'],
       ['Poupança Nubank', 'withdrawal', 55000, '2025-07-01'],
     ]);
-    await waitFor(() => expect(screen.getByText('2 movimentos importados, 1 investimento criado.')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText('2 movimentos importados, 1 investimento criado.')).toBeTruthy(),
+    );
   });
 
   it('CSV completo usa o investimento existente', async () => {
@@ -185,7 +223,11 @@ describe('Importar aportes e retiradas', () => {
     await press(screen.getByLabelText('CSV completo'));
     await type(screen.getByLabelText('Texto da planilha'), 'tesouro;aporte;1.000;01/10/2026');
     await press(screen.getByLabelText('Importar 1 movimento'));
-    expect(jest.mocked(importMovements).mock.calls[0][1][0]).toMatchObject({ investmentName: 'Tesouro', kind: 'deposit', valueCents: 100000 });
+    expect(jest.mocked(importMovements).mock.calls[0][1][0]).toMatchObject({
+      investmentName: 'Tesouro',
+      kind: 'deposit',
+      valueCents: 100000,
+    });
   });
 });
 
@@ -195,21 +237,36 @@ describe('Planilha e backup', () => {
     version: 1,
     exportedAt: '2026-12-14 09:05',
     migrations: ['001_initial'],
-    tables: Object.fromEntries(BACKUP_TABLES.map((table) => [table, []])) as unknown as Backup['tables'],
+    tables: Object.fromEntries(
+      BACKUP_TABLES.map((table) => [table, []]),
+    ) as unknown as Backup['tables'],
   };
 
   it('exporta o backup como arquivo JSON', async () => {
     jest.mocked(exportBackup).mockResolvedValue(backup);
     const screen = await render(<DataScreen />, { wrapper: WithToast });
     await press(screen.getByText('Exportar backup'));
-    await waitFor(() => expect(saveTextFile).toHaveBeenCalledWith('backup-gastos-2026-12-14.json', JSON.stringify(backup), 'application/json'));
+    await waitFor(() =>
+      expect(saveTextFile).toHaveBeenCalledWith(
+        'backup-gastos-2026-12-14.json',
+        JSON.stringify(backup),
+        'application/json',
+      ),
+    );
     expect(screen.getByText('Backup salvo')).toBeTruthy();
-    expect(screen.getByText('backup-gastos-2026-12-14.json. Guarde no Drive ou mande para você mesmo.')).toBeTruthy();
+    expect(
+      screen.getByText('backup-gastos-2026-12-14.json. Guarde no Drive ou mande para você mesmo.'),
+    ).toBeTruthy();
   });
 
   it('mostra o conteúdo do backup e só restaura ao confirmar', async () => {
-    const full = { ...backup, tables: { ...backup.tables, transactions: [{ id: 1 }, { id: 2 }], debts: [{ id: 1 }] } };
-    jest.mocked(pickTextFile).mockResolvedValue({ name: 'backup-gastos-2026-12-14.json', text: JSON.stringify(full) });
+    const full = {
+      ...backup,
+      tables: { ...backup.tables, transactions: [{ id: 1 }, { id: 2 }], debts: [{ id: 1 }] },
+    };
+    jest
+      .mocked(pickTextFile)
+      .mockResolvedValue({ name: 'backup-gastos-2026-12-14.json', text: JSON.stringify(full) });
     const screen = await render(<DataScreen />, { wrapper: WithToast });
     await press(screen.getByText('Restaurar backup'));
     await waitFor(() => expect(screen.getByText('Backup de 14/12/2026 às 09:05')).toBeTruthy());
@@ -234,7 +291,9 @@ describe('Planilha e backup', () => {
     jest.mocked(checkDatabaseSchema).mockResolvedValueOnce(['A tabela debts não existe.']);
     clearErrorLog();
     reportError('Mês: carregar', new Error('no such table: debts'));
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const screen = await render(<DataScreen />, { wrapper: WithToast });
 
     await waitFor(() => expect(screen.getByText('O banco de dados tem um problema')).toBeTruthy());
@@ -256,7 +315,9 @@ describe('Planilha e backup', () => {
     jest.mocked(pickTextFile).mockResolvedValue({ name: 'planilha.json', text: '{"x":1}' });
     const screen = await render(<DataScreen />, { wrapper: WithToast });
     await press(screen.getByText('Restaurar backup'));
-    await waitFor(() => expect(screen.getByText('O arquivo não é um backup deste app.')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText('O arquivo não é um backup deste app.')).toBeTruthy(),
+    );
     expect(screen.queryByText('Substituir meus dados')).toBeNull();
   });
 });

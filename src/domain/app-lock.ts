@@ -10,6 +10,10 @@
 export const LOCK_GRACE_MS = 60_000;
 
 /** Ao voltar do segundo plano: pede a digital se ficou fora 1 minuto ou mais. */
-export function shouldLockOnReturn(enabled: boolean, backgroundAt: number | null, now: number): boolean {
+export function shouldLockOnReturn(
+  enabled: boolean,
+  backgroundAt: number | null,
+  now: number,
+): boolean {
   return enabled && backgroundAt !== null && now - backgroundAt >= LOCK_GRACE_MS;
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import MonthScreen from '@/(tabs)/index';
+import MonthScreen from '@/app/(tabs)/index';
 import {
   getCategories,
   getMonth,
@@ -10,7 +10,7 @@ import {
   previewMonth,
   getSavingsCategoryIds,
   getTransactionsForMonth,
-} from '@/../src/db';
+} from '@/db';
 
 const mockPush = jest.fn();
 let mockFocusEffect: (() => void | (() => void)) | null = null;
@@ -37,16 +37,16 @@ jest.mock('@/hooks/use-color-scheme', () => ({
   useColorScheme: () => 'light',
 }));
 
-jest.mock('@/../src/domain/date', () => ({
+jest.mock('@/domain/date', () => ({
   localDateString: () => '2027-01-15',
   formatDateForDisplay: (date: string) => date,
 }));
 
-jest.mock('@/../src/domain/money', () => ({
+jest.mock('@/domain/money', () => ({
   formatCents: (cents: number) => `R$ ${cents}`,
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   applyRecurringExpenses: jest.fn().mockResolvedValue(0),
   getCategories: jest.fn(),
   getMonth: jest.fn(),
@@ -80,13 +80,15 @@ describe('tela Mês', () => {
       categories: [],
     });
     jest.mocked(getSavingsCategoryIds).mockResolvedValue(new Set());
-    jest.mocked(getCategories).mockResolvedValue([{
-      id: 1,
-      name: 'Lazer',
-      icon: 'gift',
-      color: '#EA580C',
-      archivedAt: null,
-    }]);
+    jest.mocked(getCategories).mockResolvedValue([
+      {
+        id: 1,
+        name: 'Lazer',
+        icon: 'gift',
+        color: '#EA580C',
+        archivedAt: null,
+      },
+    ]);
   });
 
   afterEach(cleanup);
@@ -105,7 +107,9 @@ describe('tela Mês', () => {
   it('cria/carrega o mês atual e mostra renda, gastos e estado vazio', async () => {
     const screen = await renderScreen();
 
-    await waitFor(() => expect(getOrCreateMonth).toHaveBeenCalledWith(expect.anything(), '2027-01'));
+    await waitFor(() =>
+      expect(getOrCreateMonth).toHaveBeenCalledWith(expect.anything(), '2027-01'),
+    );
     expect(getTransactionsForMonth).toHaveBeenCalledWith(expect.anything(), '2027-01');
     expect(screen.getByText('Livre para gastar')).toBeTruthy();
     expect(screen.getByText('R$ 20000')).toBeTruthy();
@@ -119,7 +123,10 @@ describe('tela Mês', () => {
 
     let finish: (value: never[]) => void = () => undefined;
     jest.mocked(getTransactionsForMonth).mockImplementationOnce(
-      () => new Promise((resolve) => { finish = resolve; }),
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
     );
     await act(async () => {
       mockFocusEffect?.();
@@ -188,15 +195,15 @@ describe('tela Mês', () => {
   });
 
   it('mantém categoria arquivada que tem gasto no mês', async () => {
-    jest.mocked(getCategories).mockResolvedValue([
-      { id: 2, name: 'Treco', icon: 'tag', color: '#6B7280', archivedAt: '2027-01-10' },
-    ]);
+    jest
+      .mocked(getCategories)
+      .mockResolvedValue([
+        { id: 2, name: 'Treco', icon: 'tag', color: '#6B7280', archivedAt: '2027-01-10' },
+      ]);
     jest.mocked(getMonthlyReport).mockResolvedValue({
       month: '2027-01',
       totalCents: 1254,
-      categories: [
-        { categoryId: 2, categoryName: 'Treco', categoryArchived: 1, totalCents: 1254 },
-      ],
+      categories: [{ categoryId: 2, categoryName: 'Treco', categoryArchived: 1, totalCents: 1254 }],
     });
     jest.mocked(getOrCreateMonth).mockResolvedValue({
       month: '2027-01',
@@ -210,9 +217,11 @@ describe('tela Mês', () => {
   });
 
   it('mantém categoria arquivada que tem planejado no mês', async () => {
-    jest.mocked(getCategories).mockResolvedValue([
-      { id: 2, name: 'Treco', icon: 'tag', color: '#6B7280', archivedAt: '2027-01-10' },
-    ]);
+    jest
+      .mocked(getCategories)
+      .mockResolvedValue([
+        { id: 2, name: 'Treco', icon: 'tag', color: '#6B7280', archivedAt: '2027-01-10' },
+      ]);
     jest.mocked(getMonthlyReport).mockResolvedValue({
       month: '2027-01',
       totalCents: 0,
@@ -298,7 +307,9 @@ describe('tela Mês', () => {
 
   it('permite escolher mês e ano no seletor', async () => {
     const screen = await renderScreen();
-    await waitFor(() => expect(screen.getByLabelText('Selecionar mês, janeiro de 2027')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByLabelText('Selecionar mês, janeiro de 2027')).toBeTruthy(),
+    );
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Selecionar mês, janeiro de 2027'));
@@ -308,7 +319,9 @@ describe('tela Mês', () => {
       fireEvent.press(screen.getByLabelText('Selecionar fevereiro de 2027'));
     });
 
-    await waitFor(() => expect(getTransactionsForMonth).toHaveBeenCalledWith(expect.anything(), '2027-02'));
+    await waitFor(() =>
+      expect(getTransactionsForMonth).toHaveBeenCalledWith(expect.anything(), '2027-02'),
+    );
     expect(screen.getByLabelText('Selecionar mês, fevereiro de 2027')).toBeTruthy();
   });
 
@@ -330,7 +343,9 @@ describe('tela Mês', () => {
 
   it('mês futuro aparece como prévia, sem ser criado', async () => {
     const screen = await renderScreen();
-    await waitFor(() => expect(getOrCreateMonth).toHaveBeenCalledWith(expect.anything(), '2027-01'));
+    await waitFor(() =>
+      expect(getOrCreateMonth).toHaveBeenCalledWith(expect.anything(), '2027-01'),
+    );
     jest.mocked(getOrCreateMonth).mockClear();
 
     fireEvent.press(screen.getByLabelText('Próximo mês'));
@@ -359,7 +374,10 @@ describe('tela Mês', () => {
     await waitFor(() => expect(screen.getByLabelText('Adicionar gasto')).toBeTruthy());
 
     fireEvent.press(screen.getByLabelText('Adicionar gasto'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lancamento', params: { month: '2027-01' } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/lancamento',
+      params: { month: '2027-01' },
+    });
   });
 
   it('mantém acessível o fluxo de consulta e edição de gastos', async () => {
@@ -382,7 +400,9 @@ describe('tela Mês', () => {
 
   it('leva para importar da planilha e backup', async () => {
     const screen = await renderScreen();
-    await waitFor(() => expect(screen.getByLabelText('Importar da planilha e fazer backup')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByLabelText('Importar da planilha e fazer backup')).toBeTruthy(),
+    );
 
     fireEvent.press(screen.getByLabelText('Importar da planilha e fazer backup'));
 

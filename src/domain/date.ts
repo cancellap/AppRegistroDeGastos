@@ -16,9 +16,9 @@ export function isValidDateString(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const [year, month, day] = date.split('-').map(Number);
   const parsed = new Date(year, month - 1, day);
-  return parsed.getFullYear() === year
-    && parsed.getMonth() === month - 1
-    && parsed.getDate() === day;
+  return (
+    parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day
+  );
 }
 
 /** Soma dias civis sem converter a data armazenada por fuso horário. */

@@ -31,9 +31,9 @@ export function latestValuation<T extends ValuationLike>(valuations: readonly T[
   let latest: T | null = null;
   for (const valuation of valuations) {
     if (
-      !latest
-      || valuation.date > latest.date
-      || (valuation.date === latest.date && valuation.id > latest.id)
+      !latest ||
+      valuation.date > latest.date ||
+      (valuation.date === latest.date && valuation.id > latest.id)
     ) {
       latest = valuation;
     }
@@ -187,7 +187,8 @@ export function comparisonBar(investedCents: number, yieldCents: number): Compar
   if (yieldCents >= 0) {
     const whole = investedCents + yieldCents;
     let gainPercent = (yieldCents * 100) / whole;
-    if (yieldCents > 0) gainPercent = Math.min(100 - MIN_SEGMENT, Math.max(MIN_SEGMENT, gainPercent));
+    if (yieldCents > 0)
+      gainPercent = Math.min(100 - MIN_SEGMENT, Math.max(MIN_SEGMENT, gainPercent));
     return { keptPercent: 100 - gainPercent, gainPercent, lossPercent: 0 };
   }
   let lossPercent = Math.min(100, (-yieldCents * 100) / investedCents);

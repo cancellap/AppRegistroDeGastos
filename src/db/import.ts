@@ -57,12 +57,22 @@ export async function getMovementImportContext(db: SQLiteDatabase): Promise<Move
 }
 
 /** Linhas que serão gravadas: as novas e, se pedido, as duplicadas. */
-export function rowsToImport<Row extends { status: string }>(rows: readonly Row[], includeDuplicates: boolean): Row[] {
-  return rows.filter((row) => row.status === 'new' || (includeDuplicates && row.status === 'duplicate'));
+export function rowsToImport<Row extends { status: string }>(
+  rows: readonly Row[],
+  includeDuplicates: boolean,
+): Row[] {
+  return rows.filter(
+    (row) => row.status === 'new' || (includeDuplicates && row.status === 'duplicate'),
+  );
 }
 
-async function idsByName(db: SQLiteDatabase, table: 'categories' | 'investments'): Promise<Map<string, number>> {
-  const rows = await db.getAllAsync<{ id: number; name: string }>(`SELECT id, name FROM ${table} ORDER BY id`);
+async function idsByName(
+  db: SQLiteDatabase,
+  table: 'categories' | 'investments',
+): Promise<Map<string, number>> {
+  const rows = await db.getAllAsync<{ id: number; name: string }>(
+    `SELECT id, name FROM ${table} ORDER BY id`,
+  );
   const map = new Map<string, number>();
   for (const row of rows) {
     const key = foldText(row.name);
@@ -93,7 +103,11 @@ export async function importExpenses(
     }
   }
   const plan = options.plan && options.planMonth ? options.plan : null;
-  const result: ExpenseImportResult = { imported: 0, createdCategories: 0, planMonth: plan ? options.planMonth ?? null : null };
+  const result: ExpenseImportResult = {
+    imported: 0,
+    createdCategories: 0,
+    planMonth: plan ? (options.planMonth ?? null) : null,
+  };
 
   await db.withTransactionAsync(async () => {
     const ids = await idsByName(db, 'categories');
@@ -130,7 +144,11 @@ export async function importExpenses(
       // sem herdar do mês anterior.
       await db.runAsync('INSERT OR IGNORE INTO months (month) VALUES (?)', options.planMonth);
       if (plan.incomeCents !== null) {
-        await db.runAsync('UPDATE months SET income_cents = ? WHERE month = ?', plan.incomeCents, options.planMonth);
+        await db.runAsync(
+          'UPDATE months SET income_cents = ? WHERE month = ?',
+          plan.incomeCents,
+          options.planMonth,
+        );
       }
       for (const budget of plan.budgets) {
         if (budget.plannedCents === 0 && !ids.has(foldText(budget.categoryName))) continue;
@@ -167,7 +185,10 @@ export async function importMovements(
       const key = foldText(row.investmentName);
       let id = ids.get(key);
       if (id === undefined) {
-        await db.runAsync('INSERT INTO investments (name) VALUES (?)', row.investmentName.trim().replace(/\s+/g, ' '));
+        await db.runAsync(
+          'INSERT INTO investments (name) VALUES (?)',
+          row.investmentName.trim().replace(/\s+/g, ' '),
+        );
         id = await lastId(db);
         ids.set(key, id);
         result.createdInvestments += 1;

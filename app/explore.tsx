@@ -1,6 +1,14 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ElementRef,
+  type ReactNode,
+} from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
@@ -25,32 +33,34 @@ import {
   type Category,
   type DescriptionSuggestion,
   type Transaction,
-} from '@/../src/db';
+} from '@/db';
 import {
   formatDateForDisplay,
   isValidDateString,
   localDateString,
   shiftDateString,
-} from '@/../src/domain/date';
-import { searchTransactions } from '@/../src/domain/insights';
-import { hideToast, showToast } from '@/../src/feedback/toast';
-import {
-  formatCents,
-  formatCentsForInput,
-  isPositiveCents,
-  parseCents,
-} from '@/../src/domain/money';
+} from '@/domain/date';
+import { searchTransactions } from '@/domain/insights';
+import { hideToast, showToast } from '@/feedback/toast';
+import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/domain/money';
 import { AppIcon } from '@/components/app-icon';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, IconButton } from '@/components/ui/button';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
-import { Colors, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import {
+  Colors,
+  FontFamily,
+  MaxContentWidth,
+  Radius,
+  ScreenPadding,
+  Spacing,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 type EditState = {
   id: number;
@@ -61,8 +71,18 @@ type EditState = {
 };
 
 const MONTH_NAMES = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
 ];
 
 function monthTitle(month: string): string {
@@ -85,36 +105,42 @@ function SwipeableExpenseCard({
   // O cartão acompanha o dedo e revela o fundo "Excluir"; abaixo do limite volta ao lugar.
   const colors = useTheme();
   const [translateX] = useState(() => new Animated.Value(0));
-  const responder = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_event, gesture) =>
-      gesture.dx < -28 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-    onPanResponderMove: (_event, gesture) => {
-      translateX.setValue(Math.min(0, gesture.dx));
-    },
-    onPanResponderRelease: (_event, gesture) => {
-      if (gesture.dx < -SWIPE_THRESHOLD) {
-        // O item sai da lista na hora; ao desfazer, ele volta montado do zero.
-        onSwipe();
-        return;
-      }
-      Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
-    },
-    onPanResponderTerminate: () => {
-      Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
-    },
-  }), [onSwipe, translateX]);
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          gesture.dx < -28 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+        onPanResponderMove: (_event, gesture) => {
+          translateX.setValue(Math.min(0, gesture.dx));
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          if (gesture.dx < -SWIPE_THRESHOLD) {
+            // O item sai da lista na hora; ao desfazer, ele volta montado do zero.
+            onSwipe();
+            return;
+          }
+          Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+        },
+      }),
+    [onSwipe, translateX],
+  );
   return (
     <View
       {...responder.panHandlers}
       style={styles.swipeContainer}
       accessibilityLabel={`Gasto ${item.description || item.categoryName}. Deslize para excluir.`}
     >
-      <View style={[styles.swipeBackground, { backgroundColor: colors.danger }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View
+        style={[styles.swipeBackground, { backgroundColor: colors.danger }]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
         <ThemedText style={styles.swipeBackgroundText}>Excluir</ThemedText>
       </View>
-      <Animated.View style={{ transform: [{ translateX }] }}>
-        {children}
-      </Animated.View>
+      <Animated.View style={{ transform: [{ translateX }] }}>{children}</Animated.View>
     </View>
   );
 }
@@ -161,25 +187,26 @@ export default function ExpensesScreen() {
     setError('');
     try {
       const [loadedItems, activeCategories] = await Promise.all([
-        typeof month === 'string'
-          ? getTransactionsForMonth(db, month)
-          : getTransactions(db),
+        typeof month === 'string' ? getTransactionsForMonth(db, month) : getTransactions(db),
         getActiveCategories(db),
       ]);
       if (focusedRef.current) {
         const selectedCategoryId = typeof categoryId === 'string' ? Number(categoryId) : null;
-        const filtering = selectedCategoryId !== null
-          && Number.isSafeInteger(selectedCategoryId)
-          && selectedCategoryId > 0;
+        const filtering =
+          selectedCategoryId !== null &&
+          Number.isSafeInteger(selectedCategoryId) &&
+          selectedCategoryId > 0;
         const filtered = filtering
           ? loadedItems.filter((item) => item.categoryId === selectedCategoryId)
           : loadedItems;
         setItems(filtered);
-        setFilterName(filtering
-          ? filtered[0]?.categoryName
-            ?? activeCategories.find((category) => category.id === selectedCategoryId)?.name
-            ?? 'categoria'
-          : null);
+        setFilterName(
+          filtering
+            ? (filtered[0]?.categoryName ??
+                activeCategories.find((category) => category.id === selectedCategoryId)?.name ??
+                'categoria')
+            : null,
+        );
         setCategories(activeCategories);
       }
     } catch (cause) {
@@ -192,20 +219,23 @@ export default function ExpensesScreen() {
     }
   }, [db, month, categoryId]);
 
-  const permanentlyDelete = useCallback(async (item: Transaction) => {
-    try {
-      await deleteTransaction(db, item.id);
-      setItems((current) => current.filter((entry) => entry.id !== item.id));
-      setAllItems((current) => current?.filter((entry) => entry.id !== item.id) ?? null);
-      setPendingDelete((current) => current?.id === item.id ? null : current);
-      if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
-    } catch (cause) {
-      reportError('Gastos: excluir', cause);
-      setPendingDelete((current) => current?.id === item.id ? null : current);
-      if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
-      showToast({ type: 'error', message: 'Não foi possível excluir o gasto. Tente novamente.' });
-    }
-  }, [db]);
+  const permanentlyDelete = useCallback(
+    async (item: Transaction) => {
+      try {
+        await deleteTransaction(db, item.id);
+        setItems((current) => current.filter((entry) => entry.id !== item.id));
+        setAllItems((current) => current?.filter((entry) => entry.id !== item.id) ?? null);
+        setPendingDelete((current) => (current?.id === item.id ? null : current));
+        if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
+      } catch (cause) {
+        reportError('Gastos: excluir', cause);
+        setPendingDelete((current) => (current?.id === item.id ? null : current));
+        if (pendingDeleteRef.current?.id === item.id) pendingDeleteRef.current = null;
+        showToast({ type: 'error', message: 'Não foi possível excluir o gasto. Tente novamente.' });
+      }
+    },
+    [db],
+  );
 
   const undoDelete = useCallback(() => {
     if (deleteTimer.current) clearTimeout(deleteTimer.current);
@@ -214,45 +244,59 @@ export default function ExpensesScreen() {
     setPendingDelete(null);
   }, []);
 
-  const stageDelete = useCallback((item: Transaction) => {
-    if (deleteTimer.current) clearTimeout(deleteTimer.current);
-    const previous = pendingDeleteRef.current;
-    if (previous && previous.id !== item.id) void permanentlyDelete(previous);
-    pendingDeleteRef.current = item;
-    setPendingDelete(item);
-    deleteTimer.current = setTimeout(() => {
-      deleteTimer.current = null;
-      void permanentlyDelete(item);
-    }, 5000);
-    deleteToast.current = showToast({
-      type: 'info',
-      message: 'Gasto excluído',
-      duration: 5000,
-      action: { label: 'Desfazer', accessibilityLabel: 'Desfazer exclusão do gasto', onPress: undoDelete },
-    });
-  }, [permanentlyDelete, undoDelete]);
+  const stageDelete = useCallback(
+    (item: Transaction) => {
+      if (deleteTimer.current) clearTimeout(deleteTimer.current);
+      const previous = pendingDeleteRef.current;
+      if (previous && previous.id !== item.id) void permanentlyDelete(previous);
+      pendingDeleteRef.current = item;
+      setPendingDelete(item);
+      deleteTimer.current = setTimeout(() => {
+        deleteTimer.current = null;
+        void permanentlyDelete(item);
+      }, 5000);
+      deleteToast.current = showToast({
+        type: 'info',
+        message: 'Gasto excluído',
+        duration: 5000,
+        action: {
+          label: 'Desfazer',
+          accessibilityLabel: 'Desfazer exclusão do gasto',
+          onPress: undoDelete,
+        },
+      });
+    },
+    [permanentlyDelete, undoDelete],
+  );
 
   // Ao sair da tela, a exclusão pendente é confirmada na hora: o "Desfazer"
   // some junto com a tela, então não faz sentido manter um timer solto.
-  useEffect(() => () => {
-    if (deleteTimer.current) clearTimeout(deleteTimer.current);
-    deleteTimer.current = null;
-    const pending = pendingDeleteRef.current;
-    pendingDeleteRef.current = null;
-    if (pending) {
-      if (deleteToast.current !== null) hideToast(deleteToast.current);
-      void deleteTransaction(db, pending.id).catch((cause) => reportError('Gastos: excluir ao sair da tela', cause));
-    }
-  }, [db]);
+  useEffect(
+    () => () => {
+      if (deleteTimer.current) clearTimeout(deleteTimer.current);
+      deleteTimer.current = null;
+      const pending = pendingDeleteRef.current;
+      pendingDeleteRef.current = null;
+      if (pending) {
+        if (deleteToast.current !== null) hideToast(deleteToast.current);
+        void deleteTransaction(db, pending.id).catch((cause) =>
+          reportError('Gastos: excluir ao sair da tela', cause),
+        );
+      }
+    },
+    [db],
+  );
 
   // Keep the delayed delete alive across focus changes; the timer commits the action.
-  useFocusEffect(useCallback(() => {
-    focusedRef.current = true;
-    void load();
-    return () => {
-      focusedRef.current = false;
-    };
-  }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      focusedRef.current = true;
+      void load();
+      return () => {
+        focusedRef.current = false;
+      };
+    }, [load]),
+  );
 
   function startEdit(item: Transaction) {
     setError('');
@@ -299,27 +343,37 @@ export default function ExpensesScreen() {
     let active = true;
     const query = edit?.description.trim() ?? '';
     if (!query) {
-      return () => { active = false; };
+      return () => {
+        active = false;
+      };
     }
     void getDescriptionSuggestions(db, query)
-      .then((matches) => { if (active) setSuggestions(matches); })
+      .then((matches) => {
+        if (active) setSuggestions(matches);
+      })
       .catch((cause) => {
         reportError('Gastos: sugestões', cause);
         if (active) setError('Não foi possível carregar as sugestões. Tente novamente.');
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [db, edit?.description]);
 
   useEffect(() => {
     if (!searching || allItems !== null) return;
     let active = true;
     void getTransactions(db)
-      .then((all) => { if (active) setAllItems(all); })
+      .then((all) => {
+        if (active) setAllItems(all);
+      })
       .catch((cause) => {
         reportError('Gastos: buscar', cause);
         if (active) setError('Não foi possível buscar os gastos. Tente novamente.');
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [db, searching, allItems]);
 
   useEffect(() => {
@@ -332,7 +386,13 @@ export default function ExpensesScreen() {
   const visible = results ?? items;
 
   if (loading) {
-    return <ActivityIndicator accessibilityLabel="Carregando gastos" style={styles.loader} color={colors.text} />;
+    return (
+      <ActivityIndicator
+        accessibilityLabel="Carregando gastos"
+        style={styles.loader}
+        color={colors.text}
+      />
+    );
   }
 
   return (
@@ -348,19 +408,27 @@ export default function ExpensesScreen() {
           </View>
           {filterName ? (
             <View style={[styles.filterChip, { backgroundColor: colors.backgroundElement }]}>
-              <ThemedText type="smallBold" style={styles.flexShrink} numberOfLines={1}>Categoria: {filterName}</ThemedText>
+              <ThemedText type="smallBold" style={styles.flexShrink} numberOfLines={1}>
+                Categoria: {filterName}
+              </ThemedText>
               <Pressable
                 onPress={() => router.setParams({ categoryId: undefined } as never)}
                 accessibilityRole="button"
                 accessibilityLabel="Mostrar todas as categorias"
                 style={styles.filterClear}
               >
-                <ThemedText type="link" style={{ color: colors.data }}>Ver todas</ThemedText>
+                <ThemedText type="link" style={{ color: colors.data }}>
+                  Ver todas
+                </ThemedText>
               </Pressable>
             </View>
           ) : null}
           <View style={[styles.search, { backgroundColor: colors.backgroundElement }]}>
-            <AppIcon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} color={colors.textSecondary} size={18} />
+            <AppIcon
+              name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+              color={colors.textSecondary}
+              size={18}
+            />
             <TextInput
               ref={searchRef}
               value={query}
@@ -380,7 +448,11 @@ export default function ExpensesScreen() {
                 hitSlop={8}
                 style={styles.searchClear}
               >
-                <AppIcon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} color={colors.textSecondary} size={18} />
+                <AppIcon
+                  name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
+                  color={colors.textSecondary}
+                  size={18}
+                />
               </Pressable>
             ) : null}
           </View>
@@ -393,7 +465,11 @@ export default function ExpensesScreen() {
                   : `${results.length === 1 ? '1 gasto' : `${results.length} gastos`} em todos os meses · ${formatCents(results.reduce((sum, item) => sum + item.valueCents, 0))}`}
             </ThemedText>
           ) : null}
-          {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
+          {error ? (
+            <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>
+              {error}
+            </ThemedText>
+          ) : null}
           {results ? null : items.length === 0 && !pendingDelete ? (
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               {filterName
@@ -403,168 +479,277 @@ export default function ExpensesScreen() {
                   : 'Nenhum gasto lançado ainda.'}
             </ThemedText>
           ) : null}
-          {results === null && items.length === 0 && !pendingDelete ? null : groupByDate(visible.filter((item) => item.id !== pendingDelete?.id)).map(([date, dayItems]) => (
-            <View key={date} style={styles.group}>
-              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.dateHeading}>{formatDateForDisplay(date)}</ThemedText>
-              {dayItems.map((item) => (
-                <SwipeableExpenseCard key={item.id} item={item} onSwipe={() => stageDelete(item)}>
-                <View style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
-                  {edit?.id === item.id ? (
-                    <>
-                      <MoneyInput
-                        value={edit.value}
-                        onChangeText={(value) => setEdit({ ...edit, value })}
-                        accessibilityLabel="Valor do gasto em edição"
-                        style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.background }]}
-                      />
-                      <View style={styles.dateOptions}>
-                        {[
-                          { label: 'Hoje', value: localDateString() },
-                          { label: 'Ontem', value: shiftDateString(localDateString(), -1) },
-                        ].map((option) => (
-                          <Pressable
-                            key={option.label}
-                            onPress={() => setEdit({ ...edit, date: option.value })}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Data do gasto em edição: ${option.label}`}
-                            accessibilityState={{ selected: edit.date === option.value }}
-                            style={[styles.dateChoice, {
-                              backgroundColor: edit.date === option.value
-                                ? colors.accent : colors.background,
-                            }]}
-                          >
-                            <ThemedText type="smallBold" style={edit.date === option.value ? { color: colors.onAccent } : undefined}>{option.label}</ThemedText>
-                          </Pressable>
-                        ))}
-                        <Pressable
-                          onPress={() => setShowDatePicker(true)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Data do gasto em edição, ${isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}`}
-                          style={[styles.dateChoice, { backgroundColor: colors.background }]}
-                        >
-                          <View style={styles.calendarChoice}>
-                            <AppIcon name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }} color={colors.textSecondary} size={16} />
-                            <ThemedText type="smallBold">{isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}</ThemedText>
-                          </View>
-                        </Pressable>
-                      </View>
-                      {showDatePicker ? (
-                        <DateTimePicker
-                          value={new Date(`${edit.date}T12:00:00`)}
-                          mode="date"
-                          onValueChange={(_event, selectedDate) => {
-                            if (selectedDate) setEdit({ ...edit, date: localDateString(selectedDate) });
-                            setShowDatePicker(false);
-                          }}
-                          onDismiss={() => setShowDatePicker(false)}
-                        />
-                      ) : null}
-                      <TextInput
-                        value={edit.description}
-                        onChangeText={(description) => {
-                          setEdit({ ...edit, description });
-                          setSuggestions([]);
-                          setSuggestionsOpen(true);
-                        }}
-                        placeholder="Descrição (opcional)"
-                        placeholderTextColor={colors.textSecondary}
-                        accessibilityLabel="Descrição do gasto em edição"
-                        style={[fieldStyles.input, styles.input, { color: colors.text, backgroundColor: colors.background }]}
-                      />
-                      {suggestionsOpen && suggestions.length > 0 ? (
-                        <View style={styles.suggestions}>
-                          {suggestions.map((suggestion) => (
-                            <Pressable
-                              key={suggestion.description}
-                              onPress={() => {
-                                setEdit({
-                                  ...edit,
-                                  description: suggestion.description,
-                                  categoryId: categories.some((category) => category.id === suggestion.categoryId)
-                                    ? suggestion.categoryId : edit.categoryId,
-                                });
-                                setSuggestionsOpen(false);
-                              }}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Usar descrição ${suggestion.description}, categoria ${suggestion.categoryName}`}
-                              style={[styles.suggestion, { backgroundColor: colors.background }]}
-                            >
-                              <ThemedText>{suggestion.description}</ThemedText>
-                              <ThemedText themeColor="textSecondary">{suggestion.categoryName}</ThemedText>
-                            </Pressable>
-                          ))}
+          {results === null && items.length === 0 && !pendingDelete
+            ? null
+            : groupByDate(visible.filter((item) => item.id !== pendingDelete?.id)).map(
+                ([date, dayItems]) => (
+                  <View key={date} style={styles.group}>
+                    <ThemedText
+                      type="smallBold"
+                      themeColor="textSecondary"
+                      style={styles.dateHeading}
+                    >
+                      {formatDateForDisplay(date)}
+                    </ThemedText>
+                    {dayItems.map((item) => (
+                      <SwipeableExpenseCard
+                        key={item.id}
+                        item={item}
+                        onSwipe={() => stageDelete(item)}
+                      >
+                        <View style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
+                          {edit?.id === item.id ? (
+                            <>
+                              <MoneyInput
+                                value={edit.value}
+                                onChangeText={(value) => setEdit({ ...edit, value })}
+                                accessibilityLabel="Valor do gasto em edição"
+                                style={[
+                                  fieldStyles.input,
+                                  styles.input,
+                                  { color: colors.text, backgroundColor: colors.background },
+                                ]}
+                              />
+                              <View style={styles.dateOptions}>
+                                {[
+                                  { label: 'Hoje', value: localDateString() },
+                                  { label: 'Ontem', value: shiftDateString(localDateString(), -1) },
+                                ].map((option) => (
+                                  <Pressable
+                                    key={option.label}
+                                    onPress={() => setEdit({ ...edit, date: option.value })}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Data do gasto em edição: ${option.label}`}
+                                    accessibilityState={{ selected: edit.date === option.value }}
+                                    style={[
+                                      styles.dateChoice,
+                                      {
+                                        backgroundColor:
+                                          edit.date === option.value
+                                            ? colors.accent
+                                            : colors.background,
+                                      },
+                                    ]}
+                                  >
+                                    <ThemedText
+                                      type="smallBold"
+                                      style={
+                                        edit.date === option.value
+                                          ? { color: colors.onAccent }
+                                          : undefined
+                                      }
+                                    >
+                                      {option.label}
+                                    </ThemedText>
+                                  </Pressable>
+                                ))}
+                                <Pressable
+                                  onPress={() => setShowDatePicker(true)}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`Data do gasto em edição, ${isValidDateString(edit.date) ? formatDateForDisplay(edit.date) : edit.date}`}
+                                  style={[
+                                    styles.dateChoice,
+                                    { backgroundColor: colors.background },
+                                  ]}
+                                >
+                                  <View style={styles.calendarChoice}>
+                                    <AppIcon
+                                      name={{
+                                        ios: 'calendar',
+                                        android: 'calendar_today',
+                                        web: 'calendar_today',
+                                      }}
+                                      color={colors.textSecondary}
+                                      size={16}
+                                    />
+                                    <ThemedText type="smallBold">
+                                      {isValidDateString(edit.date)
+                                        ? formatDateForDisplay(edit.date)
+                                        : edit.date}
+                                    </ThemedText>
+                                  </View>
+                                </Pressable>
+                              </View>
+                              {showDatePicker ? (
+                                <DateTimePicker
+                                  value={new Date(`${edit.date}T12:00:00`)}
+                                  mode="date"
+                                  onValueChange={(_event, selectedDate) => {
+                                    if (selectedDate)
+                                      setEdit({ ...edit, date: localDateString(selectedDate) });
+                                    setShowDatePicker(false);
+                                  }}
+                                  onDismiss={() => setShowDatePicker(false)}
+                                />
+                              ) : null}
+                              <TextInput
+                                value={edit.description}
+                                onChangeText={(description) => {
+                                  setEdit({ ...edit, description });
+                                  setSuggestions([]);
+                                  setSuggestionsOpen(true);
+                                }}
+                                placeholder="Descrição (opcional)"
+                                placeholderTextColor={colors.textSecondary}
+                                accessibilityLabel="Descrição do gasto em edição"
+                                style={[
+                                  fieldStyles.input,
+                                  styles.input,
+                                  { color: colors.text, backgroundColor: colors.background },
+                                ]}
+                              />
+                              {suggestionsOpen && suggestions.length > 0 ? (
+                                <View style={styles.suggestions}>
+                                  {suggestions.map((suggestion) => (
+                                    <Pressable
+                                      key={suggestion.description}
+                                      onPress={() => {
+                                        setEdit({
+                                          ...edit,
+                                          description: suggestion.description,
+                                          categoryId: categories.some(
+                                            (category) => category.id === suggestion.categoryId,
+                                          )
+                                            ? suggestion.categoryId
+                                            : edit.categoryId,
+                                        });
+                                        setSuggestionsOpen(false);
+                                      }}
+                                      accessibilityRole="button"
+                                      accessibilityLabel={`Usar descrição ${suggestion.description}, categoria ${suggestion.categoryName}`}
+                                      style={[
+                                        styles.suggestion,
+                                        { backgroundColor: colors.background },
+                                      ]}
+                                    >
+                                      <ThemedText>{suggestion.description}</ThemedText>
+                                      <ThemedText themeColor="textSecondary">
+                                        {suggestion.categoryName}
+                                      </ThemedText>
+                                    </Pressable>
+                                  ))}
+                                </View>
+                              ) : null}
+                              <View style={styles.categoryList}>
+                                {[
+                                  ...categories,
+                                  ...(categories.some((category) => category.id === item.categoryId)
+                                    ? []
+                                    : [
+                                        {
+                                          id: item.categoryId,
+                                          name: `${item.categoryName} (arquivada)`,
+                                          icon: 'tag',
+                                          color: '#6B7280',
+                                        },
+                                      ]),
+                                ].map((category) => (
+                                  <Pressable
+                                    key={category.id}
+                                    onPress={() => setEdit({ ...edit, categoryId: category.id })}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{
+                                      selected: category.id === edit.categoryId,
+                                    }}
+                                    accessibilityLabel={`Categoria ${category.name}`}
+                                    style={[
+                                      styles.category,
+                                      {
+                                        backgroundColor:
+                                          category.id === edit.categoryId
+                                            ? colors.accent
+                                            : colors.background,
+                                      },
+                                    ]}
+                                  >
+                                    <ThemedText
+                                      type="small"
+                                      style={
+                                        category.id === edit.categoryId
+                                          ? { color: colors.onAccent }
+                                          : undefined
+                                      }
+                                    >
+                                      {category.name}
+                                    </ThemedText>
+                                  </Pressable>
+                                ))}
+                              </View>
+                              <View style={styles.actions}>
+                                <Button
+                                  variant="ghost"
+                                  label="Cancelar"
+                                  onPress={() => setEdit(null)}
+                                  accessibilityLabel="Cancelar edição"
+                                />
+                                <Button
+                                  variant="primary"
+                                  label={saving ? 'Salvando…' : 'Salvar'}
+                                  onPress={() => void saveEdit()}
+                                  disabled={saving}
+                                  accessibilityLabel="Salvar edição"
+                                />
+                              </View>
+                            </>
+                          ) : (
+                            <View style={styles.row}>
+                              <View style={styles.details}>
+                                <ThemedText type="subtitle" style={styles.amount}>
+                                  {formatCents(item.valueCents)}
+                                </ThemedText>
+                                <ThemedText
+                                  type="small"
+                                  themeColor="textSecondary"
+                                  numberOfLines={1}
+                                >
+                                  {item.description ||
+                                    `${item.categoryName}${item.categoryArchived ? ' (arquivada)' : ''}`}
+                                </ThemedText>
+                                {item.recurrenceId || item.installmentId ? (
+                                  <View style={styles.tags}>
+                                    {item.recurrenceId ? (
+                                      <View
+                                        style={[styles.tag, { backgroundColor: colors.dataSoft }]}
+                                      >
+                                        <ThemedText type="caption" style={{ color: colors.data }}>
+                                          ↻ Mensalidade
+                                        </ThemedText>
+                                      </View>
+                                    ) : null}
+                                    {item.installmentId ? (
+                                      <View
+                                        style={[styles.tag, { backgroundColor: colors.dataSoft }]}
+                                      >
+                                        <ThemedText type="caption" style={{ color: colors.data }}>
+                                          ÷ Parcela
+                                        </ThemedText>
+                                      </View>
+                                    ) : null}
+                                  </View>
+                                ) : null}
+                              </View>
+                              <IconButton
+                                icon={{ ios: 'pencil', android: 'edit', web: 'edit' }}
+                                color={colors.textSecondary}
+                                style={{ backgroundColor: colors.background }}
+                                onPress={() => startEdit(item)}
+                                accessibilityLabel={`Editar gasto de ${formatCents(item.valueCents)}`}
+                              />
+                              <IconButton
+                                icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                                color={colors.danger}
+                                style={{ backgroundColor: colors.dangerSoft }}
+                                onPress={() => stageDelete(item)}
+                                accessibilityLabel={`Excluir gasto de ${formatCents(item.valueCents)}`}
+                              />
+                            </View>
+                          )}
                         </View>
-                      ) : null}
-                      <View style={styles.categoryList}>
-                        {[
-                          ...categories,
-                          ...(categories.some((category) => category.id === item.categoryId)
-                            ? []
-                            : [{ id: item.categoryId, name: `${item.categoryName} (arquivada)`, icon: 'tag', color: '#6B7280' }]),
-                        ].map((category) => (
-                          <Pressable
-                            key={category.id}
-                            onPress={() => setEdit({ ...edit, categoryId: category.id })}
-                            accessibilityRole="radio"
-                            accessibilityState={{ selected: category.id === edit.categoryId }}
-                            accessibilityLabel={`Categoria ${category.name}`}
-                            style={[styles.category, {
-                              backgroundColor: category.id === edit.categoryId
-                                ? colors.accent : colors.background,
-                            }]}
-                          >
-                            <ThemedText type="small" style={category.id === edit.categoryId ? { color: colors.onAccent } : undefined}>{category.name}</ThemedText>
-                          </Pressable>
-                        ))}
-                      </View>
-                      <View style={styles.actions}>
-                        <Button variant="ghost" label="Cancelar" onPress={() => setEdit(null)} accessibilityLabel="Cancelar edição" />
-                        <Button variant="primary" label={saving ? 'Salvando…' : 'Salvar'} onPress={() => void saveEdit()} disabled={saving} accessibilityLabel="Salvar edição" />
-                      </View>
-                    </>
-                  ) : (
-                    <View style={styles.row}>
-                      <View style={styles.details}>
-                        <ThemedText type="subtitle" style={styles.amount}>{formatCents(item.valueCents)}</ThemedText>
-                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                          {item.description || `${item.categoryName}${item.categoryArchived ? ' (arquivada)' : ''}`}
-                        </ThemedText>
-                        {item.recurrenceId || item.installmentId ? (
-                          <View style={styles.tags}>
-                            {item.recurrenceId ? (
-                              <View style={[styles.tag, { backgroundColor: colors.dataSoft }]}>
-                                <ThemedText type="caption" style={{ color: colors.data }}>↻ Mensalidade</ThemedText>
-                              </View>
-                            ) : null}
-                            {item.installmentId ? (
-                              <View style={[styles.tag, { backgroundColor: colors.dataSoft }]}>
-                                <ThemedText type="caption" style={{ color: colors.data }}>÷ Parcela</ThemedText>
-                              </View>
-                            ) : null}
-                          </View>
-                        ) : null}
-                      </View>
-                      <IconButton
-                        icon={{ ios: 'pencil', android: 'edit', web: 'edit' }}
-                        color={colors.textSecondary}
-                        style={{ backgroundColor: colors.background }}
-                        onPress={() => startEdit(item)}
-                        accessibilityLabel={`Editar gasto de ${formatCents(item.valueCents)}`}
-                      />
-                      <IconButton
-                        icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
-                        color={colors.danger}
-                        style={{ backgroundColor: colors.dangerSoft }}
-                        onPress={() => stageDelete(item)}
-                        accessibilityLabel={`Excluir gasto de ${formatCents(item.valueCents)}`}
-                      />
-                    </View>
-                  )}
-                </View>
-                </SwipeableExpenseCard>
-              ))}
-            </View>
-          ))}
+                      </SwipeableExpenseCard>
+                    ))}
+                  </View>
+                ),
+              )}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -588,17 +773,60 @@ const styles = StyleSheet.create({
   screenTitle: { marginTop: Spacing.two },
   titleBlock: { gap: Spacing.half },
   flexShrink: { flexShrink: 1 },
-  search: { minHeight: 48, borderRadius: Radius.pill, paddingLeft: Spacing.three, paddingRight: Spacing.one, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  searchInput: { flex: 1, minHeight: 48, fontFamily: FontFamily.body, fontSize: 16, ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null) },
+  search: {
+    minHeight: 48,
+    borderRadius: Radius.pill,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.one,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 48,
+    fontFamily: FontFamily.body,
+    fontSize: 16,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
+  },
   searchClear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  filterChip: { minHeight: 52, borderRadius: Radius.medium, paddingLeft: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  filterChip: {
+    minHeight: 52,
+    borderRadius: Radius.medium,
+    paddingLeft: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
   filterClear: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.three },
   dateHeading: { marginTop: Spacing.two, marginLeft: Spacing.one },
-  dateOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginBottom: Spacing.two },
-  dateChoice: { minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  dateOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+    marginBottom: Spacing.two,
+  },
+  dateChoice: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   calendarChoice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 },
   swipeContainer: { borderRadius: Radius.large, overflow: 'hidden' },
-  swipeBackground: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: Radius.large, alignItems: 'flex-end', justifyContent: 'center', paddingRight: Spacing.four },
+  swipeBackground: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: Radius.large,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    paddingRight: Spacing.four,
+  },
   swipeBackgroundText: { color: '#FFFFFF', fontFamily: FontFamily.bodyBold },
   group: { gap: Spacing.two },
   card: { borderRadius: Radius.large, padding: Spacing.three },
@@ -610,7 +838,25 @@ const styles = StyleSheet.create({
   input: { marginBottom: Spacing.two },
   categoryList: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   suggestions: { gap: Spacing.one, marginBottom: Spacing.two },
-  suggestion: { minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.small, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  category: { minHeight: 44, paddingHorizontal: Spacing.three, justifyContent: 'center', borderRadius: Radius.pill },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.three },
+  suggestion: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.small,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  category: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: Spacing.two,
+    marginTop: Spacing.three,
+  },
 });

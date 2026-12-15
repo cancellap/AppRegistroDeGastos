@@ -4,7 +4,7 @@ import {
   getTransactions,
   insertTransaction,
   updateTransaction,
-} from '@/../src/db/transactions';
+} from '@/db/transactions';
 
 describe('persistência de gastos', () => {
   it('insere centavos, categoria e data como parâmetros', async () => {
@@ -24,23 +24,30 @@ describe('persistência de gastos', () => {
     await insertTransaction(db, 1, 7, '2027-01-01', '  Uber  ');
     expect((db as { runAsync: jest.Mock }).runAsync.mock.calls[0]).toEqual([
       'INSERT INTO transactions (value_cents, category_id, date, description) VALUES (?, ?, ?, ?)',
-      1, 7, '2027-01-01', 'Uber',
+      1,
+      7,
+      '2027-01-01',
+      'Uber',
     ]);
   });
 
   it('consulta sugestões únicas pela parte da descrição, em ordem de uso recente', async () => {
     const db = {
-      getAllAsync: jest.fn(async () => [{
+      getAllAsync: jest.fn(async () => [
+        {
+          description: 'uber',
+          categoryId: 2,
+          categoryName: 'Transporte',
+        },
+      ]),
+    } as never;
+    await expect(getDescriptionSuggestions(db, 'ub')).resolves.toEqual([
+      {
         description: 'uber',
         categoryId: 2,
         categoryName: 'Transporte',
-      }]),
-    } as never;
-    await expect(getDescriptionSuggestions(db, 'ub')).resolves.toEqual([{
-      description: 'uber',
-      categoryId: 2,
-      categoryName: 'Transporte',
-    }]);
+      },
+    ]);
     const [sql, value] = (db as { getAllAsync: jest.Mock }).getAllAsync.mock.calls[0];
     expect(sql).toContain('instr(lower(t.description), lower(?)) > 0');
     expect(sql).toContain('ORDER BY latest.id DESC');
@@ -56,16 +63,24 @@ describe('persistência de gastos', () => {
 
   it('consulta o nome da categoria arquivada por JOIN sem filtrá-la', async () => {
     const db = {
-      getAllAsync: jest.fn(async () => [{
-        id: 4, valueCents: 1250, date: '2026-10-23', categoryId: 7,
-        categoryName: 'Antiga', categoryArchived: 1,
-      }]),
+      getAllAsync: jest.fn(async () => [
+        {
+          id: 4,
+          valueCents: 1250,
+          date: '2026-10-23',
+          categoryId: 7,
+          categoryName: 'Antiga',
+          categoryArchived: 1,
+        },
+      ]),
     } as never;
 
-    await expect(getTransactions(db)).resolves.toEqual([expect.objectContaining({
-      categoryName: 'Antiga',
-      categoryArchived: 1,
-    })]);
+    await expect(getTransactions(db)).resolves.toEqual([
+      expect.objectContaining({
+        categoryName: 'Antiga',
+        categoryArchived: 1,
+      }),
+    ]);
     expect((db as { getAllAsync: jest.Mock }).getAllAsync).toHaveBeenCalledWith(
       expect.stringContaining('JOIN categories c ON c.id = t.category_id'),
     );
@@ -91,7 +106,11 @@ describe('persistência de gastos', () => {
 
     expect((db as { runAsync: jest.Mock }).runAsync).toHaveBeenCalledWith(
       'UPDATE transactions SET value_cents = ?, category_id = ?, date = ?, description = ? WHERE id = ?',
-      987, 2, '2027-02-28', null, 4,
+      987,
+      2,
+      '2027-02-28',
+      null,
+      4,
     );
   });
 
@@ -103,11 +122,19 @@ describe('persistência de gastos', () => {
     expect((db as { runAsync: jest.Mock }).runAsync.mock.calls).toEqual([
       [
         'UPDATE transactions SET value_cents = ?, category_id = ?, date = ?, description = ? WHERE id = ?',
-        987, 2, '2027-02-28', 'Uber', 4,
+        987,
+        2,
+        '2027-02-28',
+        'Uber',
+        4,
       ],
       [
         'UPDATE transactions SET value_cents = ?, category_id = ?, date = ?, description = ? WHERE id = ?',
-        987, 2, '2027-02-28', null, 4,
+        987,
+        2,
+        '2027-02-28',
+        null,
+        4,
       ],
     ]);
   });
@@ -118,7 +145,8 @@ describe('persistência de gastos', () => {
     await deleteTransaction(db, 4);
 
     expect((db as { runAsync: jest.Mock }).runAsync).toHaveBeenCalledWith(
-      'DELETE FROM transactions WHERE id = ?', 4,
+      'DELETE FROM transactions WHERE id = ?',
+      4,
     );
   });
 });

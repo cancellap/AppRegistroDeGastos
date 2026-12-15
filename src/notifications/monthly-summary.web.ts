@@ -15,7 +15,10 @@ export async function syncMonthlySummary(_db: SQLiteDatabase): Promise<number> {
 
 export async function syncMonthlySummarySafely(_db: SQLiteDatabase): Promise<void> {}
 
-export async function setSummarySettings(_db: SQLiteDatabase, _next: SummarySettings): Promise<boolean> {
+export async function setSummarySettings(
+  _db: SQLiteDatabase,
+  _next: SummarySettings,
+): Promise<boolean> {
   return false;
 }
 

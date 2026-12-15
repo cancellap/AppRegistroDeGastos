@@ -82,9 +82,33 @@ describe('fatias da rosca', () => {
 
 describe('busca nos gastos', () => {
   const items: Transaction[] = [
-    { id: 1, valueCents: 4290, date: '2026-11-02', description: 'Pão de Açúcar', categoryId: 1, categoryName: 'Mercado', categoryArchived: 0 },
-    { id: 2, valueCents: 123456, date: '2026-10-05', description: 'Aluguel', categoryId: 2, categoryName: 'Casa', categoryArchived: 0 },
-    { id: 3, valueCents: 1500, date: '2026-09-09', description: null, categoryId: 3, categoryName: 'Farmácia', categoryArchived: 0 },
+    {
+      id: 1,
+      valueCents: 4290,
+      date: '2026-11-02',
+      description: 'Pão de Açúcar',
+      categoryId: 1,
+      categoryName: 'Mercado',
+      categoryArchived: 0,
+    },
+    {
+      id: 2,
+      valueCents: 123456,
+      date: '2026-10-05',
+      description: 'Aluguel',
+      categoryId: 2,
+      categoryName: 'Casa',
+      categoryArchived: 0,
+    },
+    {
+      id: 3,
+      valueCents: 1500,
+      date: '2026-09-09',
+      description: null,
+      categoryId: 3,
+      categoryName: 'Farmácia',
+      categoryArchived: 0,
+    },
   ];
 
   it('acha por descrição sem ligar para acentos e maiúsculas', () => {

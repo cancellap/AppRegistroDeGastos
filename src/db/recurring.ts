@@ -142,8 +142,9 @@ export async function applyRecurringExpenses(
       recurrence.id,
     );
     const doneMonths = new Set(done.map((row) => row.month));
-    const pending = monthsBetween(recurrence.startMonth, upToMonth)
-      .filter((month) => !doneMonths.has(month));
+    const pending = monthsBetween(recurrence.startMonth, upToMonth).filter(
+      (month) => !doneMonths.has(month),
+    );
 
     for (const month of pending) {
       // O mês nasce antes, como em qualquer acesso, herdando renda e planejado.
@@ -234,8 +235,5 @@ export async function resumeRecurringExpense(
 
 /** Encerra de vez. O histórico de gastos lançados continua intacto. */
 export async function endRecurringExpense(db: SQLiteDatabase, id: number): Promise<void> {
-  await db.runAsync(
-    "UPDATE recurring_expenses SET status = 'ended' WHERE id = ?",
-    id,
-  );
+  await db.runAsync("UPDATE recurring_expenses SET status = 'ended' WHERE id = ?", id);
 }

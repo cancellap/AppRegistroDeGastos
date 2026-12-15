@@ -26,10 +26,7 @@ function assertNonNegativeCents(valueCents: number): void {
   }
 }
 
-async function readMonth(
-  db: SQLiteDatabase,
-  month: string,
-): Promise<MonthlyPlan | null> {
+async function readMonth(db: SQLiteDatabase, month: string): Promise<MonthlyPlan | null> {
   const row = await db.getFirstAsync<MonthRow>(
     'SELECT month, income_cents AS incomeCents FROM months WHERE month = ?',
     month,
@@ -46,10 +43,7 @@ async function readMonth(
   return { ...row, budgets };
 }
 
-export async function getMonth(
-  db: SQLiteDatabase,
-  month: string,
-): Promise<MonthlyPlan | null> {
+export async function getMonth(db: SQLiteDatabase, month: string): Promise<MonthlyPlan | null> {
   assertMonth(month);
   return readMonth(db, month);
 }
@@ -149,10 +143,7 @@ export async function previewMonth(
  * Cria um mês uma única vez. Um mês novo herda renda e planejados do mês
  * existente mais próximo que o antecede; a cópia e a criação são atômicas.
  */
-export async function getOrCreateMonth(
-  db: SQLiteDatabase,
-  month: string,
-): Promise<MonthlyPlan> {
+export async function getOrCreateMonth(db: SQLiteDatabase, month: string): Promise<MonthlyPlan> {
   assertMonth(month);
 
   await db.withTransactionAsync(async () => {
@@ -203,11 +194,7 @@ export async function updateMonthlyIncome(
 ): Promise<void> {
   assertNonNegativeCents(incomeCents);
   await getOrCreateMonth(db, month);
-  await db.runAsync(
-    'UPDATE months SET income_cents = ? WHERE month = ?',
-    incomeCents,
-    month,
-  );
+  await db.runAsync('UPDATE months SET income_cents = ? WHERE month = ?', incomeCents, month);
 }
 
 export async function setMonthlyBudget(

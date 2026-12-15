@@ -9,9 +9,5 @@ export async function up(db: SQLiteDatabase): Promise<void> {
 
   if ((result?.count ?? 0) > 0) return;
 
-  await db.runAsync(
-    'INSERT INTO categories (name) VALUES (?), (?)',
-    'Alimentação',
-    'Transporte',
-  );
+  await db.runAsync('INSERT INTO categories (name) VALUES (?), (?)', 'Alimentação', 'Transporte');
 }

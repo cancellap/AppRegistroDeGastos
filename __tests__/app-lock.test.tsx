@@ -4,17 +4,17 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { getOrCreateMonth } from '@/../src/db/months';
-import { getQuickLaunchData } from '@/../src/db/quick-launch';
-import { initializeDatabase } from '@/../src/db/schema';
-import { getFlag, setFlag, SETTINGS } from '@/../src/db/settings';
-import { LOCK_GRACE_MS, shouldLockOnReturn } from '@/../src/domain/app-lock';
-import { changeAppLock, prepareRestoredSettings } from '@/../src/security/app-lock';
-import { authenticate, getBiometricStatus } from '@/../src/security/biometrics';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+import { getOrCreateMonth } from '@/db/months';
+import { getQuickLaunchData } from '@/db/quick-launch';
+import { initializeDatabase } from '@/db/schema';
+import { getFlag, setFlag, SETTINGS } from '@/db/settings';
+import { LOCK_GRACE_MS, shouldLockOnReturn } from '@/domain/app-lock';
+import { changeAppLock, prepareRestoredSettings } from '@/security/app-lock';
+import { authenticate, getBiometricStatus } from '@/security/biometrics';
+import { useAppLockStore } from '@/stores/app-lock';
 import { AppLockGate } from '@/components/app-lock-gate';
 
-jest.mock('@/../src/security/biometrics', () => ({
+jest.mock('@/security/biometrics', () => ({
   biometricsSupported: true,
   getBiometricStatus: jest.fn(async () => 'ok'),
   authenticate: jest.fn(async () => true),
@@ -26,10 +26,15 @@ const mockAuthenticate = authenticate as jest.Mock;
 function memoryDatabase() {
   const connection = new DatabaseSync(':memory:');
   const db = {
-    execAsync: async (sql: string) => { connection.exec(sql); },
-    getAllAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).all(...values),
-    getFirstAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).get(...values) ?? null,
-    runAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).run(...values),
+    execAsync: async (sql: string) => {
+      connection.exec(sql);
+    },
+    getAllAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).all(...values),
+    getFirstAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).get(...values) ?? null,
+    runAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).run(...values),
     withTransactionAsync: async (task: () => Promise<void>) => {
       connection.exec('BEGIN');
       try {
@@ -113,7 +118,10 @@ describe('ligar e desligar o bloqueio', () => {
     const settings = { [SETTINGS.appLockEnabled]: '1', other: 'x' };
     expect(await prepareRestoredSettings(settings)).toEqual(settings);
     mockStatus.mockResolvedValue('not-enrolled');
-    expect(await prepareRestoredSettings(settings)).toEqual({ [SETTINGS.appLockEnabled]: '0', other: 'x' });
+    expect(await prepareRestoredSettings(settings)).toEqual({
+      [SETTINGS.appLockEnabled]: '0',
+      other: 'x',
+    });
     expect(await prepareRestoredSettings(undefined)).toBeUndefined();
   });
 });

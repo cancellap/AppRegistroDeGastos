@@ -1,7 +1,7 @@
-import { formatDateForDisplay, localDateString, shiftDateString } from '@/../src/domain/date';
-import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
-import { calculateMonthSummary } from '@/../src/domain/month';
-import { useLaunchDateStore } from '@/../src/stores/launch-date';
+import { formatDateForDisplay, localDateString, shiftDateString } from '@/domain/date';
+import { formatCents, isPositiveCents, parseCents } from '@/domain/money';
+import { calculateMonthSummary } from '@/domain/month';
+import { useLaunchDateStore } from '@/stores/launch-date';
 
 describe('domínio do lançamento', () => {
   it('soma entradas monetárias sem arredondamento binário de reais', () => {
@@ -95,17 +95,29 @@ describe('resumo do mês', () => {
       { categoryId: 2, categoryName: 'Casa', plannedCents: 10000, spentCents: 1000 },
     ]);
 
-    expect(summary.categories.find((category) => category.categoryName === 'Celular')?.collapsed).toBe(true);
+    expect(
+      summary.categories.find((category) => category.categoryName === 'Celular')?.collapsed,
+    ).toBe(true);
   });
 
   it('não trata poupança acima da meta como categoria estourada', () => {
     const summary = calculateMonthSummary(300000, [
       { categoryId: 1, categoryName: 'Casa', plannedCents: 10000, spentCents: 5000 },
-      { categoryId: 2, categoryName: 'Reserva', plannedCents: 50000, spentCents: 80000, savings: true },
+      {
+        categoryId: 2,
+        categoryName: 'Reserva',
+        plannedCents: 50000,
+        spentCents: 80000,
+        savings: true,
+      },
       { categoryId: 3, categoryName: 'Lazer', plannedCents: 10000, spentCents: 12000 },
     ]);
 
-    expect(summary.categories.map((category) => category.categoryName)).toEqual(['Lazer', 'Casa', 'Reserva']);
+    expect(summary.categories.map((category) => category.categoryName)).toEqual([
+      'Lazer',
+      'Casa',
+      'Reserva',
+    ]);
     // Reserva é poupança marcada explicitamente: fica fora do livre para gastar.
     expect(summary.freeToSpendCents).toBe(3000);
   });

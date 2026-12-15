@@ -72,7 +72,11 @@ export function backupFileName(exportedAt: string): string {
 }
 
 function isCell(value: unknown): value is string | number | null {
-  return value === null || typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  );
 }
 
 /**
@@ -98,22 +102,37 @@ export function parseBackup(
     return { ok: false, error: 'O arquivo não é um backup deste app.' };
   }
   if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) {
-    return { ok: false, error: 'Este backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.' };
+    return {
+      ok: false,
+      error:
+        'Este backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.',
+    };
   }
-  const migrations = Array.isArray(raw.migrations) ? raw.migrations.filter((name): name is string => typeof name === 'string') : [];
+  const migrations = Array.isArray(raw.migrations)
+    ? raw.migrations.filter((name): name is string => typeof name === 'string')
+    : [];
   const known = new Set(knownMigrations);
   if (migrations.some((name) => !known.has(name))) {
-    return { ok: false, error: 'Este backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.' };
+    return {
+      ok: false,
+      error:
+        'Este backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.',
+    };
   }
 
   const rawTables = raw.tables as Record<string, unknown>;
   const tables = {} as Record<BackupTable, BackupRow[]>;
   for (const table of BACKUP_TABLES) {
     const rows = rawTables[table] ?? [];
-    if (!Array.isArray(rows)) return { ok: false, error: `Backup corrompido: "${table}" não é uma lista.` };
+    if (!Array.isArray(rows))
+      return { ok: false, error: `Backup corrompido: "${table}" não é uma lista.` };
     for (const row of rows) {
-      if (typeof row !== 'object' || row === null || Array.isArray(row)
-        || !Object.values(row as Record<string, unknown>).every(isCell)) {
+      if (
+        typeof row !== 'object' ||
+        row === null ||
+        Array.isArray(row) ||
+        !Object.values(row as Record<string, unknown>).every(isCell)
+      ) {
         return { ok: false, error: `Backup corrompido: há uma linha inválida em "${table}".` };
       }
     }
@@ -121,9 +140,18 @@ export function parseBackup(
   }
   let settings: Record<string, string> | undefined;
   if (raw.settings !== undefined) {
-    if (typeof raw.settings !== 'object' || raw.settings === null || Array.isArray(raw.settings)
-      || !Object.values(raw.settings as Record<string, unknown>).every((value) => typeof value === 'string')) {
-      return { ok: false, error: 'Backup corrompido: as preferências não estão no formato esperado.' };
+    if (
+      typeof raw.settings !== 'object' ||
+      raw.settings === null ||
+      Array.isArray(raw.settings) ||
+      !Object.values(raw.settings as Record<string, unknown>).every(
+        (value) => typeof value === 'string',
+      )
+    ) {
+      return {
+        ok: false,
+        error: 'Backup corrompido: as preferências não estão no formato esperado.',
+      };
     }
     settings = raw.settings as Record<string, string>;
   }

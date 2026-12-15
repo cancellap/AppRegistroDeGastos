@@ -7,7 +7,11 @@ import { getMonthlySummaryInput } from '../db/monthly-summary';
 import { getFlag, getSetting, setFlag, setSetting, SETTINGS } from '../db/settings';
 import { nthBusinessDay } from '../domain/business-days';
 import { localDateString } from '../domain/date';
-import { buildMonthlySummary, pendingSummary, planSummaryNotifications } from '../domain/monthly-summary';
+import {
+  buildMonthlySummary,
+  pendingSummary,
+  planSummaryNotifications,
+} from '../domain/monthly-summary';
 import { reportError } from '../feedback/error-log';
 
 /**
@@ -27,7 +31,8 @@ export async function getSummarySettings(db: SQLiteDatabase): Promise<SummarySet
   const enabled = await getFlag(db, SETTINGS.monthlySummaryEnabled, true);
   const stored = await getSetting(db, SETTINGS.monthlySummaryHour);
   const raw = Number(stored);
-  const hour = stored !== null && Number.isInteger(raw) && raw >= 0 && raw <= 23 ? raw : DEFAULT_SUMMARY_HOUR;
+  const hour =
+    stored !== null && Number.isInteger(raw) && raw >= 0 && raw <= 23 ? raw : DEFAULT_SUMMARY_HOUR;
   return { enabled, hour };
 }
 
@@ -45,7 +50,10 @@ async function cancelAll(): Promise<void> {
  * ligar na tela de Lembretes): sem permissão, só não agenda. Devolve quantas
  * agendou.
  */
-export async function syncMonthlySummary(db: SQLiteDatabase, now: Date = new Date()): Promise<number> {
+export async function syncMonthlySummary(
+  db: SQLiteDatabase,
+  now: Date = new Date(),
+): Promise<number> {
   const settings = await getSummarySettings(db);
   await cancelAll();
   if (!settings.enabled) return 0;
@@ -59,7 +67,11 @@ export async function syncMonthlySummary(db: SQLiteDatabase, now: Date = new Dat
     });
   }
   const planned = planSummaryNotifications(
-    localDateString(now), now.getHours(), now.getMinutes(), settings.hour, nthBusinessDay,
+    localDateString(now),
+    now.getHours(),
+    now.getMinutes(),
+    settings.hour,
+    nthBusinessDay,
   );
   for (const item of planned) {
     const text = item.closed
@@ -92,7 +104,10 @@ export async function syncMonthlySummarySafely(db: SQLiteDatabase): Promise<void
  * Liga, desliga ou muda a hora (tela de Lembretes). Ao ligar, pede a
  * permissão; devolve false se ela for negada.
  */
-export async function setSummarySettings(db: SQLiteDatabase, next: SummarySettings): Promise<boolean> {
+export async function setSummarySettings(
+  db: SQLiteDatabase,
+  next: SummarySettings,
+): Promise<boolean> {
   if (next.enabled) {
     const current = await Notifications.getPermissionsAsync();
     const permission = current.granted ? current : await Notifications.requestPermissionsAsync();
@@ -109,8 +124,10 @@ export function useMonthlySummaryTap(open: (month: string) => boolean): void {
   const response = Notifications.useLastNotificationResponse();
   const handled = useRef<number | null>(null);
   const request = response?.notification.request;
-  const month = request?.identifier.startsWith(ID_PREFIX) ? request.identifier.slice(ID_PREFIX.length) : null;
-  const tappedAt = month ? response?.notification.date ?? null : null;
+  const month = request?.identifier.startsWith(ID_PREFIX)
+    ? request.identifier.slice(ID_PREFIX.length)
+    : null;
+  const tappedAt = month ? (response?.notification.date ?? null) : null;
   useEffect(() => {
     if (month === null || tappedAt === null || handled.current === tappedAt) return;
     if (open(month)) handled.current = tappedAt;

@@ -17,7 +17,9 @@ export async function changeAppLock(db: SQLiteDatabase, on: boolean): Promise<Lo
     const status = await getBiometricStatus();
     if (status !== 'ok') return status;
   }
-  const confirmed = await authenticate(on ? 'Confirme para ligar o bloqueio' : 'Confirme para desligar o bloqueio');
+  const confirmed = await authenticate(
+    on ? 'Confirme para ligar o bloqueio' : 'Confirme para desligar o bloqueio',
+  );
   if (!confirmed) return 'cancelled';
   await setFlag(db, SETTINGS.appLockEnabled, on);
   useAppLockStore.getState().setEnabled(on);

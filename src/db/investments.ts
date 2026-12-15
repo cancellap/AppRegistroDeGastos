@@ -71,7 +71,12 @@ function toMovement(row: MovementRow): InvestmentMovement {
 }
 
 function toValuation(row: ValuationRow): InvestmentValuation {
-  return { id: row.id, investmentId: row.investment_id, valueCents: row.value_cents, date: row.date };
+  return {
+    id: row.id,
+    investmentId: row.investment_id,
+    valueCents: row.value_cents,
+    date: row.date,
+  };
 }
 
 function cleanName(name: string): string {
@@ -80,8 +85,14 @@ function cleanName(name: string): string {
   return clean;
 }
 
-async function assertUniqueName(db: SQLiteDatabase, name: string, ignoreId?: number): Promise<void> {
-  const rows = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM investments');
+async function assertUniqueName(
+  db: SQLiteDatabase,
+  name: string,
+  ignoreId?: number,
+): Promise<void> {
+  const rows = await db.getAllAsync<{ id: number; name: string }>(
+    'SELECT id, name FROM investments',
+  );
   const key = investmentNameKey(name);
   if (rows.some((row) => row.id !== ignoreId && investmentNameKey(row.name) === key)) {
     throw new TypeError('Já existe um investimento com esse nome.');
@@ -111,13 +122,21 @@ export async function createInvestment(db: SQLiteDatabase, name: string): Promis
   return lastId(db);
 }
 
-export async function renameInvestment(db: SQLiteDatabase, id: number, name: string): Promise<void> {
+export async function renameInvestment(
+  db: SQLiteDatabase,
+  id: number,
+  name: string,
+): Promise<void> {
   const clean = cleanName(name);
   await assertUniqueName(db, clean, id);
   await db.runAsync('UPDATE investments SET name = ? WHERE id = ?', clean, id);
 }
 
-export async function archiveInvestment(db: SQLiteDatabase, id: number, date: string): Promise<void> {
+export async function archiveInvestment(
+  db: SQLiteDatabase,
+  id: number,
+  date: string,
+): Promise<void> {
   if (!isValidDateString(date)) throw new TypeError('Data inválida.');
   await db.runAsync('UPDATE investments SET archived_at = ? WHERE id = ?', date, id);
 }
@@ -146,7 +165,10 @@ export async function getInvestments(db: SQLiteDatabase): Promise<Investment[]> 
   }));
 }
 
-export async function getInvestment(db: SQLiteDatabase, id: number): Promise<InvestmentDetail | null> {
+export async function getInvestment(
+  db: SQLiteDatabase,
+  id: number,
+): Promise<InvestmentDetail | null> {
   const row = await db.getFirstAsync<InvestmentRow>(
     'SELECT id, name, archived_at FROM investments WHERE id = ?',
     id,

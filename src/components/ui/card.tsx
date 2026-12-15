@@ -7,10 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 export function Card({ style, ...rest }: ViewProps) {
   const colors = useTheme();
   return (
-    <View
-      style={[styles.card, { backgroundColor: colors.backgroundElement }, style]}
-      {...rest}
-    />
+    <View style={[styles.card, { backgroundColor: colors.backgroundElement }, style]} {...rest} />
   );
 }
 

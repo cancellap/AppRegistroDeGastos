@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { reportError } from '@/../src/feedback/error-log';
-import { showToast } from '@/../src/feedback/toast';
-import { changeAppLock, type LockChange } from '@/../src/security/app-lock';
-import { biometricsSupported } from '@/../src/security/biometrics';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+import { reportError } from '@/feedback/error-log';
+import { showToast } from '@/feedback/toast';
+import { changeAppLock, type LockChange } from '@/security/app-lock';
+import { biometricsSupported } from '@/security/biometrics';
+import { useAppLockStore } from '@/stores/app-lock';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -18,7 +18,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 const PROBLEMS: Record<Exclude<LockChange, 'ok'>, string> = {
   'no-hardware': 'Este celular não tem leitor de digital.',
-  'not-enrolled': 'Nenhuma digital cadastrada. Cadastre uma nas configurações do celular (Segurança › Digital) e tente de novo.',
+  'not-enrolled':
+    'Nenhuma digital cadastrada. Cadastre uma nas configurações do celular (Segurança › Digital) e tente de novo.',
   cancelled: 'A digital não foi confirmada. Nada mudou.',
 };
 
@@ -36,7 +37,10 @@ export default function SecurityScreen() {
     try {
       const result = await changeAppLock(db, !enabled);
       if (result === 'ok') {
-        showToast({ message: enabled ? 'Bloqueio desligado' : 'Bloqueio ligado', detail: enabled ? null : 'O app vai pedir a digital ao abrir.' });
+        showToast({
+          message: enabled ? 'Bloqueio desligado' : 'Bloqueio ligado',
+          detail: enabled ? null : 'O app vai pedir a digital ao abrir.',
+        });
       } else {
         setError(PROBLEMS[result]);
       }
@@ -85,8 +89,9 @@ export default function SecurityScreen() {
                 <SwitchTrack on={enabled} />
               </Pressable>
               <ThemedText type="small" themeColor="textSecondary">
-                Pede a digital ao abrir o app e ao voltar depois de 1 minuto fora dele. O PIN, padrão ou senha
-                do celular também desbloqueiam. Com o bloqueio ligado, o widget não mostra valores.
+                Pede a digital ao abrir o app e ao voltar depois de 1 minuto fora dele. O PIN,
+                padrão ou senha do celular também desbloqueiam. Com o bloqueio ligado, o widget não
+                mostra valores.
               </ThemedText>
             </Card>
           )}

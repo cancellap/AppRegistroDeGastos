@@ -30,8 +30,10 @@ function pad(value: number): string {
 }
 
 function timestamp(now: Date): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} `
-    + `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  return (
+    `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ` +
+    `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  );
 }
 
 /** Texto do erro, seja ele um Error, um texto solto ou outra coisa. */
@@ -50,8 +52,15 @@ export function reportError(where: string, error: unknown): void {
   // Aviso (não erro) para o Expo Go não abrir a tela vermelha por algo que a
   // tela já tratou. Nos testes o terminal ficaria cheio de erros esperados.
   if (process.env.NODE_ENV !== 'test') console.warn(`[${where}]`, error);
-  const entry: ErrorEntry = { id: nextId++, at: timestamp(new Date()), where, message: errorMessage(error) };
-  useErrorLogStore.setState((state) => ({ entries: [entry, ...state.entries].slice(0, MAX_ENTRIES) }));
+  const entry: ErrorEntry = {
+    id: nextId++,
+    at: timestamp(new Date()),
+    where,
+    message: errorMessage(error),
+  };
+  useErrorLogStore.setState((state) => ({
+    entries: [entry, ...state.entries].slice(0, MAX_ENTRIES),
+  }));
 }
 
 export function clearErrorLog(): void {

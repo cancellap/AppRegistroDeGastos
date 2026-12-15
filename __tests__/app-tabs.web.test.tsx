@@ -3,7 +3,6 @@ import { render } from '@testing-library/react-native';
 
 jest.mock('expo-router/ui', () => {
   const mockReact = require('react') as typeof React;
-  const mockRN = require('react-native') as typeof import('react-native');
   const passthrough = ({ children }: { children: React.ReactNode }) =>
     mockReact.createElement(mockReact.Fragment, null, children);
   const TabTrigger = ({
@@ -14,10 +13,11 @@ jest.mock('expo-router/ui', () => {
     children: React.ReactElement;
     name: string;
     href: string;
-  }) => mockReact.cloneElement(
-    children as React.ReactElement<{ testID?: string; accessibilityHint?: string }>,
-    { testID: `tab-trigger-${name}`, accessibilityHint: href },
-  );
+  }) =>
+    mockReact.cloneElement(
+      children as React.ReactElement<{ testID?: string; accessibilityHint?: string }>,
+      { testID: `tab-trigger-${name}`, accessibilityHint: href },
+    );
 
   return {
     Tabs: passthrough,
@@ -34,8 +34,12 @@ describe('abas web', () => {
     const screen = await render(<AppTabs />);
 
     expect(screen.getByTestId('tab-trigger-index').props.accessibilityHint).toBe('/');
-    expect(screen.getByTestId('tab-trigger-investimentos').props.accessibilityHint).toBe('/investimentos');
-    expect(screen.getByTestId('tab-trigger-pendencias').props.accessibilityHint).toBe('/pendencias');
+    expect(screen.getByTestId('tab-trigger-investimentos').props.accessibilityHint).toBe(
+      '/investimentos',
+    );
+    expect(screen.getByTestId('tab-trigger-pendencias').props.accessibilityHint).toBe(
+      '/pendencias',
+    );
   });
 
   it('exibe somente as três abas principais com seus rótulos finais', async () => {

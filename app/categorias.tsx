@@ -25,7 +25,7 @@ import {
   updateCategory,
   restoreCategory,
   type ManagedCategory,
-} from '@/../src/db';
+} from '@/db';
 import { AppIcon } from '@/components/app-icon';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,14 +33,17 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { showToast } from '@/../src/feedback/toast';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BackButton } from '@/components/back-button';
 import { CategoryAppearancePicker } from '@/components/category-appearance-picker';
 import { CategoryIcon } from '@/components/category-icon';
-import { DEFAULT_CATEGORY_APPEARANCE, type CategoryAppearance } from '@/constants/category-appearance';
-import { reportError } from '@/../src/feedback/error-log';
+import {
+  DEFAULT_CATEGORY_APPEARANCE,
+  type CategoryAppearance,
+} from '@/constants/category-appearance';
+import { reportError } from '@/feedback/error-log';
 
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
@@ -53,7 +56,9 @@ export default function CategoriesScreen() {
   const [appearance, setAppearance] = useState<CategoryAppearance>(DEFAULT_CATEGORY_APPEARANCE);
   const [savingsIds, setSavingsIds] = useState<Set<number>>(new Set());
   const [editingSavings, setEditingSavings] = useState(false);
-  const [editingAppearance, setEditingAppearance] = useState<CategoryAppearance>(DEFAULT_CATEGORY_APPEARANCE);
+  const [editingAppearance, setEditingAppearance] = useState<CategoryAppearance>(
+    DEFAULT_CATEGORY_APPEARANCE,
+  );
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -80,10 +85,7 @@ export default function CategoriesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [loaded, savings] = await Promise.all([
-        getCategories(db),
-        getSavingsCategoryIds(db),
-      ]);
+      const [loaded, savings] = await Promise.all([getCategories(db), getSavingsCategoryIds(db)]);
       categoryStore.current = loaded;
       setCategories(loaded);
       setSavingsIds(savings ?? new Set());
@@ -96,7 +98,9 @@ export default function CategoriesScreen() {
   }, [db]);
 
   useEffect(() => {
-    const task = setTimeout(() => { void load(); }, 0);
+    const task = setTimeout(() => {
+      void load();
+    }, 0);
     return () => clearTimeout(task);
   }, [load]);
 
@@ -165,7 +169,12 @@ export default function CategoriesScreen() {
     // snapshot de renderização antigo.
     reorderQueue.current = reorderQueue.current
       .catch(() => undefined)
-      .then(() => reorderCategories(db, next.map((category) => category.id)))
+      .then(() =>
+        reorderCategories(
+          db,
+          next.map((category) => category.id),
+        ),
+      )
       .catch((cause) => {
         reportError('Categorias: reordenar', cause);
         if (version === reorderVersion.current) {
@@ -180,15 +189,15 @@ export default function CategoriesScreen() {
     const dragging = draggingId === category.id;
     const dragResponder = !category.archivedAt
       ? PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: () => setDraggingId(category.id),
-        onPanResponderRelease: (_event, gesture) => {
-          moveActiveCategory(category.id, gesture.dy);
-          setDraggingId(null);
-        },
-        onPanResponderTerminate: () => setDraggingId(null),
-      }).panHandlers
+          onStartShouldSetPanResponder: () => true,
+          onMoveShouldSetPanResponder: () => true,
+          onPanResponderGrant: () => setDraggingId(category.id),
+          onPanResponderRelease: (_event, gesture) => {
+            moveActiveCategory(category.id, gesture.dy);
+            setDraggingId(null);
+          },
+          onPanResponderTerminate: () => setDraggingId(null),
+        }).panHandlers
       : undefined;
     return (
       <View
@@ -218,13 +227,22 @@ export default function CategoriesScreen() {
               style={styles.dragHandle}
             >
               <AppIcon
-                name={{ ios: 'line.3.horizontal', android: 'drag_indicator', web: 'drag_indicator' }}
+                name={{
+                  ios: 'line.3.horizontal',
+                  android: 'drag_indicator',
+                  web: 'drag_indicator',
+                }}
                 color={colors.textSecondary}
                 size={20}
               />
             </View>
           ) : null}
-          <View style={[styles.iconTile, { backgroundColor: `${editing ? editingAppearance.color : category.color}1F` }]}>
+          <View
+            style={[
+              styles.iconTile,
+              { backgroundColor: `${editing ? editingAppearance.color : category.color}1F` },
+            ]}
+          >
             <CategoryIcon
               icon={editing ? editingAppearance.icon : category.icon}
               color={editing ? editingAppearance.color : category.color}
@@ -239,20 +257,32 @@ export default function CategoriesScreen() {
               onFocus={revealEditingField}
               onLayout={revealEditingField}
               accessibilityLabel={`Nome da categoria ${category.name}`}
-              style={[fieldStyles.input, styles.editInput, { color: colors.text, backgroundColor: colors.background }]}
+              style={[
+                fieldStyles.input,
+                styles.editInput,
+                { color: colors.text, backgroundColor: colors.background },
+              ]}
             />
           ) : (
             <View style={styles.categoryName}>
-              <ThemedText type="defaultSemiBold" numberOfLines={1}>{category.name}</ThemedText>
+              <ThemedText type="defaultSemiBold" numberOfLines={1}>
+                {category.name}
+              </ThemedText>
               {savingsIds.has(category.id) ? (
-                <ThemedText type="caption" themeColor="textSecondary">Poupança · fora do livre para gastar</ThemedText>
+                <ThemedText type="caption" themeColor="textSecondary">
+                  Poupança · fora do livre para gastar
+                </ThemedText>
               ) : null}
             </View>
           )}
         </View>
         {editing ? (
           <>
-            <CategoryAppearancePicker value={editingAppearance} onChange={setEditingAppearance} disabled={saving} />
+            <CategoryAppearancePicker
+              value={editingAppearance}
+              onChange={setEditingAppearance}
+              disabled={saving}
+            />
             <Pressable
               onPress={() => setEditingSavings((current) => !current)}
               disabled={saving}
@@ -274,8 +304,20 @@ export default function CategoriesScreen() {
         <View style={[styles.actions, !editing && styles.inlineActions]}>
           {editing ? (
             <>
-              <Button variant="ghost" label="Cancelar" onPress={() => setEditingId(null)} disabled={saving} accessibilityLabel={`Cancelar edição de ${category.name}`} />
-              <Button variant="primary" label="Salvar" onPress={() => saveCategory(category.id)} disabled={saving} accessibilityLabel={`Salvar categoria ${category.name}`} />
+              <Button
+                variant="ghost"
+                label="Cancelar"
+                onPress={() => setEditingId(null)}
+                disabled={saving}
+                accessibilityLabel={`Cancelar edição de ${category.name}`}
+              />
+              <Button
+                variant="primary"
+                label="Salvar"
+                onPress={() => saveCategory(category.id)}
+                disabled={saving}
+                accessibilityLabel={`Salvar categoria ${category.name}`}
+              />
             </>
           ) : (
             <IconButton
@@ -316,7 +358,14 @@ export default function CategoriesScreen() {
     );
   }
 
-  if (loading) return <ActivityIndicator accessibilityLabel="Carregando categorias" color={colors.text} style={styles.loader} />;
+  if (loading)
+    return (
+      <ActivityIndicator
+        accessibilityLabel="Carregando categorias"
+        color={colors.text}
+        style={styles.loader}
+      />
+    );
 
   const active = categories.filter((category) => !category.archivedAt);
   const archived = categories.filter((category) => category.archivedAt);
@@ -337,46 +386,82 @@ export default function CategoriesScreen() {
               if (editingId) revealEditingField();
             }}
           >
-          <BackButton />
-          <ThemedText type="title" style={styles.screenTitle}>Categorias</ThemedText>
-          <ThemedText themeColor="textSecondary">Crie e organize categorias para seus gastos.</ThemedText>
-          <ThemedText themeColor="textSecondary" type="caption" style={styles.reorderHint}>
-            Arraste as categorias para reordenar.
-          </ThemedText>
-          <Card style={styles.create}>
-            <TextInput
-              value={name}
-              onChangeText={(value) => { setName(value); setError(''); }}
-              placeholder="Nome da categoria"
-              placeholderTextColor={colors.textSecondary}
-              accessibilityLabel="Nome da nova categoria"
-              style={[fieldStyles.input, { color: colors.text, backgroundColor: colors.background }]}
-              onSubmitEditing={add}
-            />
-            <Pressable
-              style={styles.appearanceToggle}
-              onPress={() => setAppearanceOpen((open) => !open)}
-              accessibilityRole="button"
-              accessibilityLabel={appearanceOpen ? 'Ocultar aparência' : 'Personalizar aparência'}
-              accessibilityState={{ expanded: appearanceOpen }}
-            >
-              <CategoryIcon icon={appearance.icon} color={appearance.color} />
-              <ThemedText type="small" themeColor="textSecondary">
-                {appearanceOpen ? 'Ocultar aparência' : 'Personalizar aparência (opcional)'}
+            <BackButton />
+            <ThemedText type="title" style={styles.screenTitle}>
+              Categorias
+            </ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Crie e organize categorias para seus gastos.
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" type="caption" style={styles.reorderHint}>
+              Arraste as categorias para reordenar.
+            </ThemedText>
+            <Card style={styles.create}>
+              <TextInput
+                value={name}
+                onChangeText={(value) => {
+                  setName(value);
+                  setError('');
+                }}
+                placeholder="Nome da categoria"
+                placeholderTextColor={colors.textSecondary}
+                accessibilityLabel="Nome da nova categoria"
+                style={[
+                  fieldStyles.input,
+                  { color: colors.text, backgroundColor: colors.background },
+                ]}
+                onSubmitEditing={add}
+              />
+              <Pressable
+                style={styles.appearanceToggle}
+                onPress={() => setAppearanceOpen((open) => !open)}
+                accessibilityRole="button"
+                accessibilityLabel={appearanceOpen ? 'Ocultar aparência' : 'Personalizar aparência'}
+                accessibilityState={{ expanded: appearanceOpen }}
+              >
+                <CategoryIcon icon={appearance.icon} color={appearance.color} />
+                <ThemedText type="small" themeColor="textSecondary">
+                  {appearanceOpen ? 'Ocultar aparência' : 'Personalizar aparência (opcional)'}
+                </ThemedText>
+              </Pressable>
+              {appearanceOpen ? (
+                <CategoryAppearancePicker
+                  value={appearance}
+                  onChange={setAppearance}
+                  disabled={saving}
+                />
+              ) : null}
+              <Button
+                variant="primary"
+                label="Criar"
+                onPress={add}
+                disabled={saving}
+                accessibilityLabel="Criar categoria"
+              />
+            </Card>
+            {error ? (
+              <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>
+                {error}
               </ThemedText>
-            </Pressable>
-            {appearanceOpen ? (
-              <CategoryAppearancePicker value={appearance} onChange={setAppearance} disabled={saving} />
             ) : null}
-            <Button variant="primary" label="Criar" onPress={add} disabled={saving} accessibilityLabel="Criar categoria" />
-          </Card>
-          {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
-          <ThemedText type="subtitle" style={styles.sectionTitle}>Ativas</ThemedText>
-          {/* eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto. */}
-          {active.length ? active.map((category) => renderCategory(category)) : <ThemedText themeColor="textSecondary">Nenhuma categoria ativa.</ThemedText>}
-          <ThemedText type="subtitle" style={styles.archivedTitle}>Arquivadas</ThemedText>
-          {/* eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto. */}
-          {archived.length ? archived.map((category) => renderCategory(category)) : <ThemedText themeColor="textSecondary">Nenhuma categoria arquivada.</ThemedText>}
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              Ativas
+            </ThemedText>
+            {active.length ? (
+              // eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto.
+              active.map((category) => renderCategory(category))
+            ) : (
+              <ThemedText themeColor="textSecondary">Nenhuma categoria ativa.</ThemedText>
+            )}
+            <ThemedText type="subtitle" style={styles.archivedTitle}>
+              Arquivadas
+            </ThemedText>
+            {archived.length ? (
+              // eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto.
+              archived.map((category) => renderCategory(category))
+            ) : (
+              <ThemedText themeColor="textSecondary">Nenhuma categoria arquivada.</ThemedText>
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -402,18 +487,43 @@ const styles = StyleSheet.create({
   screenTitle: { marginTop: Spacing.three },
   reorderHint: { marginTop: -Spacing.one },
   editInput: { flex: 1, minWidth: 0 },
-  card: { borderRadius: Radius.large, paddingVertical: Spacing.two, paddingHorizontal: Spacing.two, gap: Spacing.two },
+  card: {
+    borderRadius: Radius.large,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.two,
+    gap: Spacing.two,
+  },
   compactCard: { flexDirection: 'row', alignItems: 'center' },
-  row: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  row: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   dragHandle: { width: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  iconTile: { width: 40, height: 40, borderRadius: Radius.small + 2, alignItems: 'center', justifyContent: 'center' },
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.small + 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   categoryName: { flex: 1, minWidth: 0 },
   appearanceToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.two },
   inlineActions: { flexWrap: 'nowrap', gap: Spacing.one + 2 },
   sectionTitle: { marginTop: Spacing.two },
   archivedTitle: { marginTop: Spacing.four },
-  savingsToggle: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one, paddingHorizontal: Spacing.one },
+  savingsToggle: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.one,
+  },
   savingsCopy: { flex: 1, gap: Spacing.half },
   draggingCard: { opacity: 0.85, transform: [{ scale: 1.02 }] },
 });

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, StyleSheet, View } from 'react-native';
 
-import { shouldLockOnReturn } from '@/../src/domain/app-lock';
-import { reportError } from '@/../src/feedback/error-log';
-import { authenticate, biometricsSupported } from '@/../src/security/biometrics';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+import { shouldLockOnReturn } from '@/domain/app-lock';
+import { reportError } from '@/feedback/error-log';
+import { authenticate, biometricsSupported } from '@/security/biometrics';
+import { useAppLockStore } from '@/stores/app-lock';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,9 @@ export function AppLockGate() {
   const colors = useTheme();
   const enabled = useAppLockStore((state) => state.enabled);
   const locked = useAppLockStore((state) => state.locked);
-  const [appState, setAppState] = useState<AppStateStatus>(() => (AppState.currentState ?? 'active') as AppStateStatus);
+  const [appState, setAppState] = useState<AppStateStatus>(
+    () => (AppState.currentState ?? 'active') as AppStateStatus,
+  );
   const [busy, setBusy] = useState(false);
   const backgroundAt = useRef<number | null>(null);
   const prompting = useRef(false);
@@ -79,7 +81,11 @@ export function AppLockGate() {
       accessibilityViewIsModal
     >
       <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-        <AppIcon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} color={colors.onAccent} size={36} />
+        <AppIcon
+          name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
+          color={colors.onAccent}
+          size={36}
+        />
       </View>
       <ThemedText type="subtitle" style={styles.center}>
         Gastos bloqueados

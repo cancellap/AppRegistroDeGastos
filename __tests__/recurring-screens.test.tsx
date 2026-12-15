@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import QuickExpenseScreen from '@/lancamento';
-import RecurringExpensesScreen from '@/mensalidades';
+import QuickExpenseScreen from '@/app/lancamento';
+import RecurringExpensesScreen from '@/app/mensalidades';
 import {
   applyRecurringExpenses,
   endRecurringExpense,
@@ -14,22 +14,22 @@ import {
   updateRecurringExpense,
   type Category,
   type RecurringExpense,
-} from '@/../src/db';
-import { useLaunchDateStore } from '@/../src/stores/launch-date';
+} from '@/db';
+import { useLaunchDateStore } from '@/stores/launch-date';
 import { WithToast } from '../test-utils/with-toast';
-import { clearErrorLog, useErrorLogStore } from '@/../src/feedback/error-log';
+import { clearErrorLog, useErrorLogStore } from '@/feedback/error-log';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ push: jest.fn() }),
 }));
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   applyRecurringExpenses: jest.fn(),
   endRecurringExpense: jest.fn(),
   getActiveCategories: jest.fn(),
@@ -109,9 +109,15 @@ describe('Repetir todo mês no lançamento', () => {
     expect(screen.getByLabelText('Repetir todo mês').props.accessibilityState.checked).toBe(true);
     await press(screen.getByLabelText('Salvar gasto'));
 
-    await waitFor(() => expect(insertRecurringTransaction).toHaveBeenCalledWith(
-      expect.anything(), 3990, 1, date, 'Netflix',
-    ));
+    await waitFor(() =>
+      expect(insertRecurringTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        3990,
+        1,
+        date,
+        'Netflix',
+      ),
+    );
     expect(insertTransaction).not.toHaveBeenCalled();
     // Gasto do mês atual já é a ocorrência do mês: não há meses seguintes a lançar.
     expect(applyRecurringExpenses).not.toHaveBeenCalled();
@@ -123,7 +129,8 @@ describe('Repetir todo mês no lançamento', () => {
   it('gasto retroativo lança os meses seguintes, e uma falha nisso não vira erro de salvar', async () => {
     const { observedToday } = useLaunchDateStore.getState();
     const [year, month] = observedToday.split('-').map(Number);
-    const previous = month === 1 ? `${year - 1}-12-10` : `${year}-${String(month - 1).padStart(2, '0')}-10`;
+    const previous =
+      month === 1 ? `${year - 1}-12-10` : `${year}-${String(month - 1).padStart(2, '0')}-10`;
     useLaunchDateStore.setState({ date: previous, observedToday });
     jest.mocked(applyRecurringExpenses).mockRejectedValue(new Error('database is locked'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -134,10 +141,19 @@ describe('Repetir todo mês no lançamento', () => {
     await press(screen.getByLabelText('Repetir todo mês'));
     await press(screen.getByLabelText('Salvar gasto'));
 
-    await waitFor(() => expect(insertRecurringTransaction).toHaveBeenCalledWith(
-      expect.anything(), 11000, 1, previous, '',
-    ));
-    expect(applyRecurringExpenses).toHaveBeenCalledWith(expect.anything(), observedToday.slice(0, 7));
+    await waitFor(() =>
+      expect(insertRecurringTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        11000,
+        1,
+        previous,
+        '',
+      ),
+    );
+    expect(applyRecurringExpenses).toHaveBeenCalledWith(
+      expect.anything(),
+      observedToday.slice(0, 7),
+    );
     await waitFor(() => expect(screen.getByText('Gasto salvo')).toBeTruthy());
     expect(screen.getByText('Ele se repete todo dia 10.')).toBeTruthy();
     expect(screen.queryByText(/Não foi possível salvar/)).toBeNull();
@@ -145,7 +161,9 @@ describe('Repetir todo mês no lançamento', () => {
   });
 
   it('quando salvar falha, registra o erro real no log', async () => {
-    jest.mocked(insertRecurringTransaction).mockRejectedValue(new Error('FOREIGN KEY constraint failed'));
+    jest
+      .mocked(insertRecurringTransaction)
+      .mockRejectedValue(new Error('FOREIGN KEY constraint failed'));
     clearErrorLog();
     const screen = await render(<QuickExpenseScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByLabelText('Categoria Mensalidades')).toBeTruthy());
@@ -183,10 +201,12 @@ describe('tela Mensalidades', () => {
   });
 
   it('lista ativas e pausadas com total mensal das ativas', async () => {
-    jest.mocked(getRecurringExpenses).mockResolvedValue([
-      netflix,
-      { ...netflix, id: 5, description: 'Jornal', valueCents: 1000, day: 2, status: 'paused' },
-    ]);
+    jest
+      .mocked(getRecurringExpenses)
+      .mockResolvedValue([
+        netflix,
+        { ...netflix, id: 5, description: 'Jornal', valueCents: 1000, day: 2, status: 'paused' },
+      ]);
     const screen = await render(<RecurringExpensesScreen />, { wrapper: WithToast });
 
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
@@ -207,9 +227,14 @@ describe('tela Mensalidades', () => {
     await type(screen.getByLabelText('Dia do mês da mensalidade'), '15');
     await press(screen.getByLabelText('Categoria Lazer'));
     await press(screen.getByLabelText('Salvar mensalidade'));
-    await waitFor(() => expect(updateRecurringExpense).toHaveBeenCalledWith(expect.anything(), 4, {
-      valueCents: 4490, categoryId: 2, day: 15, description: 'Netflix',
-    }));
+    await waitFor(() =>
+      expect(updateRecurringExpense).toHaveBeenCalledWith(expect.anything(), 4, {
+        valueCents: 4490,
+        categoryId: 2,
+        day: 15,
+        description: 'Netflix',
+      }),
+    );
 
     await press(screen.getByText('Netflix'));
     await press(screen.getByLabelText('Pausar Netflix'));

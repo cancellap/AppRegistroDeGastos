@@ -43,8 +43,10 @@ docs/                   roteiro (cards-pivot-app-gastos.md) e registro (progress
 - Todo `catch` que mostra mensagem amigável também chama `reportError('Tela: ação', erro)` (`src/feedback/error-log.ts`), para o motivo real aparecer em Planilha e backup.
 - Use os componentes de `src/components/ui` e as cores de `useTheme()` em vez de cores fixas.
 - Testes que dependem de "hoje" fixam o relógio (`jest.useFakeTimers({ now, advanceTimers: true })`).
+- Imports: `@/...` aponta para `src/` (ex.: `@/db`, `@/domain/date`) e `@/app/...` para as telas. Nada de `@/../`.
+- Formatação é do Prettier (`npm run format`); não formate à mão.
 
 ## Pronto quer dizer
 
-- `npm test`, `npx tsc --noEmit` e `npm run lint` passam.
+- `npm run check` passa (tipos, lint sem avisos, formatação e testes). O GitHub roda o mesmo em todo PR.
 - Há teste cobrindo a regra principal.

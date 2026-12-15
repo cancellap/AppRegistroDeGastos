@@ -8,9 +8,7 @@ export async function up(db: SQLiteDatabase): Promise<void> {
 
   // O rowid é a ordem que a aplicação usava antes desta migração (as categorias
   // iniciais e as criadas eram listadas pelo id).
-  await db.execAsync(
-    'ALTER TABLE categories ADD COLUMN category_order INTEGER NOT NULL DEFAULT 0',
-  );
+  await db.execAsync('ALTER TABLE categories ADD COLUMN category_order INTEGER NOT NULL DEFAULT 0');
   await db.execAsync(`
     WITH ordered AS (
       SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS position

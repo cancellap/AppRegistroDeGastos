@@ -12,8 +12,8 @@ import {
   rowsToImport,
   type ExpenseImportContext,
   type MovementImportContext,
-} from '@/../src/db';
-import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
+} from '@/db';
+import { formatDateForDisplay, localDateString } from '@/domain/date';
 import {
   previewExpenses,
   previewMovements,
@@ -21,23 +21,31 @@ import {
   type ExpenseRow,
   type ImportPreview,
   type MovementRow,
-} from '@/../src/domain/import';
-import type { MovementKind } from '@/../src/domain/investments';
-import { monthTitle, shiftMonthString } from '@/../src/domain/month';
-import { formatCents } from '@/../src/domain/money';
-import { pickTextFile } from '@/../src/files/data-files';
+} from '@/domain/import';
+import type { MovementKind } from '@/domain/investments';
+import { monthTitle, shiftMonthString } from '@/domain/month';
+import { formatCents } from '@/domain/money';
+import { pickTextFile } from '@/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
-import { showToast } from '@/../src/feedback/toast';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { SwitchTrack } from '@/components/ui/switch-track';
-import { Colors, FontFamily, MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import {
+  Colors,
+  FontFamily,
+  MaxContentWidth,
+  MinTouch,
+  Radius,
+  ScreenPadding,
+  Spacing,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 type Kind = 'gastos' | 'movimentos';
 /** Movimentos: colunas Valor + Mês da aba Poupança, ou CSV completo. */
@@ -97,24 +105,30 @@ export default function ImportScreen() {
     }
   }, [db, kind]);
 
-  useFocusEffect(useCallback(() => {
-    void load();
-  }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
-  const compute = useCallback((fallbackMonth: string | null): ExpensePreview | ImportPreview<MovementRow> | null => {
-    if (!text.trim()) return null;
-    if (kind === 'gastos') {
-      if (!expenseContext) return null;
-      return previewExpenses(text, { ...expenseContext, fallbackMonth });
-    }
-    if (!movementContext) return null;
-    if (mode === 'colunas' && !investmentName.trim()) return null;
-    return previewMovements(text, {
-      ...movementContext,
-      fallbackMonth,
-      target: mode === 'colunas' ? { investmentName: investmentName.trim(), kind: movementKind } : null,
-    });
-  }, [text, kind, expenseContext, movementContext, mode, investmentName, movementKind]);
+  const compute = useCallback(
+    (fallbackMonth: string | null): ExpensePreview | ImportPreview<MovementRow> | null => {
+      if (!text.trim()) return null;
+      if (kind === 'gastos') {
+        if (!expenseContext) return null;
+        return previewExpenses(text, { ...expenseContext, fallbackMonth });
+      }
+      if (!movementContext) return null;
+      if (mode === 'colunas' && !investmentName.trim()) return null;
+      return previewMovements(text, {
+        ...movementContext,
+        fallbackMonth,
+        target:
+          mode === 'colunas' ? { investmentName: investmentName.trim(), kind: movementKind } : null,
+      });
+    },
+    [text, kind, expenseContext, movementContext, mode, investmentName, movementKind],
+  );
 
   // Primeiro sem mês, para saber se ele é necessário e qual sugerir (o mês
   // das linhas com data, ou o atual); a pessoa pode trocar nas setas.
@@ -122,7 +136,7 @@ export default function ImportScreen() {
   const basePlan = base && 'plan' in base ? base.plan : null;
   const needsMonth = !!base && (base.missingDates > 0 || !!basePlan);
   const effectiveMonth = needsMonth
-    ? month ?? base?.suggestedMonth ?? localDateString().slice(0, 7)
+    ? (month ?? base?.suggestedMonth ?? localDateString().slice(0, 7))
     : null;
   const preview = useMemo(
     () => (base && base.missingDates > 0 && effectiveMonth ? compute(effectiveMonth) : base),
@@ -135,9 +149,12 @@ export default function ImportScreen() {
   const usePlan = kind === 'gastos' && !!plan && includePlan;
   const canImport = !busy && (selected.length > 0 || usePlan);
   const noun = kind === 'gastos' ? ['gasto', 'gastos'] : ['movimento', 'movimentos'];
-  const importLabel = selected.length > 0
-    ? `Importar ${plural(selected.length, noun[0], noun[1])}`
-    : usePlan ? 'Importar renda e planejado' : 'Nada novo para importar';
+  const importLabel =
+    selected.length > 0
+      ? `Importar ${plural(selected.length, noun[0], noun[1])}`
+      : usePlan
+        ? 'Importar renda e planejado'
+        : 'Nada novo para importar';
 
   async function chooseFile() {
     setError('');
@@ -171,13 +188,20 @@ export default function ImportScreen() {
           planMonth: usePlan ? effectiveMonth : null,
         });
         const parts = [`${plural(result.imported, 'gasto importado', 'gastos importados')}`];
-        if (result.planMonth) parts.push(`renda e planejado de ${monthTitle(result.planMonth)} atualizados`);
-        if (result.createdCategories > 0) parts.push(plural(result.createdCategories, 'categoria criada', 'categorias criadas'));
+        if (result.planMonth)
+          parts.push(`renda e planejado de ${monthTitle(result.planMonth)} atualizados`);
+        if (result.createdCategories > 0)
+          parts.push(plural(result.createdCategories, 'categoria criada', 'categorias criadas'));
         showToast({ message: 'Importação concluída', detail: `${parts.join(', ')}.` });
       } else {
         const result = await importMovements(db, selected as MovementRow[]);
-        const parts = [`${plural(result.imported, 'movimento importado', 'movimentos importados')}`];
-        if (result.createdInvestments > 0) parts.push(plural(result.createdInvestments, 'investimento criado', 'investimentos criados'));
+        const parts = [
+          `${plural(result.imported, 'movimento importado', 'movimentos importados')}`,
+        ];
+        if (result.createdInvestments > 0)
+          parts.push(
+            plural(result.createdInvestments, 'investimento criado', 'investimentos criados'),
+          );
         showToast({ message: 'Importação concluída', detail: `${parts.join(', ')}.` });
       }
       setText('');
@@ -187,9 +211,11 @@ export default function ImportScreen() {
       await load();
     } catch (caught) {
       reportError('Importar: gravar', caught);
-      setError(caught instanceof Error && caught.message.startsWith('A linha')
-        ? caught.message
-        : 'Não foi possível importar. Nada foi gravado; tente novamente.');
+      setError(
+        caught instanceof Error && caught.message.startsWith('A linha')
+          ? caught.message
+          : 'Não foi possível importar. Nada foi gravado; tente novamente.',
+      );
     } finally {
       setBusy(false);
     }
@@ -199,37 +225,54 @@ export default function ImportScreen() {
     const isError = row.status === 'error';
     const isDuplicate = row.status === 'duplicate';
     return (
-      <View key={`${row.line}-${row.status}`} style={[styles.row, index === 0 ? styles.firstRow : { borderTopColor: colors.border }]}>
+      <View
+        key={`${row.line}-${row.status}`}
+        style={[styles.row, index === 0 ? styles.firstRow : { borderTopColor: colors.border }]}
+      >
         <View
           style={[
             styles.rowBadge,
-            { backgroundColor: isError ? colors.dangerSoft : isDuplicate ? colors.backgroundSelected : colors.dataSoft },
+            {
+              backgroundColor: isError
+                ? colors.dangerSoft
+                : isDuplicate
+                  ? colors.backgroundSelected
+                  : colors.dataSoft,
+            },
           ]}
         >
           <AppIcon
-            name={isError
-              ? { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }
-              : isDuplicate
-                ? { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }
-                : { ios: 'plus', android: 'add', web: 'add' }}
+            name={
+              isError
+                ? { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }
+                : isDuplicate
+                  ? { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }
+                  : { ios: 'plus', android: 'add', web: 'add' }
+            }
             color={isError ? colors.danger : isDuplicate ? colors.textSecondary : colors.data}
             size={16}
           />
         </View>
         <View style={styles.rowText}>
-          <ThemedText type="smallBold" numberOfLines={1}>{rowTitle(row)}</ThemedText>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            {rowTitle(row)}
+          </ThemedText>
           {isError ? (
             <ThemedText type="small" style={{ color: colors.danger }}>
               Linha {row.line}: {row.errors.join(' · ')}
             </ThemedText>
           ) : (
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {isDuplicate ? 'Já existe · ' : ''}{rowSubtitle(row)}
+              {isDuplicate ? 'Já existe · ' : ''}
+              {rowSubtitle(row)}
             </ThemedText>
           )}
         </View>
         {row.valueCents > 0 ? (
-          <ThemedText type="smallBold" style={[styles.rowValue, isDuplicate && { color: colors.textSecondary }]}>
+          <ThemedText
+            type="smallBold"
+            style={[styles.rowValue, isDuplicate && { color: colors.textSecondary }]}
+          >
             {formatCents(row.valueCents)}
           </ThemedText>
         ) : null}
@@ -275,7 +318,9 @@ export default function ImportScreen() {
       >
         <View style={styles.toggleText}>
           <ThemedText type="smallBold">{label}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">{detail}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {detail}
+          </ThemedText>
         </View>
         <SwitchTrack on={on} />
       </Pressable>
@@ -295,7 +340,9 @@ export default function ImportScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <BackButton />
           <View style={styles.titleBlock}>
-            <ThemedText type="title">{kind === 'gastos' ? 'Importar gastos' : 'Importar aportes e retiradas'}</ThemedText>
+            <ThemedText type="title">
+              {kind === 'gastos' ? 'Importar gastos' : 'Importar aportes e retiradas'}
+            </ThemedText>
             <ThemedText themeColor="textSecondary">
               {kind === 'gastos'
                 ? 'No Google Sheets, abra a aba do mês, selecione tudo (Ctrl+A), copie e cole aqui. Também vale um CSV com data;valor;descricao;categoria.'
@@ -307,11 +354,16 @@ export default function ImportScreen() {
 
           {kind === 'movimentos' ? (
             <Card style={styles.form}>
-              <View style={[styles.segment, { backgroundColor: colors.background }]} accessibilityRole="radiogroup">
-                {([
-                  ['colunas', 'Colunas da aba'],
-                  ['csv', 'CSV completo'],
-                ] as const).map(([value, label]) => {
+              <View
+                style={[styles.segment, { backgroundColor: colors.background }]}
+                accessibilityRole="radiogroup"
+              >
+                {(
+                  [
+                    ['colunas', 'Colunas da aba'],
+                    ['csv', 'CSV completo'],
+                  ] as const
+                ).map(([value, label]) => {
                   const on = mode === value;
                   return (
                     <Pressable
@@ -322,7 +374,10 @@ export default function ImportScreen() {
                       accessibilityLabel={label}
                       style={[styles.segmentOption, on && { backgroundColor: colors.accent }]}
                     >
-                      <ThemedText type={on ? 'smallBold' : 'small'} style={{ color: on ? colors.onAccent : colors.textSecondary }}>
+                      <ThemedText
+                        type={on ? 'smallBold' : 'small'}
+                        style={{ color: on ? colors.onAccent : colors.textSecondary }}
+                      >
                         {label}
                       </ThemedText>
                     </Pressable>
@@ -331,14 +386,19 @@ export default function ImportScreen() {
               </View>
               {mode === 'colunas' ? (
                 <>
-                  <ThemedText type="smallBold" themeColor="textSecondary" style={fieldStyles.label}>Investimento</ThemedText>
+                  <ThemedText type="smallBold" themeColor="textSecondary" style={fieldStyles.label}>
+                    Investimento
+                  </ThemedText>
                   <TextInput
                     value={investmentName}
                     onChangeText={setInvestmentName}
                     placeholder="Ex.: Poupança Nubank"
                     placeholderTextColor={colors.textSecondary}
                     accessibilityLabel="Nome do investimento"
-                    style={[fieldStyles.input, { backgroundColor: colors.background, color: colors.text }]}
+                    style={[
+                      fieldStyles.input,
+                      { backgroundColor: colors.background, color: colors.text },
+                    ]}
                   />
                   {investments.length > 0 ? (
                     <View style={styles.chips}>
@@ -351,16 +411,29 @@ export default function ImportScreen() {
                             accessibilityRole="button"
                             accessibilityState={{ selected: on }}
                             accessibilityLabel={`Usar ${name}`}
-                            style={[styles.chip, { backgroundColor: on ? colors.accent : colors.background }]}
+                            style={[
+                              styles.chip,
+                              { backgroundColor: on ? colors.accent : colors.background },
+                            ]}
                           >
-                            <ThemedText type="small" style={{ color: on ? colors.onAccent : colors.text }}>{name}</ThemedText>
+                            <ThemedText
+                              type="small"
+                              style={{ color: on ? colors.onAccent : colors.text }}
+                            >
+                              {name}
+                            </ThemedText>
                           </Pressable>
                         );
                       })}
                     </View>
                   ) : null}
-                  <ThemedText type="smallBold" themeColor="textSecondary" style={fieldStyles.label}>As linhas são</ThemedText>
-                  <View style={[styles.segment, { backgroundColor: colors.background }]} accessibilityRole="radiogroup">
+                  <ThemedText type="smallBold" themeColor="textSecondary" style={fieldStyles.label}>
+                    As linhas são
+                  </ThemedText>
+                  <View
+                    style={[styles.segment, { backgroundColor: colors.background }]}
+                    accessibilityRole="radiogroup"
+                  >
                     {KIND_OPTIONS.map((option) => {
                       const on = movementKind === option.kind;
                       return (
@@ -372,7 +445,10 @@ export default function ImportScreen() {
                           accessibilityLabel={option.label}
                           style={[styles.segmentOption, on && { backgroundColor: colors.accent }]}
                         >
-                          <ThemedText type={on ? 'smallBold' : 'small'} style={{ color: on ? colors.onAccent : colors.textSecondary }}>
+                          <ThemedText
+                            type={on ? 'smallBold' : 'small'}
+                            style={{ color: on ? colors.onAccent : colors.textSecondary }}
+                          >
                             {option.label}
                           </ThemedText>
                         </Pressable>
@@ -389,15 +465,23 @@ export default function ImportScreen() {
               value={text}
               onChangeText={changeText}
               multiline
-              placeholder={kind === 'gastos'
-                ? 'Cole aqui a aba do mês ou as linhas do CSV'
-                : mode === 'colunas' ? 'Cole aqui as colunas Valor e Mês' : 'Cole aqui as linhas do CSV'}
+              placeholder={
+                kind === 'gastos'
+                  ? 'Cole aqui a aba do mês ou as linhas do CSV'
+                  : mode === 'colunas'
+                    ? 'Cole aqui as colunas Valor e Mês'
+                    : 'Cole aqui as linhas do CSV'
+              }
               placeholderTextColor={colors.textSecondary}
               accessibilityLabel="Texto da planilha"
               autoCorrect={false}
               autoCapitalize="none"
               textAlignVertical="top"
-              style={[fieldStyles.input, styles.paste, { backgroundColor: colors.background, color: colors.text }]}
+              style={[
+                fieldStyles.input,
+                styles.paste,
+                { backgroundColor: colors.background, color: colors.text },
+              ]}
             />
             <View style={styles.formActions}>
               <Button
@@ -407,25 +491,43 @@ export default function ImportScreen() {
                 style={styles.flex}
               />
               {text ? (
-                <Button label="Limpar" variant="ghost" onPress={() => changeText('')} accessibilityLabel="Limpar texto" />
+                <Button
+                  label="Limpar"
+                  variant="ghost"
+                  onPress={() => changeText('')}
+                  accessibilityLabel="Limpar texto"
+                />
               ) : null}
             </View>
             {fileName ? (
-              <ThemedText type="small" themeColor="textSecondary">Arquivo: {fileName}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Arquivo: {fileName}
+              </ThemedText>
             ) : null}
           </Card>
 
-          {error ? <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</ThemedText> : null}
+          {error ? (
+            <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>
+              {error}
+            </ThemedText>
+          ) : null}
 
           {kind === 'movimentos' && mode === 'colunas' && text.trim() && !investmentName.trim() ? (
-            <ThemedText style={{ color: colors.danger }}>Escolha de qual investimento são essas linhas.</ThemedText>
+            <ThemedText style={{ color: colors.danger }}>
+              Escolha de qual investimento são essas linhas.
+            </ThemedText>
           ) : null}
 
           {preview ? (
             <>
               <View style={[styles.hero, { backgroundColor: colors.accent }]}>
-                <ThemedText type="small" style={styles.onAccentMuted}>Vai ser importado</ThemedText>
-                <ThemedText style={[styles.heroValue, styles.onAccent]} accessibilityLabel={`${plural(selected.length, noun[0], noun[1])}, ${formatCents(selectedTotal)}`}>
+                <ThemedText type="small" style={styles.onAccentMuted}>
+                  Vai ser importado
+                </ThemedText>
+                <ThemedText
+                  style={[styles.heroValue, styles.onAccent]}
+                  accessibilityLabel={`${plural(selected.length, noun[0], noun[1])}, ${formatCents(selectedTotal)}`}
+                >
                   {formatCents(selectedTotal)}
                 </ThemedText>
                 <ThemedText type="smallBold" style={styles.onAccent}>
@@ -436,7 +538,9 @@ export default function ImportScreen() {
                     {plural(preview.counts.duplicate, 'duplicado', 'duplicados')}
                     {preview.counts.duplicate > 0 && !includeDuplicates ? ' (fora)' : ''}
                   </ThemedText>
-                  <ThemedText type="small" style={styles.onAccentMuted}>·</ThemedText>
+                  <ThemedText type="small" style={styles.onAccentMuted}>
+                    ·
+                  </ThemedText>
                   <ThemedText type="small" style={styles.onAccentMuted}>
                     {plural(preview.counts.error, 'linha com erro', 'linhas com erro')}
                   </ThemedText>
@@ -445,7 +549,9 @@ export default function ImportScreen() {
 
               {needsMonth && effectiveMonth ? (
                 <Card style={styles.form}>
-                  <ThemedText type="smallBold">{kind === 'gastos' && plan ? 'Mês da aba' : 'Mês das linhas sem data'}</ThemedText>
+                  <ThemedText type="smallBold">
+                    {kind === 'gastos' && plan ? 'Mês da aba' : 'Mês das linhas sem data'}
+                  </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {preview.missingDates > 0
                       ? `${plural(preview.missingDates, 'linha não tem', 'linhas não têm')} data e ${preview.missingDates === 1 ? 'vai' : 'vão'} para o dia 1 deste mês.`
@@ -458,11 +564,19 @@ export default function ImportScreen() {
                       onPress={() => setMonth(shiftMonthString(effectiveMonth, -1))}
                       style={{ backgroundColor: colors.background }}
                     />
-                    <ThemedText type="subtitle" style={styles.monthName} accessibilityLabel={`Mês escolhido: ${monthTitle(effectiveMonth)}`}>
+                    <ThemedText
+                      type="subtitle"
+                      style={styles.monthName}
+                      accessibilityLabel={`Mês escolhido: ${monthTitle(effectiveMonth)}`}
+                    >
                       {monthTitle(effectiveMonth)}
                     </ThemedText>
                     <IconButton
-                      icon={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+                      icon={{
+                        ios: 'chevron.right',
+                        android: 'chevron_right',
+                        web: 'chevron_right',
+                      }}
                       accessibilityLabel="Próximo mês"
                       onPress={() => setMonth(shiftMonthString(effectiveMonth, 1))}
                       style={{ backgroundColor: colors.background }}
@@ -473,57 +587,99 @@ export default function ImportScreen() {
 
               {preview.months.length > 0 ? (
                 <View style={styles.section}>
-                  <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>CONFIRA COM A PLANILHA</ThemedText>
+                  <ThemedText
+                    type="smallBold"
+                    themeColor="textSecondary"
+                    style={styles.sectionTitle}
+                  >
+                    CONFIRA COM A PLANILHA
+                  </ThemedText>
                   <Card style={styles.list}>
                     {preview.months.map((item, index) => (
-                      <View key={item.month} style={[styles.row, index > 0 && { borderTopColor: colors.border }, index === 0 && styles.firstRow]}>
+                      <View
+                        key={item.month}
+                        style={[
+                          styles.row,
+                          index > 0 && { borderTopColor: colors.border },
+                          index === 0 && styles.firstRow,
+                        ]}
+                      >
                         <View style={styles.rowText}>
                           <ThemedText type="smallBold">{monthTitle(item.month)}</ThemedText>
                           <ThemedText type="small" themeColor="textSecondary">
                             {plural(item.count, noun[0] + ' novo', noun[1] + ' novos')}
                           </ThemedText>
                         </View>
-                        <ThemedText type="smallBold" style={styles.rowValue}>{formatCents(item.totalCents)}</ThemedText>
+                        <ThemedText type="smallBold" style={styles.rowValue}>
+                          {formatCents(item.totalCents)}
+                        </ThemedText>
                       </View>
                     ))}
                   </Card>
                 </View>
               ) : null}
 
-              {plan || preview.counts.duplicate > 0 || preview.toCreate.length > 0 || errors.length > 0 ? (
-              <Card style={styles.options}>
-                {plan ? renderToggle(
-                  'Importar renda e planejado',
-                  [
-                    plan.incomeCents !== null ? `Renda ${formatCents(plan.incomeCents)}` : null,
-                    plan.budgets.length > 0 ? `planejado de ${plural(plan.budgets.length, 'categoria', 'categorias')} (${formatCents(plan.budgets.reduce((sum, item) => sum + item.plannedCents, 0))})` : null,
-                  ].filter(Boolean).join(' e '),
-                  includePlan,
-                  () => setIncludePlan((value) => !value),
-                ) : null}
-                {preview.counts.duplicate > 0 ? renderToggle(
-                  'Importar duplicados também',
-                  `${plural(preview.counts.duplicate, 'linha igual', 'linhas iguais')} a ${preview.counts.duplicate === 1 ? 'um lançamento que já existe' : 'lançamentos que já existem'} (mesma data, valor, ${kind === 'gastos' ? 'categoria e descrição' : 'investimento e tipo'}).`,
-                  includeDuplicates,
-                  () => setIncludeDuplicates((value) => !value),
-                ) : null}
-                {preview.toCreate.length > 0 ? (
-                  <View style={styles.toggle}>
-                    <AppIcon name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }} color={colors.data} size={18} />
-                    <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-                      {kind === 'gastos' ? 'Categorias novas' : 'Investimentos novos'}: {preview.toCreate.join(', ')}
-                    </ThemedText>
-                  </View>
-                ) : null}
-                {errors.length > 0 ? (
-                  <View style={styles.toggle}>
-                    <AppIcon name={{ ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }} color={colors.danger} size={18} />
-                    <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-                      Linhas com erro não são importadas. Corrija na planilha e cole de novo, ou importe sem elas.
-                    </ThemedText>
-                  </View>
-                ) : null}
-              </Card>
+              {plan ||
+              preview.counts.duplicate > 0 ||
+              preview.toCreate.length > 0 ||
+              errors.length > 0 ? (
+                <Card style={styles.options}>
+                  {plan
+                    ? renderToggle(
+                        'Importar renda e planejado',
+                        [
+                          plan.incomeCents !== null
+                            ? `Renda ${formatCents(plan.incomeCents)}`
+                            : null,
+                          plan.budgets.length > 0
+                            ? `planejado de ${plural(plan.budgets.length, 'categoria', 'categorias')} (${formatCents(plan.budgets.reduce((sum, item) => sum + item.plannedCents, 0))})`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' e '),
+                        includePlan,
+                        () => setIncludePlan((value) => !value),
+                      )
+                    : null}
+                  {preview.counts.duplicate > 0
+                    ? renderToggle(
+                        'Importar duplicados também',
+                        `${plural(preview.counts.duplicate, 'linha igual', 'linhas iguais')} a ${preview.counts.duplicate === 1 ? 'um lançamento que já existe' : 'lançamentos que já existem'} (mesma data, valor, ${kind === 'gastos' ? 'categoria e descrição' : 'investimento e tipo'}).`,
+                        includeDuplicates,
+                        () => setIncludeDuplicates((value) => !value),
+                      )
+                    : null}
+                  {preview.toCreate.length > 0 ? (
+                    <View style={styles.toggle}>
+                      <AppIcon
+                        name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }}
+                        color={colors.data}
+                        size={18}
+                      />
+                      <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+                        {kind === 'gastos' ? 'Categorias novas' : 'Investimentos novos'}:{' '}
+                        {preview.toCreate.join(', ')}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                  {errors.length > 0 ? (
+                    <View style={styles.toggle}>
+                      <AppIcon
+                        name={{
+                          ios: 'exclamationmark.triangle',
+                          android: 'warning',
+                          web: 'warning',
+                        }}
+                        color={colors.danger}
+                        size={18}
+                      />
+                      <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+                        Linhas com erro não são importadas. Corrija na planilha e cole de novo, ou
+                        importe sem elas.
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                </Card>
               ) : null}
 
               <Button
@@ -565,11 +721,28 @@ const styles = StyleSheet.create({
   paste: { minHeight: 132, paddingTop: Spacing.three, paddingBottom: Spacing.three, fontSize: 14 },
   formActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   segment: { flexDirection: 'row', borderRadius: Radius.pill, padding: Spacing.one },
-  segmentOption: { flex: 1, minHeight: MinTouch, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  segmentOption: {
+    flex: 1,
+    minHeight: MinTouch,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { minHeight: MinTouch, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center' },
+  chip: {
+    minHeight: MinTouch,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+    justifyContent: 'center',
+  },
   hero: { borderRadius: Radius.hero, padding: Spacing.four, gap: Spacing.one },
-  heroValue: { fontFamily: FontFamily.displayHeavy, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  heroValue: {
+    fontFamily: FontFamily.displayHeavy,
+    fontSize: 40,
+    lineHeight: 46,
+    letterSpacing: -0.8,
+    fontVariant: ['tabular-nums'],
+  },
   heroStats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginTop: Spacing.one },
   onAccent: { color: Colors.light.onAccent },
   onAccentMuted: { color: Colors.light.onAccent, opacity: 0.72 },
@@ -588,10 +761,21 @@ const styles = StyleSheet.create({
     borderTopColor: 'transparent',
   },
   firstRow: { borderTopWidth: 0 },
-  rowBadge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  rowBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowText: { flex: 1, gap: 2 },
   rowValue: { fontVariant: ['tabular-nums'] },
-  more: { minHeight: MinTouch, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth },
+  more: {
+    minHeight: MinTouch,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   options: { gap: Spacing.two },
   toggle: { minHeight: MinTouch, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   toggleText: { flex: 1, gap: 2 },

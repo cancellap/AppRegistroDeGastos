@@ -3,13 +3,8 @@ import { render } from '@testing-library/react-native';
 jest.mock('expo-router/native-tabs', () => {
   const mockReact = require('react') as typeof import('react');
   const mockRN = require('react-native') as typeof import('react-native');
-  const Trigger = ({
-    children,
-    name,
-  }: {
-    children: import('react').ReactNode;
-    name: string;
-  }) => mockReact.createElement(mockRN.View, { testID: `tab-trigger-${name}` }, children);
+  const Trigger = ({ children, name }: { children: import('react').ReactNode; name: string }) =>
+    mockReact.createElement(mockRN.View, { testID: `tab-trigger-${name}` }, children);
   Trigger.Label = ({ children }: { children: import('react').ReactNode }) =>
     mockReact.createElement(mockRN.Text, null, children);
   const Icon = () => null;

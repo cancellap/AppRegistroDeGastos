@@ -2,17 +2,22 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { initializeDatabase } from '@/../src/db/schema';
-import { checkDatabaseSchema, EXPECTED_SCHEMA } from '@/../src/db/schema-check';
+import { initializeDatabase } from '@/db/schema';
+import { checkDatabaseSchema, EXPECTED_SCHEMA } from '@/db/schema-check';
 
 /** Adaptador mínimo da API assíncrona do Expo para um SQLite real em memória. */
 function memoryDatabase() {
   const connection = new DatabaseSync(':memory:');
   const db = {
-    execAsync: async (sql: string) => { connection.exec(sql); },
-    getAllAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).all(...values),
-    getFirstAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).get(...values) ?? null,
-    runAsync: async (sql: string, ...values: SQLInputValue[]) => connection.prepare(sql).run(...values),
+    execAsync: async (sql: string) => {
+      connection.exec(sql);
+    },
+    getAllAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).all(...values),
+    getFirstAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).get(...values) ?? null,
+    runAsync: async (sql: string, ...values: SQLInputValue[]) =>
+      connection.prepare(sql).run(...values),
     withTransactionAsync: async (task: () => Promise<void>) => {
       connection.exec('BEGIN');
       try {
@@ -32,12 +37,18 @@ describe('conferência do formato do banco', () => {
     const { connection, db } = memoryDatabase();
     await initializeDatabase(db);
     const tables = connection
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      )
       .all() as { name: string }[];
-    const actual = Object.fromEntries(tables.map(({ name }) => [
-      name,
-      (connection.prepare(`PRAGMA table_info(${name})`).all() as { name: string }[]).map((column) => column.name),
-    ]));
+    const actual = Object.fromEntries(
+      tables.map(({ name }) => [
+        name,
+        (connection.prepare(`PRAGMA table_info(${name})`).all() as { name: string }[]).map(
+          (column) => column.name,
+        ),
+      ]),
+    );
     // Se falhar depois de uma migração nova: atualize EXPECTED_SCHEMA em src/db/schema-check.ts.
     expect(actual).toEqual(EXPECTED_SCHEMA);
     await expect(checkDatabaseSchema(db)).resolves.toEqual([]);

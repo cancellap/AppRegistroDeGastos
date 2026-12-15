@@ -1,7 +1,9 @@
 import { View } from 'react-native';
 
 class Keyframe {
-  constructor(_definition: unknown) {}
+  constructor(_definition?: unknown) {
+    void _definition;
+  }
 
   duration() {
     return this;

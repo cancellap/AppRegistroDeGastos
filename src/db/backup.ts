@@ -16,7 +16,9 @@ function localTimestamp(now: Date): string {
 }
 
 export async function exportBackup(db: SQLiteDatabase, now: Date = new Date()): Promise<Backup> {
-  const migrations = await db.getAllAsync<{ name: string }>('SELECT name FROM schema_migrations ORDER BY name');
+  const migrations = await db.getAllAsync<{ name: string }>(
+    'SELECT name FROM schema_migrations ORDER BY name',
+  );
   const tables = {} as Record<BackupTable, BackupRow[]>;
   for (const table of BACKUP_TABLES) {
     tables[table] = await db.getAllAsync<BackupRow>(`SELECT * FROM ${table} ORDER BY rowid`);

@@ -86,7 +86,16 @@ export function donutSlices(
 }
 
 /** Paleta categórica validada para daltonismo, usada quando duas fatias teriam a mesma cor. */
-export const CHART_PALETTE = ['#257DE0', '#F47230', '#00B894', '#F2A600', '#EE7FAC', '#008A17', '#6A4CE2', '#EC4647'];
+export const CHART_PALETTE = [
+  '#257DE0',
+  '#F47230',
+  '#00B894',
+  '#F2A600',
+  '#EE7FAC',
+  '#008A17',
+  '#6A4CE2',
+  '#EC4647',
+];
 
 function rgb(hex: string): [number, number, number] | null {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -117,7 +126,9 @@ export function distinctSliceColors(slices: DonutSlice[], palette = CHART_PALETT
     let color = slice.color;
     if (!color || used.some((other) => similar(other, color as string))) {
       color =
-        palette.find((candidate) => ![...used, ...own].some((other) => similar(other, candidate))) ??
+        palette.find(
+          (candidate) => ![...used, ...own].some((other) => similar(other, candidate)),
+        ) ??
         palette.find((candidate) => !used.some((other) => similar(other, candidate))) ??
         color;
     }
@@ -127,11 +138,7 @@ export function distinctSliceColors(slices: DonutSlice[], palette = CHART_PALETT
 }
 
 function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLocaleLowerCase('pt-BR')
-    .trim();
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim();
 }
 
 /**

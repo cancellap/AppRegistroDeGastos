@@ -6,10 +6,10 @@ module.exports = {
     '^react-native-worklets$': '<rootDir>/__mocks__/react-native-worklets.ts',
     '^expo-sqlite$': '<rootDir>/__mocks__/expo-sqlite.tsx',
     '^expo-notifications$': '<rootDir>/__mocks__/expo-notifications.ts',
-    '^@/global\\.css$': '<rootDir>/__mocks__/styleMock.js',
+    '^@/app/global\\.css$': '<rootDir>/__mocks__/styleMock.js',
+    '^@/app/(.*)$': '<rootDir>/app/$1',
     '^@/assets/(.*)$': '<rootDir>/assets/$1',
-    '^@/(components|constants|hooks|types)(.*)$': '<rootDir>/src/$1$2',
-    '^@/(.*)$': '<rootDir>/app/$1',
+    '^@/(.*)$': '<rootDir>/src/$1',
   },
   testPathIgnorePatterns: ['/node_modules/', '/\.expo/'],
 };

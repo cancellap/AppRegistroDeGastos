@@ -15,9 +15,11 @@ export function AddExpenseButton({ month }: { month?: string } = {}) {
   const colors = useTheme();
   return (
     <Pressable
-      onPress={() => router.push((month
-        ? { pathname: '/lancamento', params: { month } }
-        : '/lancamento') as never)}
+      onPress={() =>
+        router.push(
+          (month ? { pathname: '/lancamento', params: { month } } : '/lancamento') as never,
+        )
+      }
       accessibilityRole="button"
       accessibilityLabel="Adicionar gasto"
       style={({ pressed }) => [

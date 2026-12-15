@@ -108,9 +108,26 @@ export function parseMoneyCents(value: string): number | null {
 }
 
 const MONTH_ABBR: Record<string, number> = {
-  jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12,
+  jan: 1,
+  fev: 2,
+  mar: 3,
+  abr: 4,
+  mai: 5,
+  jun: 6,
+  jul: 7,
+  ago: 8,
+  set: 9,
+  out: 10,
+  nov: 11,
+  dez: 12,
   // Planilhas em inglês.
-  feb: 2, apr: 4, may: 5, aug: 8, sep: 9, oct: 10, dec: 12,
+  feb: 2,
+  apr: 4,
+  may: 5,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  dec: 12,
 };
 
 function monthFromName(value: string): number | null {
@@ -141,7 +158,8 @@ export function parseImportDate(value: string): string | null | 'invalid' {
   if (iso) return buildDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   const br = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(text);
   if (br) return buildDate(fullYear(br[3]), Number(br[2]), Number(br[1]));
-  const named = /^(\d{1,2})[\s/.-]+(?:de\s+)?([a-zA-Zçç]+)\.?[\s/.-]+(?:de\s+)?(\d{2}|\d{4})$/i.exec(text);
+  const named =
+    /^(\d{1,2})[\s/.-]+(?:de\s+)?([a-zA-Zçç]+)\.?[\s/.-]+(?:de\s+)?(\d{2}|\d{4})$/i.exec(text);
   if (named) {
     const month = monthFromName(named[2]);
     return month ? buildDate(fullYear(named[3]), month, Number(named[1])) : 'invalid';
@@ -185,7 +203,10 @@ type ExpenseColumns = { date: number; value: number; description: number; catego
  * "Categoria" é a referência e as outras colunas vêm à esquerda dele
  * (Data · Valor · Descrição · Categoria).
  */
-function findExpenseTable(table: string[][]): { columns: ExpenseColumns; headerRow: number | null } {
+function findExpenseTable(table: string[][]): {
+  columns: ExpenseColumns;
+  headerRow: number | null;
+} {
   for (let rowIndex = 0; rowIndex < table.length; rowIndex += 1) {
     const row = table[rowIndex];
     const category = row.findIndex((value) => isHeader(value, 'categoria'));
@@ -196,9 +217,14 @@ function findExpenseTable(table: string[][]): { columns: ExpenseColumns; headerR
       const index = row.findIndex((value) => isHeader(value, name));
       return index < 0 ? null : index;
     };
-    const description = nearestLeft(row, 'descricao', category) ?? anywhere('descricao') ?? category - 1;
-    const value = nearestLeft(row, 'valor', Math.min(description, category)) ?? anywhere('valor') ?? description - 1;
-    const date = nearestLeft(row, 'data', Math.min(value, category)) ?? anywhere('data') ?? value - 1;
+    const description =
+      nearestLeft(row, 'descricao', category) ?? anywhere('descricao') ?? category - 1;
+    const value =
+      nearestLeft(row, 'valor', Math.min(description, category)) ??
+      anywhere('valor') ??
+      description - 1;
+    const date =
+      nearestLeft(row, 'data', Math.min(value, category)) ?? anywhere('data') ?? value - 1;
     if (date < 0) continue;
     return { columns: { date, value, description, category }, headerRow: rowIndex };
   }
@@ -226,14 +252,19 @@ function findPlan(table: string[][]): PlanImport | null {
   }
 
   const budgets: PlanImport['budgets'] = [];
-  const headerIndex = table.findIndex((row) =>
-    row.some((value) => isHeader(value, 'planejado'))
-    && row.some((value) => isHeader(value, 'gastos'))
-    && row.some((value) => isHeader(value, 'diferenca')));
+  const headerIndex = table.findIndex(
+    (row) =>
+      row.some((value) => isHeader(value, 'planejado')) &&
+      row.some((value) => isHeader(value, 'gastos')) &&
+      row.some((value) => isHeader(value, 'diferenca')),
+  );
   if (headerIndex >= 0) {
     const planned = table[headerIndex].findIndex((value) => isHeader(value, 'planejado'));
     for (const row of table.slice(headerIndex + 1)) {
-      const name = row.slice(0, planned).find((value) => value !== '')?.replace(/\s+/g, ' ');
+      const name = row
+        .slice(0, planned)
+        .find((value) => value !== '')
+        ?.replace(/\s+/g, ' ');
       if (!name || name.endsWith(':')) break;
       if (isHeader(name, 'totais') || isHeader(name, 'total')) continue;
       const cents = parseMoneyCents(row[planned] ?? '');
@@ -266,7 +297,12 @@ function findMovementColumns(table: string[][]): {
   });
   if (found.investment !== undefined && found.value !== undefined) {
     return {
-      columns: { investment: found.investment, kind: found.kind ?? -1, value: found.value, date: found.date ?? -1 },
+      columns: {
+        investment: found.investment,
+        kind: found.kind ?? -1,
+        value: found.value,
+        date: found.date ?? -1,
+      },
       headerRow: 0,
     };
   }
@@ -420,11 +456,24 @@ function summarize<Row extends BaseRow>(
   };
 }
 
-function expenseKey(row: { date: string | null; valueCents: number; categoryName: string; description: string | null }): string {
-  return [row.date, row.valueCents, foldText(row.categoryName), foldText(row.description ?? '')].join('|');
+function expenseKey(row: {
+  date: string | null;
+  valueCents: number;
+  categoryName: string;
+  description: string | null;
+}): string {
+  return [
+    row.date,
+    row.valueCents,
+    foldText(row.categoryName),
+    foldText(row.description ?? ''),
+  ].join('|');
 }
 
-function movementKey(row: { date: string | null; investmentName: string; kind: MovementKind }, cents: number): string {
+function movementKey(
+  row: { date: string | null; investmentName: string; kind: MovementKind },
+  cents: number,
+): string {
   return [row.date, cents, foldText(row.investmentName), row.kind].join('|');
 }
 
@@ -452,7 +501,9 @@ class NameResolver {
   }
 
   toCreate(): string[] {
-    return [...this.created.entries()].filter(([key]) => this.used.has(key)).map(([, name]) => name);
+    return [...this.created.entries()]
+      .filter(([key]) => this.used.has(key))
+      .map(([, name]) => name);
   }
 }
 
@@ -565,7 +616,10 @@ export function previewMovements(
       // Cabeçalhos ("Aportes", "Valor") e totais ("Total investido:") não são movimentos.
       if (valueIndex < 0 || filled.some((value) => value.endsWith(':'))) return;
       rawValue = filled[valueIndex];
-      rawDate = filled.find((value, position) => position !== valueIndex && parseImportDate(value) !== 'invalid') ?? '';
+      rawDate =
+        filled.find(
+          (value, position) => position !== valueIndex && parseImportDate(value) !== 'invalid',
+        ) ?? '';
       if (!rawDate) {
         const other = filled.find((_, position) => position !== valueIndex);
         if (other) rawDate = other;

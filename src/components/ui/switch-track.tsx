@@ -6,9 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 export function SwitchTrack({ on }: { on: boolean }) {
   const colors = useTheme();
   return (
-    <View
-      style={[styles.track, { backgroundColor: on ? colors.data : colors.backgroundSelected }]}
-    >
+    <View style={[styles.track, { backgroundColor: on ? colors.data : colors.backgroundSelected }]}>
       <View style={[styles.thumb, on && styles.thumbOn]} />
     </View>
   );

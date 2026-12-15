@@ -14,7 +14,9 @@ export async function up(db: SQLiteDatabase): Promise<void> {
   await db.execAsync(
     'ALTER TABLE categories ADD COLUMN is_savings INTEGER NOT NULL DEFAULT 0 CHECK (is_savings IN (0, 1))',
   );
-  const rows = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM categories');
+  const rows = await db.getAllAsync<{ id: number; name: string }>(
+    'SELECT id, name FROM categories',
+  );
   for (const row of rows) {
     const folded = row.name.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
     if (folded.startsWith('poupança')) {

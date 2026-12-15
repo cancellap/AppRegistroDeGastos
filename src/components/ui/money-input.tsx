@@ -1,7 +1,7 @@
 import { forwardRef, useReducer, type ElementRef } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 
-import { applyMoneyInput, formatMoneyInputDisplay } from '@/../src/domain/money';
+import { applyMoneyInput, formatMoneyInputDisplay } from '@/domain/money';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = Omit<
@@ -19,7 +19,14 @@ type Props = Omit<
  * dígito e o cursor fica sempre no fim, sem vírgula para digitar.
  */
 export const MoneyInput = forwardRef<ElementRef<typeof TextInput>, Props>(function MoneyInput(
-  { value, onChangeText, onSelectionChange, placeholder = 'R$ 0,00', placeholderTextColor, ...rest },
+  {
+    value,
+    onChangeText,
+    onSelectionChange,
+    placeholder = 'R$ 0,00',
+    placeholderTextColor,
+    ...rest
+  },
   ref,
 ) {
   const colors = useTheme();

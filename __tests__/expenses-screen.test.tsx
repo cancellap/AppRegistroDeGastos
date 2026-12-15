@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { PanResponder } from 'react-native';
 
-import ExpensesScreen from '@/explore';
-import { localDateString, shiftDateString } from '@/../src/domain/date';
+import ExpensesScreen from '@/app/explore';
+import { localDateString, shiftDateString } from '@/domain/date';
 import {
   deleteTransaction,
   getActiveCategories,
@@ -10,7 +10,7 @@ import {
   getTransactions,
   getTransactionsForMonth,
   updateTransaction,
-} from '@/../src/db';
+} from '@/db';
 import { WithToast } from '../test-utils/with-toast';
 
 let mockFocusEffect: (() => void | (() => void)) | undefined;
@@ -20,7 +20,11 @@ let mockPickedDate = new Date(2027, 1, 28, 12);
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
-  const MockDateTimePicker = ({ onValueChange }: { onValueChange: (event: unknown, date: Date) => void }) =>
+  const MockDateTimePicker = ({
+    onValueChange,
+  }: {
+    onValueChange: (event: unknown, date: Date) => void;
+  }) =>
     React.createElement(Pressable, {
       accessibilityRole: 'button',
       accessibilityLabel: 'Calendário de datas',
@@ -46,7 +50,7 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   getTransactions: jest.fn(),
   getTransactionsForMonth: jest.fn(),
   getActiveCategories: jest.fn(),
@@ -72,9 +76,9 @@ describe('aba Gastos', () => {
     mockFocusCleanup = undefined;
     mockParams = {};
     jest.mocked(getTransactions).mockResolvedValue([transaction]);
-    jest.mocked(getActiveCategories).mockResolvedValue([
-      { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
-    ]);
+    jest
+      .mocked(getActiveCategories)
+      .mockResolvedValue([{ id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' }]);
     jest.mocked(updateTransaction).mockResolvedValue(undefined);
     jest.mocked(deleteTransaction).mockResolvedValue(undefined);
     jest.mocked(getDescriptionSuggestions).mockResolvedValue([]);
@@ -141,15 +145,9 @@ describe('aba Gastos', () => {
     const screen = await renderLoaded();
     const renderedText = JSON.stringify(screen.toJSON());
 
-    expect(renderedText.indexOf('23/10/2026')).toBeLessThan(
-      renderedText.indexOf('22/10/2026'),
-    );
-    expect(renderedText.indexOf('22/10/2026')).toBeLessThan(
-      renderedText.indexOf('30/09/2026'),
-    );
-    expect(renderedText.indexOf('R$ 12,34')).toBeLessThan(
-      renderedText.indexOf('R$ 5,00'),
-    );
+    expect(renderedText.indexOf('23/10/2026')).toBeLessThan(renderedText.indexOf('22/10/2026'));
+    expect(renderedText.indexOf('22/10/2026')).toBeLessThan(renderedText.indexOf('30/09/2026'));
+    expect(renderedText.indexOf('R$ 12,34')).toBeLessThan(renderedText.indexOf('R$ 5,00'));
     expect(screen.getAllByText('23/10/2026')).toHaveLength(1);
     expect(screen.getAllByText('R$ 12,34')).toHaveLength(1);
     expect(screen.getAllByText('R$ 5,00')).toHaveLength(1);
@@ -193,9 +191,7 @@ describe('aba Gastos', () => {
       await Promise.resolve();
     });
 
-    expect(updateTransaction).toHaveBeenCalledWith(
-      expect.anything(), 8, 1234, 1, '2027-02-28', '',
-    );
+    expect(updateTransaction).toHaveBeenCalledWith(expect.anything(), 8, 1234, 1, '2027-02-28', '');
   });
 
   it('usa teclado numérico no valor da edição', async () => {
@@ -237,9 +233,7 @@ describe('aba Gastos', () => {
       await Promise.resolve();
     });
 
-    expect(updateTransaction).toHaveBeenCalledWith(
-      expect.anything(), 8, 4321, 2, '2028-02-29', '',
-    );
+    expect(updateTransaction).toHaveBeenCalledWith(expect.anything(), 8, 4321, 2, '2028-02-29', '');
   });
 
   it('preenche o valor da edição pela direita, como app de banco', async () => {
@@ -250,10 +244,14 @@ describe('aba Gastos', () => {
     const input = screen.getByLabelText('Valor do gasto em edição');
     expect(input.props.value).toBe('R$ 12,34');
     // Um dígito a mais entra pela direita: 12,34 → 123,45.
-    await act(async () => { fireEvent.changeText(input, 'R$ 12,345'); });
+    await act(async () => {
+      fireEvent.changeText(input, 'R$ 12,345');
+    });
     expect(screen.getByLabelText('Valor do gasto em edição').props.value).toBe('R$ 123,45');
     // Apagar tira o último dígito.
-    await act(async () => { fireEvent.changeText(input, 'R$ 123,4'); });
+    await act(async () => {
+      fireEvent.changeText(input, 'R$ 123,4');
+    });
     expect(screen.getByLabelText('Valor do gasto em edição').props.value).toBe('R$ 12,34');
   });
 
@@ -331,7 +329,12 @@ describe('aba Gastos', () => {
     });
 
     expect(updateTransaction).toHaveBeenCalledWith(
-      expect.anything(), 8, 1234, 1, shiftDateString(localDateString(), -1), '',
+      expect.anything(),
+      8,
+      1234,
+      1,
+      shiftDateString(localDateString(), -1),
+      '',
     );
   });
 
@@ -364,19 +367,14 @@ describe('aba Gastos', () => {
       .find((responderConfig) => responderConfig.onPanResponderRelease);
 
     expect(config).toBeDefined();
-    expect(config?.onMoveShouldSetPanResponder?.(
-      {} as never,
-      { dx: -40, dy: 2 } as never,
-    )).toBe(true);
-    expect(config?.onMoveShouldSetPanResponder?.(
-      {} as never,
-      { dx: -40, dy: 50 } as never,
-    )).toBe(false);
+    expect(config?.onMoveShouldSetPanResponder?.({} as never, { dx: -40, dy: 2 } as never)).toBe(
+      true,
+    );
+    expect(config?.onMoveShouldSetPanResponder?.({} as never, { dx: -40, dy: 50 } as never)).toBe(
+      false,
+    );
     await act(async () => {
-      config?.onPanResponderRelease?.(
-        {} as never,
-        { dx: -65, dy: 0 } as never,
-      );
+      config?.onPanResponderRelease?.({} as never, { dx: -65, dy: 0 } as never);
     });
 
     expect(screen.getByLabelText('Desfazer exclusão do gasto')).toBeTruthy();
@@ -412,7 +410,9 @@ describe('aba Gastos', () => {
     const screen = await renderLoaded();
     expect(screen.getByText('Uber')).toBeTruthy();
 
-    await act(async () => { fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34')); });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));
+    });
     await waitFor(() => {
       expect(screen.getByLabelText('Descrição do gasto em edição')).toBeTruthy();
     });
@@ -424,9 +424,7 @@ describe('aba Gastos', () => {
       fireEvent.press(screen.getByLabelText('Salvar edição'));
       await Promise.resolve();
     });
-    expect(updateTransaction).toHaveBeenCalledWith(
-      expect.anything(), 8, 1234, 1, '2026-10-23', '',
-    );
+    expect(updateTransaction).toHaveBeenCalledWith(expect.anything(), 8, 1234, 1, '2026-10-23', '');
   });
 
   it('sugere descrição e troca para a categoria usada recentemente', async () => {
@@ -434,11 +432,13 @@ describe('aba Gastos', () => {
       { id: 1, name: 'Alimentação', icon: 'fork.knife', color: '#EA580C' },
       { id: 2, name: 'Transporte', icon: 'car', color: '#2563EB' },
     ]);
-    jest.mocked(getDescriptionSuggestions).mockResolvedValue([{
-      description: 'uber',
-      categoryId: 2,
-      categoryName: 'Transporte',
-    }]);
+    jest.mocked(getDescriptionSuggestions).mockResolvedValue([
+      {
+        description: 'uber',
+        categoryId: 2,
+        categoryName: 'Transporte',
+      },
+    ]);
     const screen = await renderLoaded();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Editar gasto de R$ 12,34'));

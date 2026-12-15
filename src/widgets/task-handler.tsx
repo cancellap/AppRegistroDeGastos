@@ -12,7 +12,10 @@ import { QuickLaunchWidget, type QuickLaunchWidgetProps } from './quick-launch-w
  * própria (sem migrar nada): se o app ainda não foi aberto ou algo falhar, o
  * widget aparece só com o "+ Novo".
  */
-export async function quickLaunchWidgetTaskHandler({ widgetAction, renderWidget }: WidgetTaskHandlerProps) {
+export async function quickLaunchWidgetTaskHandler({
+  widgetAction,
+  renderWidget,
+}: WidgetTaskHandlerProps) {
   if (widgetAction === 'WIDGET_DELETED' || widgetAction === 'WIDGET_CLICK') return;
   let props: QuickLaunchWidgetProps = { categories: [], freeToSpendCents: null };
   try {
@@ -26,5 +29,8 @@ export async function quickLaunchWidgetTaskHandler({ widgetAction, renderWidget 
   } catch {
     // Sem dados: mostra só o botão de novo gasto.
   }
-  renderWidget({ light: QuickLaunchWidget(props), dark: QuickLaunchWidget({ ...props, dark: true }) });
+  renderWidget({
+    light: QuickLaunchWidget(props),
+    dark: QuickLaunchWidget({ ...props, dark: true }),
+  });
 }

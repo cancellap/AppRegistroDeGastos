@@ -1,5 +1,13 @@
 import { useContext, useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
@@ -7,7 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
-import { hideToast, pressToastAction, useToastStore, type Toast } from '@/../src/feedback/toast';
+import { hideToast, pressToastAction, useToastStore, type Toast } from '@/feedback/toast';
 
 const useNativeDriver = Platform.OS !== 'web';
 
@@ -41,7 +49,12 @@ export function ToastHost() {
       enter.setValue(0);
       pop.setValue(0);
       Animated.parallel([
-        Animated.timing(enter, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver }),
+        Animated.timing(enter, {
+          toValue: 1,
+          duration: 200,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver,
+        }),
         Animated.spring(pop, { toValue: 1, delay: 80, friction: 5, tension: 160, useNativeDriver }),
       ]).start();
       return;
@@ -60,14 +73,30 @@ export function ToastHost() {
   if (!shown) return null;
 
   const isError = shown.type === 'error';
-  const badge = shown.type === 'success'
-    ? { background: colors.accent, color: colors.onAccent, icon: { ios: 'checkmark', android: 'check', web: 'check' } as const }
-    : isError
-      ? { background: colors.danger, color: '#FFFFFF', icon: { ios: 'exclamationmark', android: 'priority_high', web: 'priority_high' } as const }
-      : null;
+  const badge =
+    shown.type === 'success'
+      ? {
+          background: colors.accent,
+          color: colors.onAccent,
+          icon: { ios: 'checkmark', android: 'check', web: 'check' } as const,
+        }
+      : isError
+        ? {
+            background: colors.danger,
+            color: '#FFFFFF',
+            icon: {
+              ios: 'exclamationmark',
+              android: 'priority_high',
+              web: 'priority_high',
+            } as const,
+          }
+        : null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.layer, { top: (insets?.top ?? 0) + Spacing.two }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.layer, { top: (insets?.top ?? 0) + Spacing.two }]}
+    >
       <Animated.View
         style={[
           styles.wrapper,
@@ -85,10 +114,24 @@ export function ToastHost() {
           accessibilityRole={isError ? 'alert' : undefined}
           accessibilityLiveRegion={isError ? 'assertive' : 'polite'}
           accessibilityHint="Toque para fechar"
-          style={[styles.toast, { backgroundColor: colors.primary, borderRadius: shown.detail ? Radius.medium : Radius.pill }]}
+          style={[
+            styles.toast,
+            {
+              backgroundColor: colors.primary,
+              borderRadius: shown.detail ? Radius.medium : Radius.pill,
+            },
+          ]}
         >
           {badge ? (
-            <Animated.View style={[styles.badge, { backgroundColor: badge.background, transform: [{ scale: reduceMotion ? 1 : pop }] }]}>
+            <Animated.View
+              style={[
+                styles.badge,
+                {
+                  backgroundColor: badge.background,
+                  transform: [{ scale: reduceMotion ? 1 : pop }],
+                },
+              ]}
+            >
               <AppIcon name={badge.icon} color={badge.color} size={15} />
             </Animated.View>
           ) : null}
@@ -97,7 +140,11 @@ export function ToastHost() {
               {shown.message}
             </ThemedText>
             {shown.detail ? (
-              <ThemedText type="caption" style={[styles.detail, { color: colors.onPrimary }]} numberOfLines={3}>
+              <ThemedText
+                type="caption"
+                style={[styles.detail, { color: colors.onPrimary }]}
+                numberOfLines={3}
+              >
                 {shown.detail}
               </ThemedText>
             ) : null}
@@ -108,9 +155,14 @@ export function ToastHost() {
               accessibilityRole="button"
               accessibilityLabel={shown.action.accessibilityLabel ?? shown.action.label}
               hitSlop={8}
-              style={({ pressed }) => [styles.action, { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 }]}
+              style={({ pressed }) => [
+                styles.action,
+                { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 },
+              ]}
             >
-              <ThemedText type="smallBold" style={{ color: colors.onAccent }}>{shown.action.label}</ThemedText>
+              <ThemedText type="smallBold" style={{ color: colors.onAccent }}>
+                {shown.action.label}
+              </ThemedText>
             </Pressable>
           ) : null}
         </Pressable>

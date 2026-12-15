@@ -1,10 +1,10 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase } from '@/../src/db/schema';
-import * as initialMigration from '@/../src/db/migrations/001_initial';
-import * as monthlyPlanningMigration from '@/../src/db/migrations/007_monthly_planning';
-import { archiveCategory, getSavingsCategoryIds, setCategorySavings } from '@/../src/db/categories';
+import { initializeDatabase } from '@/db/schema';
+import * as initialMigration from '@/db/migrations/001_initial';
+import * as monthlyPlanningMigration from '@/db/migrations/007_monthly_planning';
+import { archiveCategory, getSavingsCategoryIds, setCategorySavings } from '@/db/categories';
 import {
   copyPlanFromPreviousMonth,
   getMonth,
@@ -12,9 +12,9 @@ import {
   previewMonth,
   setMonthlyBudget,
   updateMonthlyIncome,
-} from '@/../src/db/months';
-import { getMonthlyReport } from '@/../src/db/reports';
-import { getTransactionsForMonth, insertTransaction } from '@/../src/db/transactions';
+} from '@/db/months';
+import { getMonthlyReport } from '@/db/reports';
+import { getTransactionsForMonth, insertTransaction } from '@/db/transactions';
 
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');
@@ -68,7 +68,12 @@ describe('meses e planejados mensais', () => {
       await legacy.runAsync('INSERT INTO categories (id, name) VALUES (?, ?)', 1, 'Casa');
       await legacy.runAsync(
         'INSERT INTO transactions (value_cents, category_id, date) VALUES (?, ?, ?), (?, ?, ?)',
-        1234, 1, '2025-12-31', 5678, 1, '2026-01-02',
+        1234,
+        1,
+        '2025-12-31',
+        5678,
+        1,
+        '2026-01-02',
       );
       const before = await legacy.getAllAsync(
         'SELECT id, value_cents, category_id, date FROM transactions ORDER BY id',
@@ -76,11 +81,15 @@ describe('meses e planejados mensais', () => {
 
       await monthlyPlanningMigration.up(legacy.db);
 
-      expect(await legacy.getAllAsync('SELECT month FROM months ORDER BY month'))
-        .toEqual([{ month: '2025-12' }, { month: '2026-01' }]);
-      expect(await legacy.getAllAsync(
-        'SELECT id, value_cents, category_id, date FROM transactions ORDER BY id',
-      )).toEqual(before);
+      expect(await legacy.getAllAsync('SELECT month FROM months ORDER BY month')).toEqual([
+        { month: '2025-12' },
+        { month: '2026-01' },
+      ]);
+      expect(
+        await legacy.getAllAsync(
+          'SELECT id, value_cents, category_id, date FROM transactions ORDER BY id',
+        ),
+      ).toEqual(before);
     } finally {
       legacy.close();
     }
@@ -105,12 +114,15 @@ describe('meses e planejados mensais', () => {
       incomeCents: 325000,
       budgets: [{ categoryId: 1, plannedCents: 50000 }],
     });
-    expect(await sqlite.getFirstAsync(
-      'SELECT COUNT(*) AS count FROM months WHERE month = ?', '2026-04',
-    )).toEqual({ count: 1 });
-    expect(await sqlite.getFirstAsync(
-      'SELECT COUNT(*) AS count FROM monthly_budgets WHERE month = ?', '2026-04',
-    )).toEqual({ count: 1 });
+    expect(
+      await sqlite.getFirstAsync('SELECT COUNT(*) AS count FROM months WHERE month = ?', '2026-04'),
+    ).toEqual({ count: 1 });
+    expect(
+      await sqlite.getFirstAsync(
+        'SELECT COUNT(*) AS count FROM monthly_budgets WHERE month = ?',
+        '2026-04',
+      ),
+    ).toEqual({ count: 1 });
   });
 
   it('mostra a prévia de um mês sem criá-lo, acompanhando o mês anterior', async () => {
@@ -118,7 +130,11 @@ describe('meses e planejados mensais', () => {
     await setMonthlyBudget(sqlite.db, '2026-12', 1, 45000);
 
     await expect(previewMonth(sqlite.db, '2027-02')).resolves.toEqual({
-      plan: { month: '2027-02', incomeCents: 300000, budgets: [{ categoryId: 1, plannedCents: 45000 }] },
+      plan: {
+        month: '2027-02',
+        incomeCents: 300000,
+        budgets: [{ categoryId: 1, plannedCents: 45000 }],
+      },
       exists: false,
       source: '2026-12',
     });
@@ -167,21 +183,27 @@ describe('meses e planejados mensais', () => {
     await expect(getTransactionsForMonth(sqlite.db, '2026-02')).resolves.toEqual([
       expect.objectContaining({ date: '2026-02-01', valueCents: 1200 }),
     ]);
-    await expect(getMonthlyReport(sqlite.db, '2026-01'))
-      .resolves.toMatchObject({ totalCents: 900 });
-    await expect(getMonthlyReport(sqlite.db, '2026-02'))
-      .resolves.toMatchObject({ totalCents: 1200 });
+    await expect(getMonthlyReport(sqlite.db, '2026-01')).resolves.toMatchObject({
+      totalCents: 900,
+    });
+    await expect(getMonthlyReport(sqlite.db, '2026-02')).resolves.toMatchObject({
+      totalCents: 1200,
+    });
   });
 
   it('rejeita centavos decimais e datas inválidas antes de gravar', async () => {
-    await expect(insertTransaction(sqlite.db, 12.5, 1, '2026-01-01'))
-      .rejects.toThrow('inteiro positivo em centavos');
-    await expect(insertTransaction(sqlite.db, 125, 1, '2026-02-30'))
-      .rejects.toThrow('data civil válida');
-    await expect(updateMonthlyIncome(sqlite.db, '2026-01', 10.5))
-      .rejects.toThrow('inteiro não negativo em centavos');
-    await expect(setMonthlyBudget(sqlite.db, '2026-01', 1, -1))
-      .rejects.toThrow('inteiro não negativo em centavos');
+    await expect(insertTransaction(sqlite.db, 12.5, 1, '2026-01-01')).rejects.toThrow(
+      'inteiro positivo em centavos',
+    );
+    await expect(insertTransaction(sqlite.db, 125, 1, '2026-02-30')).rejects.toThrow(
+      'data civil válida',
+    );
+    await expect(updateMonthlyIncome(sqlite.db, '2026-01', 10.5)).rejects.toThrow(
+      'inteiro não negativo em centavos',
+    );
+    await expect(setMonthlyBudget(sqlite.db, '2026-01', 1, -1)).rejects.toThrow(
+      'inteiro não negativo em centavos',
+    );
   });
 
   it('não leva para meses novos o planejado de categoria arquivada, mas mantém o histórico', async () => {
@@ -217,10 +239,12 @@ describe('meses e planejados mensais', () => {
 
     const february = await getMonth(sqlite.db, '2027-02');
     expect(february?.incomeCents).toBe(350000);
-    expect(february?.budgets).toEqual(expect.arrayContaining([
-      { categoryId: 1, plannedCents: 15000 },
-      { categoryId: lazer!.id, plannedCents: 45000 },
-    ]));
+    expect(february?.budgets).toEqual(
+      expect.arrayContaining([
+        { categoryId: 1, plannedCents: 15000 },
+        { categoryId: lazer!.id, plannedCents: 45000 },
+      ]),
+    );
     await expect(copyPlanFromPreviousMonth(sqlite.db, '1999-01')).resolves.toBeNull();
   });
 

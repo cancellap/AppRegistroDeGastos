@@ -58,7 +58,11 @@ export async function insertInstallmentPurchase(
   input: InstallmentPurchaseInput,
 ): Promise<number> {
   const values = splitInstallments(input.totalCents, input.installments);
-  if (!Number.isInteger(input.firstNumber) || input.firstNumber < 1 || input.firstNumber > input.installments) {
+  if (
+    !Number.isInteger(input.firstNumber) ||
+    input.firstNumber < 1 ||
+    input.firstNumber > input.installments
+  ) {
     throw new TypeError('A parcela inicial deve estar entre 1 e o número de parcelas.');
   }
   if (!Number.isSafeInteger(input.categoryId) || input.categoryId <= 0) {

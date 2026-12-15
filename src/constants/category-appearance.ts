@@ -2,12 +2,28 @@ import type { SymbolViewProps } from 'expo-symbols';
 
 export const CATEGORY_ICONS = [
   { id: 'tag', label: 'Etiqueta', symbol: { ios: 'tag', android: 'sell', web: 'sell' } },
-  { id: 'fork.knife', label: 'Alimentação', symbol: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' } },
-  { id: 'car', label: 'Transporte', symbol: { ios: 'car', android: 'directions_car', web: 'directions_car' } },
+  {
+    id: 'fork.knife',
+    label: 'Alimentação',
+    symbol: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
+  },
+  {
+    id: 'car',
+    label: 'Transporte',
+    symbol: { ios: 'car', android: 'directions_car', web: 'directions_car' },
+  },
   { id: 'house', label: 'Casa', symbol: { ios: 'house', android: 'home', web: 'home' } },
-  { id: 'cart', label: 'Compras', symbol: { ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' } },
+  {
+    id: 'cart',
+    label: 'Compras',
+    symbol: { ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' },
+  },
   { id: 'heart', label: 'Saúde', symbol: { ios: 'heart', android: 'favorite', web: 'favorite' } },
-  { id: 'book', label: 'Educação', symbol: { ios: 'book', android: 'menu_book', web: 'menu_book' } },
+  {
+    id: 'book',
+    label: 'Educação',
+    symbol: { ios: 'book', android: 'menu_book', web: 'menu_book' },
+  },
   { id: 'gift', label: 'Presentes', symbol: { ios: 'gift', android: 'redeem', web: 'redeem' } },
 ] as const satisfies readonly { id: string; label: string; symbol: SymbolViewProps['name'] }[];
 
@@ -28,7 +44,12 @@ export type CategoryAppearance = { icon: CategoryIcon; color: CategoryColor };
 
 export const DEFAULT_CATEGORY_APPEARANCE: CategoryAppearance = { icon: 'tag', color: '#6B7280' };
 
-export function isCategoryAppearance(value: { icon: string; color: string }): value is CategoryAppearance {
-  return CATEGORY_ICONS.some((item) => item.id === value.icon)
-    && CATEGORY_COLORS.some((item) => item.value === value.color);
+export function isCategoryAppearance(value: {
+  icon: string;
+  color: string;
+}): value is CategoryAppearance {
+  return (
+    CATEGORY_ICONS.some((item) => item.id === value.icon) &&
+    CATEGORY_COLORS.some((item) => item.value === value.color)
+  );
 }
