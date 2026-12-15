@@ -84,6 +84,20 @@
         {
           "faceIDPermission": "Use o Face ID para desbloquear seus gastos."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Para ler a notinha do gasto.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Para ler a notinha de uma foto da galeria.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

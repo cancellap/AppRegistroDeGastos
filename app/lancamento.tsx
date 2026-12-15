@@ -1,5 +1,5 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
 import {
@@ -30,7 +30,13 @@ import { formatDateForDisplay, localDateString, shiftDateString } from '@/domain
 import { MAX_INSTALLMENTS, MIN_INSTALLMENTS, installmentPreview } from '@/domain/installments';
 import { isValidMonthString, monthFromDate } from '@/domain/month';
 import { alertAfterSave } from '@/domain/insights';
-import { formatCents, formatMoneyInputDisplay, isPositiveCents, parseCents } from '@/domain/money';
+import {
+  formatCents,
+  formatCentsForInput,
+  formatMoneyInputDisplay,
+  isPositiveCents,
+  parseCents,
+} from '@/domain/money';
 import { showToast } from '@/feedback/toast';
 import { parseCategoryParam } from '@/domain/quick-launch';
 import { refreshQuickLaunch } from '@/quick-launch';
@@ -40,7 +46,10 @@ import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
+import { ReceiptBanner } from '@/components/receipt/receipt-banner';
+import { isReceiptReaderAvailable } from '@/receipt/reader';
+import { useReceiptPrefill } from '@/receipt/use-receipt-prefill';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SwitchTrack } from '@/components/ui/switch-track';
@@ -62,14 +71,30 @@ function addMonths(month: string, count: number): string {
   return result;
 }
 
+/** Como na planilha: parcelas vão para a categoria "Parcelas", se existir. */
+function isParcelas(category: Category): boolean {
+  return category.name.trim().toLowerCase() === 'parcelas';
+}
+
 function QuickExpenseForm() {
   const db = useSQLiteContext();
   const inputRef = useRef<ElementRef<typeof TextInput>>(null);
   const colors = useTheme();
   const [value, setValue] = useState('');
-  const date = useLaunchDateStore((state) => state.date);
+  const launchDate = useLaunchDateStore((state) => state.date);
   const today = useLaunchDateStore((state) => state.observedToday);
-  const setDate = useLaunchDateStore((state) => state.setDate);
+  const setLaunchDate = useLaunchDateStore((state) => state.setDate);
+  // Data lida da notinha (Card 14): vale só para este gasto e não muda a data
+  // "fixada" dos próximos lançamentos (Card 02). Escolher outra data a descarta.
+  const [receiptDate, setReceiptDate] = useState<string | null>(null);
+  const date = receiptDate ?? launchDate;
+  const setDate = useCallback(
+    (next: string) => {
+      setReceiptDate(null);
+      setLaunchDate(next);
+    },
+    [setLaunchDate],
+  );
   const refreshToday = useLaunchDateStore((state) => state.refreshToday);
   const [description, setDescription] = useState('');
   const [suggestions, setSuggestions] = useState<DescriptionSuggestion[]>([]);
@@ -88,6 +113,24 @@ function QuickExpenseForm() {
   // Aviso de 80% do planejado da categoria, mostrado junto do "Gasto salvo".
   // Muda a cada salvamento para o check animar de novo.
   const [error, setError] = useState('');
+  const { receipt, clear: clearReceipt } = useReceiptPrefill(({ reading }) => {
+    if (reading.amountCents !== null) setValue(formatCentsForInput(reading.amountCents));
+    setReceiptDate(reading.date);
+    if (reading.installments !== null) {
+      // Compra parcelada na maquininha: liga o Parcelar do Card 06 já com as parcelas.
+      setInstallmentsOn(true);
+      setRepeatMonthly(false);
+      setInstallmentCount(
+        Math.min(MAX_INSTALLMENTS, Math.max(MIN_INSTALLMENTS, reading.installments)),
+      );
+      setFirstNumber(1);
+      // Categorias ainda carregando (tela aberta agora): o load marca "Parcelas".
+      const parcelas = categories.find(isParcelas);
+      if (parcelas) setCategoryId(parcelas.id);
+      else parcelasFromReceipt.current = true;
+    }
+    setError('');
+  });
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -105,13 +148,14 @@ function QuickExpenseForm() {
   // Atalho do ícone ou widget (Card 11): a categoria vem marcada uma vez; se a
   // pessoa trocar, voltar para a tela não desfaz a troca.
   const appliedCategoryParam = useRef<string | undefined>(undefined);
+  const parcelasFromReceipt = useRef(false);
   useEffect(() => {
     if (!viewedMonth || !isValidMonthString(viewedMonth)) return;
     const { date: current, observedToday } = useLaunchDateStore.getState();
     if (viewedMonth === monthFromDate(observedToday) || monthFromDate(current) === viewedMonth)
       return;
-    setDate(occurrenceDate(viewedMonth, Number(observedToday.slice(8, 10))));
-  }, [viewedMonth, setDate]);
+    setLaunchDate(occurrenceDate(viewedMonth, Number(observedToday.slice(8, 10))));
+  }, [viewedMonth, setLaunchDate]);
 
   useFocusEffect(
     useCallback(() => {
@@ -131,9 +175,12 @@ function QuickExpenseForm() {
                     active.map((item) => item.id),
                   );
             appliedCategoryParam.current = categoryParam;
+            const parcelas = parcelasFromReceipt.current ? active.find(isParcelas) : undefined;
+            parcelasFromReceipt.current = false;
             setCategoryId(
               (current) =>
                 fromLink ??
+                parcelas?.id ??
                 (active.some((item) => item.id === current)
                   ? current
                   : active.some((item) => item.id === last)
@@ -262,6 +309,8 @@ function QuickExpenseForm() {
       setInstallmentsOn(false);
       setInstallmentCount(2);
       setFirstNumber(1);
+      setReceiptDate(null);
+      clearReceipt();
       inputRef.current?.focus();
     } catch (error) {
       reportError('Novo gasto: salvar', error);
@@ -280,6 +329,12 @@ function QuickExpenseForm() {
     return <ActivityIndicator accessibilityLabel="Carregando" color={colors.text} />;
   }
 
+  const receiptReaderAvailable = isReceiptReaderAvailable();
+  // Contorno lima nos campos que vieram da notinha, até a pessoa mudar.
+  const amountFromReceipt =
+    receipt?.reading.amountCents != null &&
+    value === formatCentsForInput(receipt.reading.amountCents);
+  const dateFromReceipt = receiptDate !== null;
   const yesterday = shiftDateString(today, -1);
   const customDate = date !== today && date !== yesterday;
   const typedCents = parseCents(value);
@@ -300,9 +355,7 @@ function QuickExpenseForm() {
     setInstallmentsOn(turningOn);
     setRepeatMonthly(false);
     // Como na planilha: parcelas vão para a categoria "Parcelas", se existir.
-    const parcelas = categories.find(
-      (category) => category.name.trim().toLowerCase() === 'parcelas',
-    );
+    const parcelas = categories.find(isParcelas);
     if (turningOn && parcelas) setCategoryId(parcelas.id);
   }
 
@@ -320,9 +373,29 @@ function QuickExpenseForm() {
             <ThemedText type="subtitle" style={styles.heading}>
               Novo gasto
             </ThemedText>
-            <View style={styles.headerSpacer} />
+            {receiptReaderAvailable ? (
+              <IconButton
+                icon={{ ios: 'doc.text.viewfinder', android: 'receipt_long', web: 'receipt_long' }}
+                accessibilityLabel="Ler notinha"
+                onPress={() => router.push('/ler-notinha')}
+              />
+            ) : (
+              <View style={styles.headerSpacer} />
+            )}
           </View>
-          <View style={styles.amountBlock}>
+          {receipt ? (
+            <ReceiptBanner
+              reading={receipt.reading}
+              photoUri={receipt.photoUri}
+              onDismiss={clearReceipt}
+            />
+          ) : null}
+          <View
+            style={[
+              styles.amountBlock,
+              amountFromReceipt && [styles.fromReceipt, { borderColor: colors.accent }],
+            ]}
+          >
             <ThemedText themeColor="textSecondary" type="small" style={styles.amountLabel}>
               {installmentsOn ? 'Valor total da compra' : 'Valor'}
             </ThemedText>
@@ -429,7 +502,13 @@ function QuickExpenseForm() {
           <ThemedText type="smallBold" style={styles.label}>
             Data
           </ThemedText>
-          <View style={[styles.dateOptions, { backgroundColor: colors.backgroundElement }]}>
+          <View
+            style={[
+              styles.dateOptions,
+              { backgroundColor: colors.backgroundElement },
+              dateFromReceipt && [styles.fromReceipt, { borderColor: colors.accent }],
+            ]}
+          >
             <Pressable
               onPress={() => setDate(today)}
               accessibilityRole="button"
@@ -491,6 +570,7 @@ function QuickExpenseForm() {
           >
             {formatDateForDisplay(date)}
             {date !== today ? ' · Data diferente de hoje' : ''}
+            {dateFromReceipt ? ' · Lida da notinha' : ''}
           </ThemedText>
           {showDatePicker ? (
             <DateTimePicker
@@ -727,6 +807,7 @@ const styles = StyleSheet.create({
   heading: { flex: 1, textAlign: 'center' },
   headerSpacer: { width: 44 },
   amountBlock: { alignItems: 'center', paddingVertical: Spacing.four - 4, gap: Spacing.one },
+  fromReceipt: { borderWidth: 2, borderRadius: Radius.medium },
   amountLabel: { textAlign: 'center' },
   label: { marginTop: Spacing.three },
   valueInput: {
