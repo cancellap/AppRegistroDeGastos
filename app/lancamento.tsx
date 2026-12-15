@@ -36,6 +36,8 @@ import { isValidMonthString, monthFromDate } from '@/../src/domain/month';
 import { alertAfterSave } from '@/../src/domain/insights';
 import { formatCents, formatMoneyInputDisplay, isPositiveCents, parseCents } from '@/../src/domain/money';
 import { showToast } from '@/../src/feedback/toast';
+import { parseCategoryParam } from '@/../src/domain/quick-launch';
+import { refreshQuickLaunch } from '@/../src/quick-launch';
 import { nextMonth, occurrenceDate } from '@/../src/domain/recurrence';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
@@ -101,7 +103,13 @@ function QuickExpenseForm() {
 
   // Aberto a partir de outro mês na aba Mês: a data começa nesse mês, no mesmo
   // dia de hoje (ou no último dia dele). No mês atual, vale a data guardada.
-  const { month: viewedMonth } = useLocalSearchParams<{ month?: string }>();
+  const { month: viewedMonth, categoria: categoryParam } = useLocalSearchParams<{
+    month?: string;
+    categoria?: string;
+  }>();
+  // Atalho do ícone ou widget (Card 11): a categoria vem marcada uma vez; se a
+  // pessoa trocar, voltar para a tela não desfaz a troca.
+  const appliedCategoryParam = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!viewedMonth || !isValidMonthString(viewedMonth)) return;
     const { date: current, observedToday } = useLaunchDateStore.getState();
@@ -118,9 +126,13 @@ function QuickExpenseForm() {
         const last = await getLastCategoryId(db);
         if (mounted) {
           setCategories(active);
-          setCategoryId((current) => active.some((item) => item.id === current)
+          const fromLink = appliedCategoryParam.current === categoryParam
+            ? null
+            : parseCategoryParam(categoryParam, active.map((item) => item.id));
+          appliedCategoryParam.current = categoryParam;
+          setCategoryId((current) => fromLink ?? (active.some((item) => item.id === current)
             ? current
-            : active.some((item) => item.id === last) ? last : active[0]?.id ?? null);
+            : active.some((item) => item.id === last) ? last : active[0]?.id ?? null));
         }
       } catch (cause) {
         reportError('Novo gasto: carregar categorias', cause);
@@ -136,7 +148,7 @@ function QuickExpenseForm() {
     return () => {
       mounted = false;
     };
-  }, [db, refreshToday]));
+  }, [db, refreshToday, categoryParam]));
 
   useEffect(() => {
     let active = true;
@@ -210,6 +222,8 @@ function QuickExpenseForm() {
           // O aviso é um extra; o gasto já foi salvo.
         }
       }
+      // Atalhos e widget seguem as categorias mais usadas e o Livre para gastar.
+      void refreshQuickLaunch(db);
       setValue('');
       setDescription('');
       setSuggestions([]);

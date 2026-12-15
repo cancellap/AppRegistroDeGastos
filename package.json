@@ -1,7 +1,7 @@
 {
   "name": "app-gerenciador-de-gastos",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
     "@expo-google-fonts/onest": "^0.4.2",
@@ -17,6 +17,7 @@
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-notifications": "~58.1.6",
+    "expo-quick-actions": "^6.0.2",
     "expo-router": "~58.1.0",
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
@@ -28,6 +29,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-android-widget": "^0.26.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",

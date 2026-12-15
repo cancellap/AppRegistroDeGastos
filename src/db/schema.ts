@@ -14,6 +14,7 @@ import * as installmentsMigration from './migrations/012_installments';
 import * as debtsMigration from './migrations/013_debts';
 import * as investmentsMigration from './migrations/014_investments';
 import * as repairRecurringOccurrencesMigration from './migrations/015_repair_recurring_occurrences';
+import * as appSettingsMigration from './migrations/016_app_settings';
 
 const MIGRATIONS = [
   initialMigration,
@@ -31,6 +32,7 @@ const MIGRATIONS = [
   debtsMigration,
   investmentsMigration,
   repairRecurringOccurrencesMigration,
+  appSettingsMigration,
 ];
 
 /** Nomes de todas as migrações que esta versão do app conhece. */

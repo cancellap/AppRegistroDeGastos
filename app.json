@@ -42,7 +42,43 @@
       "expo-image",
       "expo-sqlite",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-quick-actions",
+        {
+          "androidIcons": {
+            "shortcut_add": {
+              "foregroundImage": "./assets/images/shortcuts/add.png",
+              "backgroundColor": "#CDEB5C"
+            },
+            "shortcut_category": {
+              "foregroundImage": "./assets/images/shortcuts/category.png",
+              "backgroundColor": "#CDEB5C"
+            }
+          }
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "NovoGasto",
+              "label": "Novo gasto",
+              "description": "Lance um gasto em um toque, com as categorias que você mais usa.",
+              "minWidth": "250dp",
+              "minHeight": "50dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "maxResizeWidth": "600dp",
+              "maxResizeHeight": "160dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 10800000,
+              "widgetCategory": "home_screen"
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

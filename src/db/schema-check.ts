@@ -6,6 +6,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
  * migrações criam num banco novo: ao criar uma migração, atualize aqui.
  */
 export const EXPECTED_SCHEMA: Readonly<Record<string, readonly string[]>> = {
+  app_settings: ['key', 'value'],
   categories: ['id', 'name', 'archived_at', 'icon', 'color', 'category_order', 'parent_id', 'is_savings'],
   debts: ['id', 'kind', 'person', 'description', 'amount_cents', 'date', 'settled_at', 'created_at'],
   installment_plans: [

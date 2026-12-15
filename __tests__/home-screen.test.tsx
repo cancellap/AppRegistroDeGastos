@@ -32,7 +32,7 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
 
 jest.mock('@/../src/feedback/haptics', () => ({ successHaptic: jest.fn(), errorHaptic: jest.fn() }));
 
-let mockSearchParams: { month?: string } = {};
+let mockSearchParams: { month?: string; categoria?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
@@ -82,6 +82,21 @@ describe('tela inicial', () => {
     const renderResult = await renderLoaded();
 
     expect(renderResult).toBeDefined();
+  });
+
+  it('marca a categoria vinda do widget ou do atalho do ícone', async () => {
+    mockSearchParams = { categoria: '2' };
+    const screen = await renderLoaded();
+
+    expect(screen.getByLabelText('Categoria Transporte')).toHaveProp('accessibilityState', { selected: true });
+    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', { selected: false });
+  });
+
+  it('ignora categoria do link que não está ativa', async () => {
+    mockSearchParams = { categoria: '99' };
+    const screen = await renderLoaded();
+
+    expect(screen.getByLabelText('Categoria Alimentação')).toHaveProp('accessibilityState', { selected: true });
   });
 
   it('exibe valor categoria e data em português brasileiro', async () => {

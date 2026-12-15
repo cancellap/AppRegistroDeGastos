@@ -234,20 +234,20 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** um mês importado tem os mesmos totais da planilha. Trocar de celular e restaurar o backup não perde nada.
 
-## CARD 11: Lançamento rápido fora do app
+## CARD 11: Lançamento rápido fora do app ✅
 
 **Objetivo:** registrar um gasto sem procurar o app: da tela inicial até o "Novo gasto" pronto para digitar o valor em 1 toque, e salvo com mais 1.
 **Depende de:** 02 e 10 (precisa do APK do EAS; não funciona no Expo Go).
 
-- [ ] **Atalhos do ícone** (segurar o ícone do app): "Novo gasto" e as 3 categorias mais usadas nos últimos 30 dias. Cada atalho abre o "Novo gasto" com o teclado numérico aberto e, se for de categoria, com ela já marcada
-- [ ] Os atalhos de categoria se atualizam ao salvar um gasto (categoria arquivada sai do atalho)
-- [ ] **Widget na tela inicial do Android** (tamanho 4x1, redimensionável): botão "+ Novo gasto" e até 3 categorias mais usadas, com ícone e cor da categoria. Tocar abre o mesmo "Novo gasto" dos atalhos
-- [ ] Visual do widget com os tokens do redesign (lima, cantos arredondados, claro e escuro conforme o sistema)
-- [ ] Por padrão o widget **não mostra valores**. Opção para exibir "Livre para gastar" do mês atual, atualizada ao salvar, editar ou excluir um gasto e na virada do mês. Se o bloqueio com digital (Card 13) estiver ligado, essa opção fica desligada e indisponível
-- [ ] Mesmo caminho de abertura para atalho, widget e lembrete diário: link `gerenciadordegastos://lancamento?categoria=<id>`. Categoria inexistente ou arquivada abre sem categoria marcada
-- [ ] Com o app já aberto em outra tela, o atalho leva ao "Novo gasto" sem perder a tela de trás (Voltar retorna a ela)
-- [ ] A data segue a regra do Card 02 (abre em hoje se o app estava fechado)
-- [ ] A escolha das 3 categorias é uma função pura testada (empate: a que foi usada mais recentemente; sem histórico: as 3 primeiras da ordem das categorias)
+- [x] **Atalhos do ícone** (segurar o ícone do app): "Novo gasto" e as 3 categorias mais usadas nos últimos 30 dias. Cada atalho abre o "Novo gasto" com o teclado numérico aberto e, se for de categoria, com ela já marcada
+- [x] Os atalhos de categoria se atualizam ao salvar um gasto (categoria arquivada sai do atalho)
+- [x] **Widget na tela inicial do Android** (tamanho 4x1, redimensionável): botão "+ Novo gasto" e até 3 categorias mais usadas, com ícone e cor da categoria. Tocar abre o mesmo "Novo gasto" dos atalhos
+- [x] Visual do widget com os tokens do redesign (lima, cantos arredondados, claro e escuro conforme o sistema)
+- [x] Por padrão o widget **não mostra valores**. Opção para exibir "Livre para gastar" do mês atual, atualizada ao salvar, editar ou excluir um gasto e na virada do mês. Se o bloqueio com digital (Card 13) estiver ligado, essa opção fica desligada e indisponível
+- [x] Mesmo caminho de abertura para atalho, widget e lembrete diário: link `gerenciadordegastos://lancamento?categoria=<id>`. Categoria inexistente ou arquivada abre sem categoria marcada
+- [x] Com o app já aberto em outra tela, o atalho leva ao "Novo gasto" sem perder a tela de trás (Voltar retorna a ela)
+- [x] A data segue a regra do Card 02 (abre em hoje se o app estava fechado)
+- [x] A escolha das 3 categorias é uma função pura testada (empate: a que foi usada mais recentemente; sem histórico: as 3 primeiras da ordem das categorias)
 
 **Como fazer (sugestão):** atalhos com `expo-quick-actions` e widget com `react-native-android-widget` (ambos com config plugin do Expo; o `expo-widgets` é só iOS). Testar no APK gerado com `eas build -p android --profile preview`.
 

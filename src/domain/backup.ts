@@ -33,6 +33,11 @@ export type Backup = {
   /** Migrações aplicadas no aparelho de origem. */
   migrations: string[];
   tables: Record<BackupTable, BackupRow[]>;
+  /**
+   * Preferências do app (`app_settings`). Ausente em backups antigos: aí as
+   * preferências deste celular ficam como estão.
+   */
+  settings?: Record<string, string>;
 };
 
 export type BackupSummary = {
@@ -114,6 +119,14 @@ export function parseBackup(
     }
     tables[table] = rows as BackupRow[];
   }
+  let settings: Record<string, string> | undefined;
+  if (raw.settings !== undefined) {
+    if (typeof raw.settings !== 'object' || raw.settings === null || Array.isArray(raw.settings)
+      || !Object.values(raw.settings as Record<string, unknown>).every((value) => typeof value === 'string')) {
+      return { ok: false, error: 'Backup corrompido: as preferências não estão no formato esperado.' };
+    }
+    settings = raw.settings as Record<string, string>;
+  }
   return {
     ok: true,
     backup: {
@@ -122,6 +135,7 @@ export function parseBackup(
       exportedAt: typeof raw.exportedAt === 'string' ? raw.exportedAt : '',
       migrations,
       tables,
+      ...(settings ? { settings } : {}),
     },
   };
 }
