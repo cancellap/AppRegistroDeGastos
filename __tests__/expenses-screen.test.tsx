@@ -143,7 +143,11 @@ describe('aba Gastos', () => {
     ]);
 
     const screen = await renderLoaded();
-    const renderedText = JSON.stringify(screen.toJSON());
+    // Só o texto visível, na ordem da tela (sem as props da lista virtualizada).
+    const renderedText = screen
+      .getAllByText(/./)
+      .map((node) => [node.props.children].flat().join(''))
+      .join('|');
 
     expect(renderedText.indexOf('23/10/2026')).toBeLessThan(renderedText.indexOf('22/10/2026'));
     expect(renderedText.indexOf('22/10/2026')).toBeLessThan(renderedText.indexOf('30/09/2026'));
