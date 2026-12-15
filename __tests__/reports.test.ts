@@ -21,7 +21,7 @@ describe('consulta do resumo mensal', () => {
         {
           categoryId: 3,
           categoryName: 'Antiga',
-          categoryArchived: 1,
+          categoryArchived: true,
           totalCents: 2500,
         },
       ],
@@ -81,7 +81,7 @@ describe('consulta do resumo mensal', () => {
           {
             categoryId: 4,
             categoryName: 'Antiga',
-            categoryArchived: 1,
+            categoryArchived: true,
             totalCents: 300,
           },
         ],

@@ -7,7 +7,7 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
-    ignores: ['dist/*', 'coverage/*'],
+    ignores: ['dist/*', 'coverage/*', '.expo/*'],
   },
   {
     // jest.mock é içado para o topo do arquivo: dentro dele só dá para usar

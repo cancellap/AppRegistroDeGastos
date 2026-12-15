@@ -56,7 +56,7 @@ const netflix: RecurringExpense = {
   categoryName: 'Mensalidades',
   icon: 'tag',
   color: '#6B7280',
-  categoryArchived: 0,
+  categoryArchived: false,
   day: 31,
   startMonth: '2026-12',
   status: 'active',

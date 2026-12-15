@@ -118,28 +118,46 @@ export function calculateMonthSummary(
   };
 }
 
-const MONTH_TITLES = [
-  'Janeiro',
-  'Fevereiro',
-  'Março',
-  'Abril',
-  'Maio',
-  'Junho',
-  'Julho',
-  'Agosto',
-  'Setembro',
-  'Outubro',
-  'Novembro',
-  'Dezembro',
-];
+/** Nomes dos meses em minúsculas, de janeiro (índice 0) a dezembro. */
+export const MONTH_NAMES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+] as const;
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "2026-11" → "novembro". */
+export function monthName(month: string): string {
+  return MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? month;
+}
 
 /** "2026-11" → "Novembro 2026". */
 export function monthTitle(month: string): string {
-  const [year, monthNumber] = month.split('-');
-  return `${MONTH_TITLES[Number(monthNumber) - 1]} ${year}`;
+  return `${capitalize(monthName(month))} ${month.slice(0, 4)}`;
 }
 
-/** Soma meses a um AAAA-MM, sem passar por fuso horário. */
+/** "2026-11" → "novembro de 2026". */
+export function monthLabel(month: string): string {
+  return `${monthName(month)} de ${month.slice(0, 4)}`;
+}
+
+/** "2026-11" → "Novembro de 2026". */
+export function monthLongTitle(month: string): string {
+  return capitalize(monthLabel(month));
+}
+
 export function shiftMonthString(month: string, offset: number): string {
   const [year, monthNumber] = month.split('-').map(Number);
   const index = year * 12 + (monthNumber - 1) + offset;

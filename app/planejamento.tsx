@@ -17,10 +17,11 @@ import {
 } from '@/db';
 import { localDateString } from '@/domain/date';
 import { formatCentsForInput, parseCents } from '@/domain/money';
+import { monthLongTitle } from '@/domain/month';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
-import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
 import { showToast } from '@/feedback/toast';
@@ -28,33 +29,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { reportError } from '@/feedback/error-log';
 
-const MONTH_NAMES = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-];
-
-function monthTitle(month: string): string {
-  const name = MONTH_NAMES[Number(month.slice(5, 7)) - 1];
-  if (!name) return month;
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${month.slice(0, 4)}`;
-}
-
 export default function PlanningScreen() {
   const db = useSQLiteContext();
   const { month: monthParam } = useLocalSearchParams<{ month?: string }>();
   const month = typeof monthParam === 'string' ? monthParam : localDateString().slice(0, 7);
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
   const [plan, setPlan] = useState<MonthlyPlan | null>(null);
   const [categories, setCategories] = useState<ManagedCategory[]>([]);
   const [income, setIncome] = useState('');
@@ -116,7 +95,7 @@ export default function PlanningScreen() {
       await load();
       showToast(
         source
-          ? { message: `Renda e planejado copiados de ${monthTitle(source).toLowerCase()}` }
+          ? { message: `Renda e planejado copiados de ${monthLongTitle(source).toLowerCase()}` }
           : { type: 'info', message: 'Não há mês anterior para copiar' },
       );
     } catch (cause) {
@@ -188,7 +167,7 @@ export default function PlanningScreen() {
             <ThemedText type="title" style={styles.title}>
               Planejamento
             </ThemedText>
-            <ThemedText themeColor="textSecondary">{monthTitle(month)}</ThemedText>
+            <ThemedText themeColor="textSecondary">{monthLongTitle(month)}</ThemedText>
             <Pressable
               onPress={() => void copyPrevious()}
               disabled={saving}

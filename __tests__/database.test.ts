@@ -335,7 +335,7 @@ describe('migração numérica da aparência em SQLite real', () => {
           id: 1,
           categoryId: 1,
           categoryName: 'Alimentação',
-          categoryArchived: 1,
+          categoryArchived: true,
           valueCents: 1234,
         }),
       ]);
@@ -542,8 +542,13 @@ describe('migração numérica da aparência em SQLite real', () => {
         month: '2028-02',
         totalCents: 10 + 20 + 1234,
         categories: [
-          { categoryId: 2, categoryName: 'Transporte', categoryArchived: 0, totalCents: 1234 },
-          { categoryId: 1, categoryName: 'Alimentação', categoryArchived: 1, totalCents: 10 + 20 },
+          { categoryId: 2, categoryName: 'Transporte', categoryArchived: false, totalCents: 1234 },
+          {
+            categoryId: 1,
+            categoryName: 'Alimentação',
+            categoryArchived: true,
+            totalCents: 10 + 20,
+          },
         ],
       });
     });

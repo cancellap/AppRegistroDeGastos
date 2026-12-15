@@ -13,7 +13,8 @@ import {
 } from '@/db';
 
 const mockPush = jest.fn();
-let mockFocusEffect: (() => void | (() => void)) | null = null;
+/** Efeitos de foco montados agora, para simular voltar para a tela. */
+const mockFocusEffects = new Set<() => void | (() => void)>();
 
 let mockMonthParams: { mes?: string } = {};
 jest.mock('expo-router', () => {
@@ -22,8 +23,14 @@ jest.mock('expo-router', () => {
     useRouter: () => ({ push: mockPush }),
     useLocalSearchParams: () => mockMonthParams,
     useFocusEffect: (effect: () => void | (() => void)) => {
-      mockFocusEffect = effect;
-      mockReact.useEffect(() => effect(), [effect]);
+      mockReact.useEffect(() => {
+        mockFocusEffects.add(effect);
+        const cleanup = effect();
+        return () => {
+          mockFocusEffects.delete(effect);
+          cleanup?.();
+        };
+      }, [effect]);
     },
   };
 });
@@ -129,7 +136,7 @@ describe('tela Mês', () => {
         }),
     );
     await act(async () => {
-      mockFocusEffect?.();
+      mockFocusEffects.forEach((effect) => effect());
       await Promise.resolve();
     });
 
@@ -152,7 +159,7 @@ describe('tela Mês', () => {
         description: 'Uber',
         categoryId: 1,
         categoryName: 'Transporte',
-        categoryArchived: 0,
+        categoryArchived: false,
       },
       {
         id: 1,
@@ -161,7 +168,7 @@ describe('tela Mês', () => {
         description: null,
         categoryId: 1,
         categoryName: 'Alimentação',
-        categoryArchived: 0,
+        categoryArchived: false,
       },
     ]);
 
@@ -203,7 +210,9 @@ describe('tela Mês', () => {
     jest.mocked(getMonthlyReport).mockResolvedValue({
       month: '2027-01',
       totalCents: 1254,
-      categories: [{ categoryId: 2, categoryName: 'Treco', categoryArchived: 1, totalCents: 1254 }],
+      categories: [
+        { categoryId: 2, categoryName: 'Treco', categoryArchived: true, totalCents: 1254 },
+      ],
     });
     jest.mocked(getOrCreateMonth).mockResolvedValue({
       month: '2027-01',
@@ -249,8 +258,8 @@ describe('tela Mês', () => {
       month: '2027-01',
       totalCents: 50000,
       categories: [
-        { categoryId: 1, categoryName: 'Lazer', categoryArchived: 0, totalCents: 40000 },
-        { categoryId: 2, categoryName: 'Transporte', categoryArchived: 0, totalCents: 10000 },
+        { categoryId: 1, categoryName: 'Lazer', categoryArchived: false, totalCents: 40000 },
+        { categoryId: 2, categoryName: 'Transporte', categoryArchived: false, totalCents: 10000 },
       ],
     });
     jest.mocked(getOrCreateMonth).mockResolvedValue({

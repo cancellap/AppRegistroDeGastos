@@ -15,6 +15,7 @@ import * as debtsMigration from './migrations/013_debts';
 import * as investmentsMigration from './migrations/014_investments';
 import * as repairRecurringOccurrencesMigration from './migrations/015_repair_recurring_occurrences';
 import * as appSettingsMigration from './migrations/016_app_settings';
+import { runInTransaction } from './transaction';
 
 const MIGRATIONS = [
   initialMigration,
@@ -53,7 +54,7 @@ export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   for (const migration of MIGRATIONS) {
     if (appliedNames.has(migration.name)) continue;
 
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       await migration.up(db);
       await db.runAsync('INSERT INTO schema_migrations (name) VALUES (?)', migration.name);
     });

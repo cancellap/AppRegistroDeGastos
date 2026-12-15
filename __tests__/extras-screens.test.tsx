@@ -50,7 +50,15 @@ function tx(
   description: string | null,
   categoryName: string,
 ) {
-  return { id, valueCents, date, description, categoryId: id, categoryName, categoryArchived: 0 };
+  return {
+    id,
+    valueCents,
+    date,
+    description,
+    categoryId: id,
+    categoryName,
+    categoryArchived: false,
+  };
 }
 
 afterEach(async () => {
@@ -104,8 +112,8 @@ describe('gráficos', () => {
       month: '2026-12',
       totalCents: 100000,
       categories: [
-        { categoryId: 1, categoryName: 'Mercado', categoryArchived: 0, totalCents: 75000 },
-        { categoryId: 2, categoryName: 'Lazer', categoryArchived: 0, totalCents: 25000 },
+        { categoryId: 1, categoryName: 'Mercado', categoryArchived: false, totalCents: 75000 },
+        { categoryId: 2, categoryName: 'Lazer', categoryArchived: false, totalCents: 25000 },
       ],
     });
     jest.mocked(getSpendingHistory).mockResolvedValue([

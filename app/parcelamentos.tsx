@@ -13,15 +13,8 @@ import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import {
-  Colors,
-  FontFamily,
-  MaxContentWidth,
-  Radius,
-  ScreenPadding,
-  Spacing,
-} from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { reportError } from '@/feedback/error-log';
 
 function planName(plan: InstallmentPlan): string {
@@ -46,8 +39,7 @@ function statusLine(plan: InstallmentPlan): string {
 export default function InstallmentsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
   const [plans, setPlans] = useState<InstallmentPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);

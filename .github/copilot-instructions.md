@@ -21,7 +21,8 @@ App pessoal de controle de gastos, reflexo da planilha do dono. Funciona offline
 app/                    telas (Expo Router)
 src/db/                 acesso ao SQLite; migrações em src/db/migrations
 src/domain/             regras e cálculos puros (sem React, sem SQL)
-src/components/         componentes; os compartilhados ficam em src/components/ui
+src/components/         componentes; compartilhados em ui/, os de uma tela numa pasta dela (month/, expenses/)
+src/hooks/              hooks (tema, carregamento da aba Mês, animações)
 src/constants/theme.ts  cores (claro e escuro), fontes, espaços e raios
 src/feedback/           avisos (toast), vibração e registro de erros
 __tests__/              testes
@@ -39,7 +40,12 @@ docs/                   roteiro (cards-pivot-app-gastos.md) e registro (progress
 ## Regras de código
 
 - Cálculo e regra de negócio em `src/domain/`, testável sem rodar o app.
+- Tela é só montagem: carregar dados vai para um hook, pedaços com mais de ~80 linhas viram componente. Evite telas com mais de ~400 linhas.
+- Listas que crescem com o uso (gastos, movimentos) usam `FlatList`/`SectionList`, não `ScrollView` + `map`.
+- Nomes de mês vêm de `src/domain/month.ts` (`monthName`, `monthTitle`, `monthLabel`, `monthLongTitle`).
 - SQL só em `src/db/`, nunca nas telas.
+- Transação sempre com `runInTransaction(db, ...)` (`src/db/transaction.ts`), nunca `db.withTransactionAsync` direto, e nunca uma dentro da outra.
+- Sim/não do banco (0/1) vira `boolean` na saída de `src/db/` (ex.: `withArchivedFlag`), as telas não veem 0/1.
 - Todo `catch` que mostra mensagem amigável também chama `reportError('Tela: ação', erro)` (`src/feedback/error-log.ts`), para o motivo real aparecer em Planilha e backup.
 - Use os componentes de `src/components/ui` e as cores de `useTheme()` em vez de cores fixas.
 - Testes que dependem de "hoje" fixam o relógio (`jest.useFakeTimers({ now, advanceTimers: true })`).

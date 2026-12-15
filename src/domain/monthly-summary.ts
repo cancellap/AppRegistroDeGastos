@@ -3,32 +3,9 @@
  * dos totais do mês resumido e do anterior. Função pura, sem banco.
  */
 import { formatCents } from './money';
-import { shiftMonthString } from './month';
+import { capitalize, monthName, shiftMonthString } from './month';
 
 export const SUMMARY_BUSINESS_DAY = 5;
-
-const MONTH_NAMES = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-];
-
-export function monthName(month: string): string {
-  return MONTH_NAMES[Number(month.slice(5, 7)) - 1];
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 /** R$ sem centavos quando redondo, para caber na notificação. */
 function money(cents: number): string {
