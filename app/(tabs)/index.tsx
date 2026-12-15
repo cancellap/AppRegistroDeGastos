@@ -36,6 +36,7 @@ import {
 import { budgetAlerts, donutSlices } from "@/../src/domain/insights";
 import { getReminder, reminderSupported } from "@/../src/notifications/reminder";
 import { formatTime } from "@/../src/notifications/time";
+import { useAppLockStore } from "@/../src/stores/app-lock";
 import type { SymbolViewProps } from "expo-symbols";
 
 import { AppIcon } from "@/components/app-icon";
@@ -110,6 +111,7 @@ export default function MonthScreen() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === "dark" ? "dark" : "light"];
   const [month, setMonth] = useState(() => localDateString().slice(0, 7));
+  const lockEnabled = useAppLockStore((state) => state.enabled);
   // Tocar no resumo do mês (Card 12) abre a aba já no mês resumido.
   const { mes: monthParam } = useLocalSearchParams<{ mes?: string }>();
   const [appliedMonthParam, setAppliedMonthParam] = useState<string | undefined>(undefined);
@@ -964,6 +966,39 @@ export default function MonthScreen() {
                 </Pressable>
               ) : null}
 
+              {Platform.OS !== "web" ? (
+                <Pressable
+                  onPress={() => router.push("/seguranca" as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={lockEnabled ? "Segurança. Bloqueio com digital ligado" : "Segurança. Bloqueio com digital desligado"}
+                  style={({ pressed }) => [
+                    styles.dataLink,
+                    reminderSupported && styles.dataLinkFollowing,
+                    { backgroundColor: colors.backgroundElement },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View style={[styles.dataLinkIcon, { backgroundColor: colors.dataSoft }]}>
+                    <AppIcon
+                      name={{ ios: "lock", android: "lock", web: "lock" }}
+                      color={colors.data}
+                      size={20}
+                    />
+                  </View>
+                  <View style={styles.dataLinkText}>
+                    <ThemedText type="smallBold">Segurança</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {lockEnabled ? "Bloqueio com digital ligado" : "Bloqueio com digital desligado"}
+                    </ThemedText>
+                  </View>
+                  <AppIcon
+                    name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                    color={colors.textSecondary}
+                    size={18}
+                  />
+                </Pressable>
+              ) : null}
+
               {Platform.OS === "android" ? (
                 <Pressable
                   onPress={() => router.push("/widget" as never)}
@@ -971,7 +1006,7 @@ export default function MonthScreen() {
                   accessibilityLabel="Widget e atalhos"
                   style={({ pressed }) => [
                     styles.dataLink,
-                    reminderSupported && styles.dataLinkFollowing,
+                    styles.dataLinkFollowing,
                     { backgroundColor: colors.backgroundElement },
                     pressed && styles.pressed,
                   ]}
@@ -1003,7 +1038,7 @@ export default function MonthScreen() {
                 accessibilityLabel="Importar da planilha e fazer backup"
                 style={({ pressed }) => [
                   styles.dataLink,
-                  (reminderSupported || Platform.OS === "android") && styles.dataLinkFollowing,
+                  (reminderSupported || Platform.OS !== "web") && styles.dataLinkFollowing,
                   { backgroundColor: colors.backgroundElement },
                   pressed && styles.pressed,
                 ]}

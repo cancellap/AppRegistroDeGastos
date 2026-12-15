@@ -78,6 +78,12 @@
             }
           ]
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use o Face ID para desbloquear seus gastos."
+        }
       ]
     ],
     "experiments": {

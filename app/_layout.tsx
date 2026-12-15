@@ -32,6 +32,10 @@ import {
 } from "@/../src/notifications/reminder";
 import { useMonthlySummaryTap } from "@/../src/notifications/monthly-summary";
 import { useQuickActionTap } from "@/../src/quick-launch";
+import { getFlag, SETTINGS } from "@/../src/db/settings";
+import { biometricsSupported } from "@/../src/security/biometrics";
+import { useAppLockStore } from "@/../src/stores/app-lock";
+import { AppLockGate } from "@/components/app-lock-gate";
 import { OpeningSplash } from "@/components/opening-splash";
 import { AppSync } from "@/components/app-sync";
 import { ToastHost } from "@/components/ui/toast-host";
@@ -67,6 +71,13 @@ export default function TabLayout() {
       const problems = await checkDatabaseSchema(db);
       for (const problem of problems) reportError("Banco de dados", problem);
       if (problems.length > 0) setDatabaseProblem(true);
+      // Bloqueio com digital (Card 13): ligado, o app já abre bloqueado.
+      try {
+        const lockOn = await getFlag(db, SETTINGS.appLockEnabled);
+        useAppLockStore.getState().start(lockOn && biometricsSupported);
+      } catch (error) {
+        reportError("Bloqueio: ler preferência", error);
+      }
     } catch (error) {
       // Sem isto o app fechava; assim ele abre e o motivo fica em Dados.
       reportError("Banco de dados: atualizar", error);
@@ -169,6 +180,8 @@ export default function TabLayout() {
         ready={databaseReady}
         reduceMotion={reduceMotion !== false}
       />
+      {/* Por cima de tudo, até da abertura: nada aparece antes da digital. */}
+      <AppLockGate />
     </ThemeProvider>
   );
 }

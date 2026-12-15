@@ -8,6 +8,8 @@ export const SETTINGS = {
   monthlySummaryEnabled: 'monthly_summary.enabled',
   /** Card 12: hora da notificação do resumo (0 a 23). Padrão: 9. */
   monthlySummaryHour: 'monthly_summary.hour',
+  /** Card 13: pedir a digital ao abrir o app. Padrão: desligado. */
+  appLockEnabled: 'lock.enabled',
 } as const;
 
 export type SettingKey = (typeof SETTINGS)[keyof typeof SETTINGS];
