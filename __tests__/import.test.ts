@@ -1,18 +1,18 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase } from '@/../src/db/schema';
+import { initializeDatabase } from '@/db/schema';
 import {
   getExpenseImportContext,
   getMovementImportContext,
   importExpenses,
   importMovements,
   rowsToImport,
-} from '@/../src/db/import';
-import { getMonth } from '@/../src/db/months';
-import { getMonthSummary } from '@/../src/db/reports';
-import { getInvestments } from '@/../src/db/investments';
-import { insertTransaction } from '@/../src/db/transactions';
+} from '@/db/import';
+import { getMonth } from '@/db/months';
+import { getMonthSummary } from '@/db/reports';
+import { getInvestments } from '@/db/investments';
+import { insertTransaction } from '@/db/transactions';
 import {
   parseDelimited,
   parseImportDate,
@@ -20,7 +20,7 @@ import {
   parseMovementKind,
   previewExpenses,
   previewMovements,
-} from '@/../src/domain/import';
+} from '@/domain/import';
 
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');

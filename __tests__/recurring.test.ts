@@ -1,9 +1,9 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase } from '@/../src/db/schema';
-import { archiveCategory, restoreCategory } from '@/../src/db/categories';
-import { getMonth } from '@/../src/db/months';
+import { initializeDatabase } from '@/db/schema';
+import { archiveCategory, restoreCategory } from '@/db/categories';
+import { getMonth } from '@/db/months';
 import {
   applyRecurringExpenses,
   endRecurringExpense,
@@ -12,14 +12,14 @@ import {
   pauseRecurringExpense,
   resumeRecurringExpense,
   updateRecurringExpense,
-} from '@/../src/db/recurring';
+} from '@/db/recurring';
 import {
   deleteTransaction,
   getTransactions,
   insertTransaction,
   updateTransaction,
-} from '@/../src/db/transactions';
-import { daysInMonth, monthsBetween, nextMonth, occurrenceDate } from '@/../src/domain/recurrence';
+} from '@/db/transactions';
+import { daysInMonth, monthsBetween, nextMonth, occurrenceDate } from '@/domain/recurrence';
 
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');

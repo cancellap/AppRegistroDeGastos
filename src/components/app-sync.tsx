@@ -2,8 +2,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { syncMonthlySummarySafely } from '@/../src/notifications/monthly-summary';
-import { refreshQuickLaunch } from '@/../src/quick-launch';
+import { syncMonthlySummarySafely } from '@/notifications/monthly-summary';
+import { refreshQuickLaunch } from '@/quick-launch';
 
 /**
  * Mantém em dia o que vive fora do app: atalhos do ícone e widget (Card 11)

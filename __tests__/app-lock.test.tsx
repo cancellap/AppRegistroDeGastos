@@ -4,17 +4,17 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { getOrCreateMonth } from '@/../src/db/months';
-import { getQuickLaunchData } from '@/../src/db/quick-launch';
-import { initializeDatabase } from '@/../src/db/schema';
-import { getFlag, setFlag, SETTINGS } from '@/../src/db/settings';
-import { LOCK_GRACE_MS, shouldLockOnReturn } from '@/../src/domain/app-lock';
-import { changeAppLock, prepareRestoredSettings } from '@/../src/security/app-lock';
-import { authenticate, getBiometricStatus } from '@/../src/security/biometrics';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+import { getOrCreateMonth } from '@/db/months';
+import { getQuickLaunchData } from '@/db/quick-launch';
+import { initializeDatabase } from '@/db/schema';
+import { getFlag, setFlag, SETTINGS } from '@/db/settings';
+import { LOCK_GRACE_MS, shouldLockOnReturn } from '@/domain/app-lock';
+import { changeAppLock, prepareRestoredSettings } from '@/security/app-lock';
+import { authenticate, getBiometricStatus } from '@/security/biometrics';
+import { useAppLockStore } from '@/stores/app-lock';
 import { AppLockGate } from '@/components/app-lock-gate';
 
-jest.mock('@/../src/security/biometrics', () => ({
+jest.mock('@/security/biometrics', () => ({
   biometricsSupported: true,
   getBiometricStatus: jest.fn(async () => 'ok'),
   authenticate: jest.fn(async () => true),

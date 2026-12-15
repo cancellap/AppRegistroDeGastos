@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor, within } from '@testing-library/react-native';
-import HomeScreen from '@/lancamento';
-import { getActiveCategories, getLastCategoryId } from '@/../src/db';
+import HomeScreen from '@/app/lancamento';
+import { getActiveCategories, getLastCategoryId } from '@/db';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 
@@ -8,7 +8,7 @@ let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useLocalSearchParams: () => mockSearchParams,
 }));
@@ -21,7 +21,7 @@ jest.mock('expo-symbols', () => ({
   },
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   getActiveCategories: jest.fn(),
   getLastCategoryId: jest.fn(),
   insertTransaction: jest.fn(),

@@ -3,25 +3,25 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import * as Notifications from 'expo-notifications';
 
-import { createCategory, setCategorySavings } from '@/../src/db/categories';
-import { getOrCreateMonth, setMonthlyBudget } from '@/../src/db/months';
-import { getMonthlySummaryInput } from '@/../src/db/monthly-summary';
-import { initializeDatabase } from '@/../src/db/schema';
-import { insertTransaction } from '@/../src/db/transactions';
+import { createCategory, setCategorySavings } from '@/db/categories';
+import { getOrCreateMonth, setMonthlyBudget } from '@/db/months';
+import { getMonthlySummaryInput } from '@/db/monthly-summary';
+import { initializeDatabase } from '@/db/schema';
+import { insertTransaction } from '@/db/transactions';
 import {
   easterSunday,
   isBusinessDay,
   nationalHolidays,
   nthBusinessDay,
-} from '@/../src/domain/business-days';
+} from '@/domain/business-days';
 import {
   buildMonthlySummary,
   pendingSummary,
   percentChange,
   planSummaryNotifications,
   type MonthlySummaryInput,
-} from '@/../src/domain/monthly-summary';
-import { setSummarySettings, syncMonthlySummary } from '@/../src/notifications/monthly-summary';
+} from '@/domain/monthly-summary';
+import { setSummarySettings, syncMonthlySummary } from '@/notifications/monthly-summary';
 
 const mockNotifications = Notifications as unknown as typeof Notifications & {
   __reset: (options?: { granted?: boolean }) => void;

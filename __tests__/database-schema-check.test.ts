@@ -2,8 +2,8 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { initializeDatabase } from '@/../src/db/schema';
-import { checkDatabaseSchema, EXPECTED_SCHEMA } from '@/../src/db/schema-check';
+import { initializeDatabase } from '@/db/schema';
+import { checkDatabaseSchema, EXPECTED_SCHEMA } from '@/db/schema-check';
 
 /** Adaptador mínimo da API assíncrona do Expo para um SQLite real em memória. */
 function memoryDatabase() {

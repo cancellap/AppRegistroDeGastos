@@ -2,9 +2,9 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { AppState } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 
-import HomeScreen from '@/lancamento';
-import { useLaunchDateStore } from '@/../src/stores/launch-date';
-import { successHaptic } from '@/../src/feedback/haptics';
+import HomeScreen from '@/app/lancamento';
+import { useLaunchDateStore } from '@/stores/launch-date';
+import { successHaptic } from '@/feedback/haptics';
 import { WithToast } from '../test-utils/with-toast';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
@@ -34,16 +34,13 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
   };
 });
 
-jest.mock('@/../src/feedback/haptics', () => ({
-  successHaptic: jest.fn(),
-  errorHaptic: jest.fn(),
-}));
+jest.mock('@/feedback/haptics', () => ({ successHaptic: jest.fn(), errorHaptic: jest.fn() }));
 
 let mockSearchParams: { month?: string; categoria?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useLocalSearchParams: () => mockSearchParams,
 }));

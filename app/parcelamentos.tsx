@@ -4,12 +4,12 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { cancelInstallmentPlan, getInstallmentPlans, type InstallmentPlan } from '@/../src/db';
-import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
-import { formatCents } from '@/../src/domain/money';
+import { cancelInstallmentPlan, getInstallmentPlans, type InstallmentPlan } from '@/db';
+import { formatDateForDisplay, localDateString } from '@/domain/date';
+import { formatCents } from '@/domain/money';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
-import { showToast } from '@/../src/feedback/toast';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -22,7 +22,7 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 function planName(plan: InstallmentPlan): string {
   return plan.description || plan.categoryName;

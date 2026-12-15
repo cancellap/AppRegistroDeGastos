@@ -1,14 +1,14 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase } from '@/../src/db/schema';
-import * as initial from '@/../src/db/migrations/001_initial';
-import * as appearance from '@/../src/db/migrations/003_category_appearance';
-import * as categoryOrder from '@/../src/db/migrations/004_category_order';
-import * as minhaPlanilha from '@/../src/db/migrations/009_minha_planilha_categories';
-import { archiveCategory, getActiveCategories, getCategories } from '@/../src/db/categories';
-import { insertTransaction } from '@/../src/db/transactions';
-import { setMonthlyBudget } from '@/../src/db/months';
+import { initializeDatabase } from '@/db/schema';
+import * as initial from '@/db/migrations/001_initial';
+import * as appearance from '@/db/migrations/003_category_appearance';
+import * as categoryOrder from '@/db/migrations/004_category_order';
+import * as minhaPlanilha from '@/db/migrations/009_minha_planilha_categories';
+import { archiveCategory, getActiveCategories, getCategories } from '@/db/categories';
+import { insertTransaction } from '@/db/transactions';
+import { setMonthlyBudget } from '@/db/months';
 import { isCategoryAppearance } from '@/constants/category-appearance';
 
 class MemorySQLite {

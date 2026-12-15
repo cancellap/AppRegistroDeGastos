@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase } from '@/../src/db/schema';
+import { initializeDatabase } from '@/db/schema';
 import {
   archiveInvestment,
   createInvestment,
@@ -14,8 +14,8 @@ import {
   renameInvestment,
   restoreInvestment,
   updateMovement,
-} from '@/../src/db/investments';
-import { getMonthSummary } from '@/../src/db/reports';
+} from '@/db/investments';
+import { getMonthSummary } from '@/db/reports';
 import {
   comparisonBar,
   formatPercent,
@@ -23,7 +23,7 @@ import {
   latestValuation,
   summarizeInvestment,
   summarizePortfolio,
-} from '@/../src/domain/investments';
+} from '@/domain/investments';
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');
   readonly db = this as unknown as SQLiteDatabase;

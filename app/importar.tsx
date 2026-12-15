@@ -12,8 +12,8 @@ import {
   rowsToImport,
   type ExpenseImportContext,
   type MovementImportContext,
-} from '@/../src/db';
-import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
+} from '@/db';
+import { formatDateForDisplay, localDateString } from '@/domain/date';
 import {
   previewExpenses,
   previewMovements,
@@ -21,14 +21,14 @@ import {
   type ExpenseRow,
   type ImportPreview,
   type MovementRow,
-} from '@/../src/domain/import';
-import type { MovementKind } from '@/../src/domain/investments';
-import { monthTitle, shiftMonthString } from '@/../src/domain/month';
-import { formatCents } from '@/../src/domain/money';
-import { pickTextFile } from '@/../src/files/data-files';
+} from '@/domain/import';
+import type { MovementKind } from '@/domain/investments';
+import { monthTitle, shiftMonthString } from '@/domain/month';
+import { formatCents } from '@/domain/money';
+import { pickTextFile } from '@/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
-import { showToast } from '@/../src/feedback/toast';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button, IconButton } from '@/components/ui/button';
@@ -45,7 +45,7 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 type Kind = 'gastos' | 'movimentos';
 /** Movimentos: colunas Valor + Mês da aba Poupança, ou CSV completo. */

@@ -25,25 +25,16 @@ import {
   insertTransaction,
   type Category,
   type DescriptionSuggestion,
-} from '@/../src/db';
-import { formatDateForDisplay, localDateString, shiftDateString } from '@/../src/domain/date';
-import {
-  MAX_INSTALLMENTS,
-  MIN_INSTALLMENTS,
-  installmentPreview,
-} from '@/../src/domain/installments';
-import { isValidMonthString, monthFromDate } from '@/../src/domain/month';
-import { alertAfterSave } from '@/../src/domain/insights';
-import {
-  formatCents,
-  formatMoneyInputDisplay,
-  isPositiveCents,
-  parseCents,
-} from '@/../src/domain/money';
-import { showToast } from '@/../src/feedback/toast';
-import { parseCategoryParam } from '@/../src/domain/quick-launch';
-import { refreshQuickLaunch } from '@/../src/quick-launch';
-import { nextMonth, occurrenceDate } from '@/../src/domain/recurrence';
+} from '@/db';
+import { formatDateForDisplay, localDateString, shiftDateString } from '@/domain/date';
+import { MAX_INSTALLMENTS, MIN_INSTALLMENTS, installmentPreview } from '@/domain/installments';
+import { isValidMonthString, monthFromDate } from '@/domain/month';
+import { alertAfterSave } from '@/domain/insights';
+import { formatCents, formatMoneyInputDisplay, isPositiveCents, parseCents } from '@/domain/money';
+import { showToast } from '@/feedback/toast';
+import { parseCategoryParam } from '@/domain/quick-launch';
+import { refreshQuickLaunch } from '@/quick-launch';
+import { nextMonth, occurrenceDate } from '@/domain/recurrence';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
@@ -62,8 +53,8 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useLaunchDateStore } from '@/../src/stores/launch-date';
-import { reportError } from '@/../src/feedback/error-log';
+import { useLaunchDateStore } from '@/stores/launch-date';
+import { reportError } from '@/feedback/error-log';
 
 const QUICK_COUNTS = [2, 3, 6, 10, 12];
 

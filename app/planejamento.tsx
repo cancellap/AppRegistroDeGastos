@@ -14,19 +14,19 @@ import {
   updateMonthlyIncome,
   type ManagedCategory,
   type MonthlyPlan,
-} from '@/../src/db';
-import { localDateString } from '@/../src/domain/date';
-import { formatCentsForInput, parseCents } from '@/../src/domain/money';
+} from '@/db';
+import { localDateString } from '@/domain/date';
+import { formatCentsForInput, parseCents } from '@/domain/money';
 import { fieldStyles } from '@/components/ui/field-styles';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
-import { showToast } from '@/../src/feedback/toast';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const MONTH_NAMES = [
   'janeiro',

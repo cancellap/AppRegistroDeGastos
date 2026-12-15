@@ -23,20 +23,20 @@ import {
   getTransactionsForMonth,
   type MonthlyPlan,
   type Transaction,
-} from '@/../src/db';
-import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
-import { formatCents } from '@/../src/domain/money';
+} from '@/db';
+import { formatDateForDisplay, localDateString } from '@/domain/date';
+import { formatCents } from '@/domain/money';
 import {
   calculateMonthSummary,
   isValidMonthString,
   monthFromDate,
   type MonthCategorySummaryInput,
   type MonthSummary,
-} from '@/../src/domain/month';
-import { budgetAlerts, donutSlices } from '@/../src/domain/insights';
-import { getReminder, reminderSupported } from '@/../src/notifications/reminder';
-import { formatTime } from '@/../src/notifications/time';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+} from '@/domain/month';
+import { budgetAlerts, donutSlices } from '@/domain/insights';
+import { getReminder, reminderSupported } from '@/notifications/reminder';
+import { formatTime } from '@/notifications/time';
+import { useAppLockStore } from '@/stores/app-lock';
 import type { SymbolViewProps } from 'expo-symbols';
 
 import { AppIcon } from '@/components/app-icon';
@@ -52,7 +52,7 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const MONTH_NAMES = [
   'janeiro',

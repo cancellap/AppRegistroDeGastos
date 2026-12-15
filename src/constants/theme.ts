@@ -3,7 +3,7 @@
  * As telas devem usar só estes valores, nunca cores ou tamanhos soltos.
  */
 
-import '@/global.css';
+import '@/app/global.css';
 
 import { Platform } from 'react-native';
 

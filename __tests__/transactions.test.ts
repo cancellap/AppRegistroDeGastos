@@ -4,7 +4,7 @@ import {
   getTransactions,
   insertTransaction,
   updateTransaction,
-} from '@/../src/db/transactions';
+} from '@/db/transactions';
 
 describe('persistência de gastos', () => {
   it('insere centavos, categoria e data como parâmetros', async () => {

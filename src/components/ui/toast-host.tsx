@@ -15,7 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
-import { hideToast, pressToastAction, useToastStore, type Toast } from '@/../src/feedback/toast';
+import { hideToast, pressToastAction, useToastStore, type Toast } from '@/feedback/toast';
 
 const useNativeDriver = Platform.OS !== 'web';
 

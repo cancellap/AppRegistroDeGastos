@@ -3,22 +3,22 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { ReactElement } from 'react';
 
-import { exportBackup, restoreBackup } from '@/../src/db/backup';
-import { createCategory, archiveCategory, setCategorySavings } from '@/../src/db/categories';
-import { getOrCreateMonth, setMonthlyBudget, updateMonthlyIncome } from '@/../src/db/months';
-import { getFreeToSpend, getQuickCategories, getQuickLaunchData } from '@/../src/db/quick-launch';
-import { initializeDatabase, MIGRATION_NAMES } from '@/../src/db/schema';
-import { getFlag, setFlag, SETTINGS } from '@/../src/db/settings';
-import { insertTransaction } from '@/../src/db/transactions';
-import { parseBackup } from '@/../src/domain/backup';
+import { exportBackup, restoreBackup } from '@/db/backup';
+import { createCategory, archiveCategory, setCategorySavings } from '@/db/categories';
+import { getOrCreateMonth, setMonthlyBudget, updateMonthlyIncome } from '@/db/months';
+import { getFreeToSpend, getQuickCategories, getQuickLaunchData } from '@/db/quick-launch';
+import { initializeDatabase, MIGRATION_NAMES } from '@/db/schema';
+import { getFlag, setFlag, SETTINGS } from '@/db/settings';
+import { insertTransaction } from '@/db/transactions';
+import { parseBackup } from '@/domain/backup';
 import {
   launchHref,
   launchUri,
   parseCategoryParam,
   pickQuickCategories,
-} from '@/../src/domain/quick-launch';
-import { shortcutItems } from '@/../src/quick-launch';
-import { QuickLaunchWidget } from '@/../src/widgets/quick-launch-widget';
+} from '@/domain/quick-launch';
+import { shortcutItems } from '@/quick-launch';
+import { QuickLaunchWidget } from '@/widgets/quick-launch-widget';
 
 function memoryDatabase() {
   const connection = new DatabaseSync(':memory:');

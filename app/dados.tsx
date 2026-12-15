@@ -5,26 +5,21 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { checkDatabaseSchema, exportBackup, MIGRATION_NAMES, restoreBackup } from '@/../src/db';
-import { prepareRestoredSettings, reloadAppLock } from '@/../src/security/app-lock';
+import { checkDatabaseSchema, exportBackup, MIGRATION_NAMES, restoreBackup } from '@/db';
+import { prepareRestoredSettings, reloadAppLock } from '@/security/app-lock';
 import {
   backupFileName,
   parseBackup,
   summarizeBackup,
   type Backup,
   type BackupSummary,
-} from '@/../src/domain/backup';
-import { formatDateForDisplay } from '@/../src/domain/date';
-import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
+} from '@/domain/backup';
+import { formatDateForDisplay } from '@/domain/date';
+import { pickTextFile, saveTextFile } from '@/files/data-files';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
-import {
-  clearErrorLog,
-  formatErrorLog,
-  reportError,
-  useErrorLogStore,
-} from '@/../src/feedback/error-log';
-import { showToast } from '@/../src/feedback/toast';
+import { clearErrorLog, formatErrorLog, reportError, useErrorLogStore } from '@/feedback/error-log';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import InvestmentsScreen from '@/(tabs)/investimentos';
-import InvestmentScreen from '@/investimento/[id]';
+import InvestmentsScreen from '@/app/(tabs)/investimentos';
+import InvestmentScreen from '@/app/investimento/[id]';
 import {
   archiveInvestment,
   createInvestment,
@@ -16,15 +16,15 @@ import {
   updateMovement,
   type Investment,
   type InvestmentDetail,
-} from '@/../src/db';
-import { summarizeInvestment } from '@/../src/domain/investments';
+} from '@/db';
+import { summarizeInvestment } from '@/domain/investments';
 import { WithToast } from '../test-utils/with-toast';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
   useLocalSearchParams: () => ({ id: '1' }),
@@ -47,7 +47,7 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
     );
   return { __esModule: true, default: MockDateTimePicker, DateTimePicker: MockDateTimePicker };
 });
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   archiveInvestment: jest.fn(),
   createInvestment: jest.fn(),
   deleteMovement: jest.fn(),
@@ -224,22 +224,20 @@ describe('painel de investimentos', () => {
       [{ kind: 'deposit', amountCents: 60000, date: '2026-12-01' }],
       [],
     );
-    jest
-      .mocked(getInvestments)
-      .mockResolvedValue([
-        { id: 2, name: 'Moedinha', archivedAt: null, summary: tiny },
-        caixinha,
-        { id: 4, name: 'Tesouro', archivedAt: null, summary: novo },
-        {
-          id: 3,
-          name: 'Ações',
-          archivedAt: '2026-12-01',
-          summary: summarizeInvestment(
-            [{ kind: 'deposit', amountCents: 999900, date: '2026-01-01' }],
-            [],
-          ),
-        },
-      ]);
+    jest.mocked(getInvestments).mockResolvedValue([
+      { id: 2, name: 'Moedinha', archivedAt: null, summary: tiny },
+      caixinha,
+      { id: 4, name: 'Tesouro', archivedAt: null, summary: novo },
+      {
+        id: 3,
+        name: 'Ações',
+        archivedAt: '2026-12-01',
+        summary: summarizeInvestment(
+          [{ kind: 'deposit', amountCents: 999900, date: '2026-01-01' }],
+          [],
+        ),
+      },
+    ]);
     const screen = await render(<InvestmentsScreen />, { wrapper: WithToast });
     await waitFor(() => expect(screen.getByText('Valor total')).toBeTruthy());
 

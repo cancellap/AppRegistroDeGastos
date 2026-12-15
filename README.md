@@ -34,6 +34,8 @@ Para instalar no celular sem loja, há um perfil de build `preview` (APK) em `ea
 npm test                # testes
 npx tsc --noEmit        # tipos
 npm run lint            # lint
+npm run format          # formata o código (Prettier)
+npm run check           # tudo que o CI confere
 ```
 
 ## Organização

@@ -1,14 +1,14 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import PlanningScreen from '@/planejamento';
+import PlanningScreen from '@/app/planejamento';
 import {
   copyPlanFromPreviousMonth,
   getCategories,
   getMonth,
   setMonthlyBudget,
   updateMonthlyIncome,
-} from '@/../src/db';
+} from '@/db';
 import { WithToast } from '../test-utils/with-toast';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
@@ -32,7 +32,7 @@ jest.mock('@/hooks/use-color-scheme', () => ({
   useColorScheme: () => 'light',
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   copyPlanFromPreviousMonth: jest.fn(),
   getCategories: jest.fn(),
   getMonth: jest.fn(),

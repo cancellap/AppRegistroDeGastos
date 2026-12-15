@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import QuickExpenseScreen from '@/lancamento';
-import InstallmentsScreen from '@/parcelamentos';
+import QuickExpenseScreen from '@/app/lancamento';
+import InstallmentsScreen from '@/app/parcelamentos';
 import {
   cancelInstallmentPlan,
   getActiveCategories,
@@ -12,8 +12,8 @@ import {
   insertTransaction,
   type Category,
   type InstallmentPlan,
-} from '@/../src/db';
-import { useLaunchDateStore } from '@/../src/stores/launch-date';
+} from '@/db';
+import { useLaunchDateStore } from '@/stores/launch-date';
 import { WithToast } from '../test-utils/with-toast';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
@@ -21,12 +21,12 @@ let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ push: jest.fn() }),
 }));
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   applyRecurringExpenses: jest.fn(),
   cancelInstallmentPlan: jest.fn(),
   getActiveCategories: jest.fn(),
@@ -195,21 +195,19 @@ describe('tela Parcelamentos', () => {
   });
 
   it('mostra o andamento e cancela com segundo toque', async () => {
-    jest
-      .mocked(getInstallmentPlans)
-      .mockResolvedValue([
-        tv,
-        {
-          ...tv,
-          id: 8,
-          description: 'Sofá',
-          status: 'cancelled',
-          paidCount: 2,
-          futureCount: 0,
-          futureCents: 0,
-          nextDate: null,
-        },
-      ]);
+    jest.mocked(getInstallmentPlans).mockResolvedValue([
+      tv,
+      {
+        ...tv,
+        id: 8,
+        description: 'Sofá',
+        status: 'cancelled',
+        paidCount: 2,
+        futureCount: 0,
+        futureCents: 0,
+        nextDate: null,
+      },
+    ]);
     jest.mocked(cancelInstallmentPlan).mockResolvedValue(7);
     const screen = await render(<InstallmentsScreen />, { wrapper: WithToast });
 

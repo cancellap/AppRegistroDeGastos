@@ -4,16 +4,11 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  getCategories,
-  getMonthlyReport,
-  getSpendingHistory,
-  type MonthHistoryPoint,
-} from '@/../src/db';
-import { localDateString } from '@/../src/domain/date';
-import { donutSlices, type DonutSlice } from '@/../src/domain/insights';
-import { formatCents } from '@/../src/domain/money';
-import { isValidMonthString, monthTitle, shiftMonthString } from '@/../src/domain/month';
+import { getCategories, getMonthlyReport, getSpendingHistory, type MonthHistoryPoint } from '@/db';
+import { localDateString } from '@/domain/date';
+import { donutSlices, type DonutSlice } from '@/domain/insights';
+import { formatCents } from '@/domain/money';
+import { isValidMonthString, monthTitle, shiftMonthString } from '@/domain/month';
 import { BackButton } from '@/components/back-button';
 import { Donut, sliceColor } from '@/components/charts/donut';
 import { MonthBars, shortMonth } from '@/components/charts/month-bars';
@@ -23,7 +18,7 @@ import { IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { MaxContentWidth, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const HISTORY_MONTHS = 6;
 

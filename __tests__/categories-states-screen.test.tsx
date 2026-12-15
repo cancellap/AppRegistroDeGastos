@@ -1,6 +1,6 @@
 import { cleanup, render, waitFor } from '@testing-library/react-native';
-import CategoriesScreen from '@/categorias';
-import { getCategories } from '@/../src/db';
+import CategoriesScreen from '@/app/categorias';
+import { getCategories } from '@/db';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 
@@ -9,7 +9,7 @@ jest.mock('react-native-reanimated', () => ({
   getUseOfValueInStyleWarning: () => 'Aviso de estilo inline do Reanimated.',
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   archiveCategory: jest.fn(),
   createCategory: jest.fn(),
   getCategories: jest.fn(),

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import PendingScreen from '@/(tabs)/pendencias';
+import PendingScreen from '@/app/(tabs)/pendencias';
 import {
   deleteDebt,
   getDebtPeople,
@@ -10,18 +10,18 @@ import {
   settleDebt,
   updateDebt,
   type Debt,
-} from '@/../src/db';
+} from '@/db';
 import { WithToast } from '../test-utils/with-toast';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useRouter: () => ({ push: mockPush }),
 }));
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   deleteDebt: jest.fn(),
   getDebtPeople: jest.fn(),
   getDebts: jest.fn(),

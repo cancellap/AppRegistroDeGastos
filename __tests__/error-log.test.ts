@@ -4,7 +4,7 @@ import {
   formatErrorLog,
   reportError,
   useErrorLogStore,
-} from '@/../src/feedback/error-log';
+} from '@/feedback/error-log';
 
 describe('registro de erros', () => {
   beforeEach(() => clearErrorLog());

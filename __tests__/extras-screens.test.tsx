@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 
-import ExpensesScreen from '@/explore';
-import ChartsScreen from '@/graficos';
-import ReminderScreen from '@/lembrete';
+import ExpensesScreen from '@/app/explore';
+import ChartsScreen from '@/app/graficos';
+import ReminderScreen from '@/app/lembrete';
 import {
   getActiveCategories,
   getCategories,
@@ -11,7 +11,7 @@ import {
   getSpendingHistory,
   getTransactions,
   getTransactionsForMonth,
-} from '@/../src/db';
+} from '@/db';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 jest.mock('@expo/ui/community/datetime-picker', () => ({ DateTimePicker: () => null }));
@@ -27,7 +27,7 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   getActiveCategories: jest.fn(),
   getCategories: jest.fn(),
   getDescriptionSuggestions: jest.fn(),

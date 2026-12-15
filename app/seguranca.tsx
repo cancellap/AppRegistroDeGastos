@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { reportError } from '@/../src/feedback/error-log';
-import { showToast } from '@/../src/feedback/toast';
-import { changeAppLock, type LockChange } from '@/../src/security/app-lock';
-import { biometricsSupported } from '@/../src/security/biometrics';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+import { reportError } from '@/feedback/error-log';
+import { showToast } from '@/feedback/toast';
+import { changeAppLock, type LockChange } from '@/security/app-lock';
+import { biometricsSupported } from '@/security/biometrics';
+import { useAppLockStore } from '@/stores/app-lock';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';

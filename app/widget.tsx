@@ -4,17 +4,13 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getQuickCategories } from '@/../src/db/quick-launch';
-import type { Category } from '@/../src/db/categories';
-import { getFlag, setFlag, SETTINGS } from '@/../src/db/settings';
-import { localDateString } from '@/../src/domain/date';
-import { reportError } from '@/../src/feedback/error-log';
-import { showToast } from '@/../src/feedback/toast';
-import {
-  pinQuickLaunchWidget,
-  quickLaunchSupported,
-  refreshQuickLaunch,
-} from '@/../src/quick-launch';
+import { getQuickCategories } from '@/db/quick-launch';
+import type { Category } from '@/db/categories';
+import { getFlag, setFlag, SETTINGS } from '@/db/settings';
+import { localDateString } from '@/domain/date';
+import { reportError } from '@/feedback/error-log';
+import { showToast } from '@/feedback/toast';
+import { pinQuickLaunchWidget, quickLaunchSupported, refreshQuickLaunch } from '@/quick-launch';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
@@ -24,7 +20,7 @@ import { Card } from '@/components/ui/card';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { MaxContentWidth, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+import { useAppLockStore } from '@/stores/app-lock';
 
 /** Card 11: widget da tela inicial e atalhos do ícone. */
 export default function QuickLaunchScreen() {

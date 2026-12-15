@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import type { DonutSlice } from '@/../src/domain/insights';
+import type { DonutSlice } from '@/domain/insights';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Cor de uma fatia: a da categoria, ou cinza para "Outras". */

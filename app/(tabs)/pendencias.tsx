@@ -22,16 +22,11 @@ import {
   settleDebt,
   updateDebt,
   type Debt,
-} from '@/../src/db';
-import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
-import { debtTotals, groupByPerson, type DebtKind } from '@/../src/domain/debts';
-import {
-  formatCents,
-  formatCentsForInput,
-  isPositiveCents,
-  parseCents,
-} from '@/../src/domain/money';
-import { hideToast, showToast } from '@/../src/feedback/toast';
+} from '@/db';
+import { formatDateForDisplay, localDateString } from '@/domain/date';
+import { debtTotals, groupByPerson, type DebtKind } from '@/domain/debts';
+import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/domain/money';
+import { hideToast, showToast } from '@/feedback/toast';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -49,7 +44,7 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const KIND_OPTIONS: { kind: DebtKind; label: string }[] = [
   { kind: 'owed', label: 'Me devem' },

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { MonthHistoryPoint } from '@/../src/db';
-import { formatCents } from '@/../src/domain/money';
+import type { MonthHistoryPoint } from '@/db';
+import { formatCents } from '@/domain/money';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';

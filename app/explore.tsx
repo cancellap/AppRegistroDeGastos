@@ -33,21 +33,16 @@ import {
   type Category,
   type DescriptionSuggestion,
   type Transaction,
-} from '@/../src/db';
+} from '@/db';
 import {
   formatDateForDisplay,
   isValidDateString,
   localDateString,
   shiftDateString,
-} from '@/../src/domain/date';
-import { searchTransactions } from '@/../src/domain/insights';
-import { hideToast, showToast } from '@/../src/feedback/toast';
-import {
-  formatCents,
-  formatCentsForInput,
-  isPositiveCents,
-  parseCents,
-} from '@/../src/domain/money';
+} from '@/domain/date';
+import { searchTransactions } from '@/domain/insights';
+import { hideToast, showToast } from '@/feedback/toast';
+import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/domain/money';
 import { AppIcon } from '@/components/app-icon';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, IconButton } from '@/components/ui/button';
@@ -65,7 +60,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 type EditState = {
   id: number;

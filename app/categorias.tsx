@@ -25,7 +25,7 @@ import {
   updateCategory,
   restoreCategory,
   type ManagedCategory,
-} from '@/../src/db';
+} from '@/db';
 import { AppIcon } from '@/components/app-icon';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,7 +33,7 @@ import { fieldStyles } from '@/components/ui/field-styles';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { Colors, MaxContentWidth, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { showToast } from '@/../src/feedback/toast';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BackButton } from '@/components/back-button';
@@ -43,7 +43,7 @@ import {
   DEFAULT_CATEGORY_APPEARANCE,
   type CategoryAppearance,
 } from '@/constants/category-appearance';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
@@ -447,8 +447,8 @@ export default function CategoriesScreen() {
             <ThemedText type="subtitle" style={styles.sectionTitle}>
               Ativas
             </ThemedText>
-            {/* eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto. */}
             {active.length ? (
+              // eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto.
               active.map((category) => renderCategory(category))
             ) : (
               <ThemedText themeColor="textSecondary">Nenhuma categoria ativa.</ThemedText>
@@ -456,8 +456,8 @@ export default function CategoriesScreen() {
             <ThemedText type="subtitle" style={styles.archivedTitle}>
               Arquivadas
             </ThemedText>
-            {/* eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto. */}
             {archived.length ? (
+              // eslint-disable-next-line react-hooks/refs -- o helper só cria handlers do gesto.
               archived.map((category) => renderCategory(category))
             ) : (
               <ThemedText themeColor="textSecondary">Nenhuma categoria arquivada.</ThemedText>

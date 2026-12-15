@@ -2,13 +2,10 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
 import { ToastHost } from '@/components/ui/toast-host';
-import { errorHaptic, successHaptic } from '@/../src/feedback/haptics';
-import { hideToast, showToast, toastDuration, useToastStore } from '@/../src/feedback/toast';
+import { errorHaptic, successHaptic } from '@/feedback/haptics';
+import { hideToast, showToast, toastDuration, useToastStore } from '@/feedback/toast';
 
-jest.mock('@/../src/feedback/haptics', () => ({
-  successHaptic: jest.fn(),
-  errorHaptic: jest.fn(),
-}));
+jest.mock('@/feedback/haptics', () => ({ successHaptic: jest.fn(), errorHaptic: jest.fn() }));
 
 /** Mostra o aviso e deixa a animação de entrada terminar. */
 async function show(input: Parameters<typeof showToast>[0]) {

@@ -1,4 +1,4 @@
-import { getMonthlyReport } from '@/../src/db/reports';
+import { getMonthlyReport } from '@/db/reports';
 
 describe('consulta do resumo mensal', () => {
   it('usa o primeiro dia inclusivo e o primeiro dia seguinte exclusivo', async () => {

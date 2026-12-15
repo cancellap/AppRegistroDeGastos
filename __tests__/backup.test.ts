@@ -1,21 +1,21 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase, MIGRATION_NAMES } from '@/../src/db/schema';
-import { exportBackup, restoreBackup } from '@/../src/db/backup';
-import { setCategorySavings, createCategory } from '@/../src/db/categories';
-import { insertDebt, settleDebt } from '@/../src/db/debts';
-import { insertInstallmentPurchase } from '@/../src/db/installments';
+import { initializeDatabase, MIGRATION_NAMES } from '@/db/schema';
+import { exportBackup, restoreBackup } from '@/db/backup';
+import { setCategorySavings, createCategory } from '@/db/categories';
+import { insertDebt, settleDebt } from '@/db/debts';
+import { insertInstallmentPurchase } from '@/db/installments';
 import {
   createInvestment,
   insertMovement,
   insertValuation,
   archiveInvestment,
-} from '@/../src/db/investments';
-import { setMonthlyBudget, updateMonthlyIncome } from '@/../src/db/months';
-import { insertRecurringTransaction } from '@/../src/db/recurring';
-import { insertTransaction } from '@/../src/db/transactions';
-import { backupFileName, parseBackup, summarizeBackup } from '@/../src/domain/backup';
+} from '@/db/investments';
+import { setMonthlyBudget, updateMonthlyIncome } from '@/db/months';
+import { insertRecurringTransaction } from '@/db/recurring';
+import { insertTransaction } from '@/db/transactions';
+import { backupFileName, parseBackup, summarizeBackup } from '@/domain/backup';
 
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');

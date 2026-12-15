@@ -1,19 +1,15 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase } from '@/../src/db/schema';
+import { initializeDatabase } from '@/db/schema';
 import {
   cancelInstallmentPlan,
   getInstallmentPlans,
   insertInstallmentPurchase,
-} from '@/../src/db/installments';
-import { getDescriptionSuggestions, getTransactions } from '@/../src/db/transactions';
-import {
-  installmentLabel,
-  installmentPreview,
-  splitInstallments,
-} from '@/../src/domain/installments';
-import { formatCents } from '@/../src/domain/money';
+} from '@/db/installments';
+import { getDescriptionSuggestions, getTransactions } from '@/db/transactions';
+import { installmentLabel, installmentPreview, splitInstallments } from '@/domain/installments';
+import { formatCents } from '@/domain/money';
 
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');

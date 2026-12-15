@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import MonthScreen from '@/(tabs)/index';
+import MonthScreen from '@/app/(tabs)/index';
 import {
   getCategories,
   getMonth,
@@ -10,7 +10,7 @@ import {
   previewMonth,
   getSavingsCategoryIds,
   getTransactionsForMonth,
-} from '@/../src/db';
+} from '@/db';
 
 const mockPush = jest.fn();
 let mockFocusEffect: (() => void | (() => void)) | null = null;
@@ -37,16 +37,16 @@ jest.mock('@/hooks/use-color-scheme', () => ({
   useColorScheme: () => 'light',
 }));
 
-jest.mock('@/../src/domain/date', () => ({
+jest.mock('@/domain/date', () => ({
   localDateString: () => '2027-01-15',
   formatDateForDisplay: (date: string) => date,
 }));
 
-jest.mock('@/../src/domain/money', () => ({
+jest.mock('@/domain/money', () => ({
   formatCents: (cents: number) => `R$ ${cents}`,
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   applyRecurringExpenses: jest.fn().mockResolvedValue(0),
   getCategories: jest.fn(),
   getMonth: jest.fn(),

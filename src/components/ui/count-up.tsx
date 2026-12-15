@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 
-import { formatCents } from '@/../src/domain/money';
+import { formatCents } from '@/domain/money';
 import { ThemedText, type ThemedTextProps } from '@/components/themed-text';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 

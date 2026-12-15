@@ -23,18 +23,13 @@ import {
   type Category,
   type RecurringExpense,
   type RecurringStatus,
-} from '@/../src/db';
-import { localDateString } from '@/../src/domain/date';
-import {
-  formatCents,
-  formatCentsForInput,
-  isPositiveCents,
-  parseCents,
-} from '@/../src/domain/money';
-import { monthFromDate } from '@/../src/domain/month';
+} from '@/db';
+import { localDateString } from '@/domain/date';
+import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/domain/money';
+import { monthFromDate } from '@/domain/month';
 import { BackButton } from '@/components/back-button';
 import { CategoryIcon } from '@/components/category-icon';
-import { showToast } from '@/../src/feedback/toast';
+import { showToast } from '@/feedback/toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { fieldStyles } from '@/components/ui/field-styles';
@@ -48,7 +43,7 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const SECTIONS: { status: RecurringStatus; title: string }[] = [
   { status: 'active', title: 'Ativas' },

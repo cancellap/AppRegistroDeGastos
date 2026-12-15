@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { createInvestment, getInvestments, restoreInvestment, type Investment } from '@/../src/db';
-import { formatDateForDisplay } from '@/../src/domain/date';
+import { createInvestment, getInvestments, restoreInvestment, type Investment } from '@/db';
+import { formatDateForDisplay } from '@/domain/date';
 import {
   comparisonBar,
   formatPercent,
@@ -23,8 +23,8 @@ import {
   yieldText,
   type Portfolio,
   type PortfolioItem,
-} from '@/../src/domain/investments';
-import { formatCents } from '@/../src/domain/money';
+} from '@/domain/investments';
+import { formatCents } from '@/domain/money';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -42,7 +42,7 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const CHART_ICON = {
   ios: 'chart.line.uptrend.xyaxis',

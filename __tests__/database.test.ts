@@ -1,11 +1,10 @@
 /// <reference types="node" />
-import { initializeDatabase } from '@/../src/db/schema';
-import * as initial from '@/../src/db/migrations/001_initial';
-import * as appearance from '@/../src/db/migrations/003_category_appearance';
-import * as categoryOrder from '@/../src/db/migrations/004_category_order';
-import * as categoryParent from '@/../src/db/migrations/005_category_parent';
-import * as flattenCategories from '@/../src/db/migrations/006_flatten_categories';
-import * as monthlyPlanning from '@/../src/db/migrations/007_monthly_planning';
+import { initializeDatabase } from '@/db/schema';
+import * as initial from '@/db/migrations/001_initial';
+import * as appearance from '@/db/migrations/003_category_appearance';
+import * as categoryOrder from '@/db/migrations/004_category_order';
+import * as categoryParent from '@/db/migrations/005_category_parent';
+import * as flattenCategories from '@/db/migrations/006_flatten_categories';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import {
@@ -18,9 +17,9 @@ import {
   restoreCategory,
   updateCategory,
   updateCategoryAppearance,
-} from '@/../src/db/categories';
-import { getTransactions, insertTransaction } from '@/../src/db/transactions';
-import { getMonthlyReport } from '@/../src/db/reports';
+} from '@/db/categories';
+import { getTransactions, insertTransaction } from '@/db/transactions';
+import { getMonthlyReport } from '@/db/reports';
 import type { CategoryAppearance } from '@/constants/category-appearance';
 
 /** Adaptador da API assíncrona do Expo para SQLite real, sem emulador. */

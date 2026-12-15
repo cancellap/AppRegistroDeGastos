@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import QuickExpenseScreen from '@/lancamento';
-import RecurringExpensesScreen from '@/mensalidades';
+import QuickExpenseScreen from '@/app/lancamento';
+import RecurringExpensesScreen from '@/app/mensalidades';
 import {
   applyRecurringExpenses,
   endRecurringExpense,
@@ -14,22 +14,22 @@ import {
   updateRecurringExpense,
   type Category,
   type RecurringExpense,
-} from '@/../src/db';
-import { useLaunchDateStore } from '@/../src/stores/launch-date';
+} from '@/db';
+import { useLaunchDateStore } from '@/stores/launch-date';
 import { WithToast } from '../test-utils/with-toast';
-import { clearErrorLog, useErrorLogStore } from '@/../src/feedback/error-log';
+import { clearErrorLog, useErrorLogStore } from '@/feedback/error-log';
 
 jest.mock('@/components/back-button', () => ({ BackButton: () => null }));
 let mockSearchParams: { month?: string } = {};
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ push: jest.fn() }),
 }));
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   applyRecurringExpenses: jest.fn(),
   endRecurringExpense: jest.fn(),
   getActiveCategories: jest.fn(),

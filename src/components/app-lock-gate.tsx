@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, StyleSheet, View } from 'react-native';
 
-import { shouldLockOnReturn } from '@/../src/domain/app-lock';
-import { reportError } from '@/../src/feedback/error-log';
-import { authenticate, biometricsSupported } from '@/../src/security/biometrics';
-import { useAppLockStore } from '@/../src/stores/app-lock';
+import { shouldLockOnReturn } from '@/domain/app-lock';
+import { reportError } from '@/feedback/error-log';
+import { authenticate, biometricsSupported } from '@/security/biometrics';
+import { useAppLockStore } from '@/stores/app-lock';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';

@@ -26,16 +26,11 @@ import {
   type InvestmentDetail,
   type InvestmentMovement,
   type InvestmentValuation,
-} from '@/../src/db';
-import { formatDateForDisplay, localDateString } from '@/../src/domain/date';
-import { formatSignedCents, type MovementKind } from '@/../src/domain/investments';
-import {
-  formatCents,
-  formatCentsForInput,
-  isPositiveCents,
-  parseCents,
-} from '@/../src/domain/money';
-import { hideToast, showToast } from '@/../src/feedback/toast';
+} from '@/db';
+import { formatDateForDisplay, localDateString } from '@/domain/date';
+import { formatSignedCents, type MovementKind } from '@/domain/investments';
+import { formatCents, formatCentsForInput, isPositiveCents, parseCents } from '@/domain/money';
+import { hideToast, showToast } from '@/feedback/toast';
 import { AppIcon } from '@/components/app-icon';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
@@ -54,7 +49,7 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const KIND_OPTIONS: { kind: MovementKind; label: string }[] = [
   { kind: 'deposit', label: 'Aporte' },

@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import DataScreen from '@/dados';
-import ImportScreen from '@/importar';
+import DataScreen from '@/app/dados';
+import ImportScreen from '@/app/importar';
 import { Share } from 'react-native';
 
-import { clearErrorLog, reportError } from '@/../src/feedback/error-log';
+import { clearErrorLog, reportError } from '@/feedback/error-log';
 import {
   checkDatabaseSchema,
   exportBackup,
@@ -13,16 +13,16 @@ import {
   importExpenses,
   importMovements,
   restoreBackup,
-} from '@/../src/db';
-import { pickTextFile, saveTextFile } from '@/../src/files/data-files';
-import { BACKUP_TABLES, type Backup } from '@/../src/domain/backup';
+} from '@/db';
+import { pickTextFile, saveTextFile } from '@/files/data-files';
+import { BACKUP_TABLES, type Backup } from '@/domain/backup';
 import { WithToast } from '../test-utils/with-toast';
 
 let mockParams: Record<string, string> = { tipo: 'gastos' };
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
-    React.useEffect(effect, []);
+    React.useEffect(() => effect(), [effect]);
   },
   useRouter: () => ({
     push: jest.fn(),
@@ -32,8 +32,8 @@ jest.mock('expo-router', () => ({
   }),
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('@/../src/db', () => {
-  const actual = jest.requireActual<typeof import('@/../src/db/import')>('@/../src/db/import');
+jest.mock('@/db', () => {
+  const actual = jest.requireActual<typeof import('@/db/import')>('@/db/import');
   return {
     MIGRATION_NAMES: ['001_initial', '014_investments'],
     checkDatabaseSchema: jest.fn().mockResolvedValue([]),
@@ -46,7 +46,7 @@ jest.mock('@/../src/db', () => {
     restoreBackup: jest.fn(),
   };
 });
-jest.mock('@/../src/files/data-files', () => ({
+jest.mock('@/files/data-files', () => ({
   pickTextFile: jest.fn(),
   saveTextFile: jest.fn(),
 }));
@@ -178,12 +178,10 @@ describe('Importar gastos', () => {
   });
 
   it('lê um arquivo CSV escolhido', async () => {
-    jest
-      .mocked(pickTextFile)
-      .mockResolvedValue({
-        name: 'NOV-26.csv',
-        text: 'data,valor,descricao,categoria\n10/11/2026,"5,00",Café,Lazer',
-      });
+    jest.mocked(pickTextFile).mockResolvedValue({
+      name: 'NOV-26.csv',
+      text: 'data,valor,descricao,categoria\n10/11/2026,"5,00",Café,Lazer',
+    });
     const screen = await render(<ImportScreen />, { wrapper: WithToast });
     await waitFor(() => expect(getExpenseImportContext).toHaveBeenCalled());
     await press(screen.getByText('Escolher arquivo CSV'));

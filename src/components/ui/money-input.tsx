@@ -1,7 +1,7 @@
 import { forwardRef, useReducer, type ElementRef } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 
-import { applyMoneyInput, formatMoneyInputDisplay } from '@/../src/domain/money';
+import { applyMoneyInput, formatMoneyInputDisplay } from '@/domain/money';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = Omit<

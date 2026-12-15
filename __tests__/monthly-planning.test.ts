@@ -1,10 +1,10 @@
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { initializeDatabase } from '@/../src/db/schema';
-import * as initialMigration from '@/../src/db/migrations/001_initial';
-import * as monthlyPlanningMigration from '@/../src/db/migrations/007_monthly_planning';
-import { archiveCategory, getSavingsCategoryIds, setCategorySavings } from '@/../src/db/categories';
+import { initializeDatabase } from '@/db/schema';
+import * as initialMigration from '@/db/migrations/001_initial';
+import * as monthlyPlanningMigration from '@/db/migrations/007_monthly_planning';
+import { archiveCategory, getSavingsCategoryIds, setCategorySavings } from '@/db/categories';
 import {
   copyPlanFromPreviousMonth,
   getMonth,
@@ -12,9 +12,9 @@ import {
   previewMonth,
   setMonthlyBudget,
   updateMonthlyIncome,
-} from '@/../src/db/months';
-import { getMonthlyReport } from '@/../src/db/reports';
-import { getTransactionsForMonth, insertTransaction } from '@/../src/db/transactions';
+} from '@/db/months';
+import { getMonthlyReport } from '@/db/reports';
+import { getTransactionsForMonth, insertTransaction } from '@/db/transactions';
 
 class MemorySQLite {
   private readonly connection = new DatabaseSync(':memory:');

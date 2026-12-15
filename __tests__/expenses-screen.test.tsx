@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { PanResponder } from 'react-native';
 
-import ExpensesScreen from '@/explore';
-import { localDateString, shiftDateString } from '@/../src/domain/date';
+import ExpensesScreen from '@/app/explore';
+import { localDateString, shiftDateString } from '@/domain/date';
 import {
   deleteTransaction,
   getActiveCategories,
@@ -10,7 +10,7 @@ import {
   getTransactions,
   getTransactionsForMonth,
   updateTransaction,
-} from '@/../src/db';
+} from '@/db';
 import { WithToast } from '../test-utils/with-toast';
 
 let mockFocusEffect: (() => void | (() => void)) | undefined;
@@ -50,7 +50,7 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-jest.mock('@/../src/db', () => ({
+jest.mock('@/db', () => ({
   getTransactions: jest.fn(),
   getTransactionsForMonth: jest.fn(),
   getActiveCategories: jest.fn(),

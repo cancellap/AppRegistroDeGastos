@@ -3,7 +3,6 @@ import { render } from '@testing-library/react-native';
 
 jest.mock('expo-router/ui', () => {
   const mockReact = require('react') as typeof React;
-  const mockRN = require('react-native') as typeof import('react-native');
   const passthrough = ({ children }: { children: React.ReactNode }) =>
     mockReact.createElement(mockReact.Fragment, null, children);
   const TabTrigger = ({

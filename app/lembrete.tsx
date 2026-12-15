@@ -9,14 +9,14 @@ import {
   getReminder,
   reminderSupported,
   setReminder,
-} from '@/../src/notifications/reminder';
+} from '@/notifications/reminder';
 import {
   DEFAULT_SUMMARY_HOUR,
   getSummarySettings,
   setSummarySettings,
   type SummarySettings,
-} from '@/../src/notifications/monthly-summary';
-import { formatTime, type ReminderTime } from '@/../src/notifications/time';
+} from '@/notifications/monthly-summary';
+import { formatTime, type ReminderTime } from '@/notifications/time';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -24,7 +24,7 @@ import { Card } from '@/components/ui/card';
 import { SwitchTrack } from '@/components/ui/switch-track';
 import { MaxContentWidth, MinTouch, Radius, ScreenPadding, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { reportError } from '@/../src/feedback/error-log';
+import { reportError } from '@/feedback/error-log';
 
 const HOURS = [19, 20, 21, 22, 23];
 const MINUTES = [0, 30];

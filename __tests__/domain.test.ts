@@ -1,7 +1,7 @@
-import { formatDateForDisplay, localDateString, shiftDateString } from '@/../src/domain/date';
-import { formatCents, isPositiveCents, parseCents } from '@/../src/domain/money';
-import { calculateMonthSummary } from '@/../src/domain/month';
-import { useLaunchDateStore } from '@/../src/stores/launch-date';
+import { formatDateForDisplay, localDateString, shiftDateString } from '@/domain/date';
+import { formatCents, isPositiveCents, parseCents } from '@/domain/money';
+import { calculateMonthSummary } from '@/domain/month';
+import { useLaunchDateStore } from '@/stores/launch-date';
 
 describe('domínio do lançamento', () => {
   it('soma entradas monetárias sem arredondamento binário de reais', () => {

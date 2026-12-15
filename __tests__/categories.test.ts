@@ -7,7 +7,7 @@ import {
   renameCategory,
   reorderCategories,
   restoreCategory,
-} from '@/../src/db/categories';
+} from '@/db/categories';
 
 describe('categorias do lançamento rápido', () => {
   it('consulta somente categorias não arquivadas', async () => {

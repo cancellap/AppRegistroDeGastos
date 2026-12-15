@@ -1,11 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { useState } from 'react';
 
-import {
-  applyMoneyInput,
-  formatMoneyInputDisplay,
-  MONEY_INPUT_MAX_DIGITS,
-} from '@/../src/domain/money';
+import { applyMoneyInput, formatMoneyInputDisplay, MONEY_INPUT_MAX_DIGITS } from '@/domain/money';
 import { MoneyInput } from '@/components/ui/money-input';
 
 /** Simula o teclado: cada tecla acrescenta ao texto exibido, como o campo faz com o cursor no fim. */
