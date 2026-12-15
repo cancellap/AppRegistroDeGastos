@@ -30,9 +30,10 @@ import {
   configureNotifications,
   useReminderTap,
 } from "@/../src/notifications/reminder";
+import { useMonthlySummaryTap } from "@/../src/notifications/monthly-summary";
 import { useQuickActionTap } from "@/../src/quick-launch";
 import { OpeningSplash } from "@/components/opening-splash";
-import { QuickLaunchSync } from "@/components/quick-launch-sync";
+import { AppSync } from "@/components/app-sync";
 import { ToastHost } from "@/components/ui/toast-host";
 import { Colors } from "@/constants/theme";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
@@ -83,6 +84,17 @@ export default function TabLayout() {
       router.push("/lancamento");
       return true;
     }, [appReady, router]),
+  );
+  // Resumo do mês (Card 12): abre a aba Mês no mês resumido.
+  useMonthlySummaryTap(
+    useCallback(
+      (month: string) => {
+        if (!appReady) return false;
+        router.navigate({ pathname: "/", params: { mes: month } });
+        return true;
+      },
+      [appReady, router],
+    ),
   );
   // Atalhos do ícone (Card 11): abrem o "Novo gasto", já com a categoria.
   useQuickActionTap(
@@ -138,7 +150,7 @@ export default function TabLayout() {
         databaseName="gastos.db"
         onInit={onDatabaseInit}
       >
-        {databaseReady ? <QuickLaunchSync /> : null}
+        {databaseReady ? <AppSync /> : null}
         <Stack
           screenOptions={{
             headerShown: false,

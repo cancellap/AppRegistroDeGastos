@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -28,6 +28,7 @@ import { formatDateForDisplay, localDateString } from "@/../src/domain/date";
 import { formatCents } from "@/../src/domain/money";
 import {
   calculateMonthSummary,
+  isValidMonthString,
   monthFromDate,
   type MonthCategorySummaryInput,
   type MonthSummary,
@@ -109,6 +110,13 @@ export default function MonthScreen() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === "dark" ? "dark" : "light"];
   const [month, setMonth] = useState(() => localDateString().slice(0, 7));
+  // Tocar no resumo do mês (Card 12) abre a aba já no mês resumido.
+  const { mes: monthParam } = useLocalSearchParams<{ mes?: string }>();
+  const [appliedMonthParam, setAppliedMonthParam] = useState<string | undefined>(undefined);
+  if (monthParam !== appliedMonthParam) {
+    setAppliedMonthParam(monthParam);
+    if (monthParam && isValidMonthString(monthParam)) setMonth(monthParam);
+  }
   const [plan, setPlan] = useState<MonthlyPlan | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [summary, setSummary] = useState<MonthSummary | null>(null);
@@ -943,9 +951,9 @@ export default function MonthScreen() {
                     />
                   </View>
                   <View style={styles.dataLinkText}>
-                    <ThemedText type="smallBold">Lembrete diário</ThemedText>
+                    <ThemedText type="smallBold">Lembretes</ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
-                      {reminder ? `Todo dia às ${reminder}` : "Desligado"}
+                      {reminder ? `Todo dia às ${reminder} e resumo do mês` : "Lembrete diário e resumo do mês"}
                     </ThemedText>
                   </View>
                   <AppIcon
