@@ -12,16 +12,29 @@ import { Colors } from '@/constants/theme';
 
 const LIME = Colors.light.accent;
 const INK = Colors.light.onAccent;
+const VIOLET = Colors.light.data;
 
-/** Geometria do splash-icon.png (512 px) reduzida para o tamanho exibido. */
+/**
+ * Geometria do ícone (desenhado em 1024 px): três barras de 560 de largura,
+ * 132 de altura e 70 de espaço. O splash-icon.png (512 px) usa a mesma marca
+ * com 410 px de largura; aqui ela é reduzida para o tamanho exibido.
+ */
 const MARK_SIZE = 120;
-const UNIT = MARK_SIZE / 512;
-const BAR_LEFT = 51 * UNIT;
-const BAR_WIDTH = 410 * UNIT;
-const BAR_HEIGHT = 82 * UNIT;
-const BAR_TOPS = [51, 215, 379].map((top) => top * UNIT);
+const ICON_BAR_WIDTH = 560;
+const ICON_BAR_HEIGHT = 132;
+const ICON_BAR_GAP = 70;
+const SCALE = (410 / ICON_BAR_WIDTH) * (MARK_SIZE / 512);
+const BAR_WIDTH = ICON_BAR_WIDTH * SCALE;
+const BAR_HEIGHT = ICON_BAR_HEIGHT * SCALE;
+const BAR_LEFT = (MARK_SIZE - BAR_WIDTH) / 2;
+const MARK_HEIGHT = (3 * ICON_BAR_HEIGHT + 2 * ICON_BAR_GAP) * SCALE;
+const BAR_TOPS = [0, 1, 2].map(
+  (index) => (MARK_SIZE - MARK_HEIGHT) / 2 + index * (ICON_BAR_HEIGHT + ICON_BAR_GAP) * SCALE,
+);
 /** Quanto de cada barra o ícone mostra preenchido. */
-const FILL_RATIOS = [345 / 410, 238 / 410, 140 / 410];
+const FILL_RATIOS = [0.86, 0.6, 0.34];
+/** Cor de cada barra: a última é violeta, como no ícone. */
+const FILL_COLORS = [INK, INK, VIOLET];
 
 const FILL_DELAY = 80;
 const FILL_DURATION = 380;
@@ -123,6 +136,7 @@ export function OpeningSplash({
                 style={[
                   styles.fill,
                   {
+                    backgroundColor: FILL_COLORS[index],
                     transform: [
                       {
                         translateX: fill.interpolate({
@@ -165,13 +179,12 @@ const styles = StyleSheet.create({
     height: BAR_HEIGHT,
     borderRadius: BAR_HEIGHT / 2,
     overflow: 'hidden',
-    // Trilho do ícone: tinta com 18% de opacidade sobre o lima.
-    backgroundColor: 'rgba(23, 24, 27, 0.18)',
+    // Trilho do ícone: tinta com 14% de opacidade sobre o lima.
+    backgroundColor: 'rgba(23, 24, 27, 0.14)',
   },
   fill: {
     width: BAR_WIDTH,
     height: BAR_HEIGHT,
     borderRadius: BAR_HEIGHT / 2,
-    backgroundColor: INK,
   },
 });
