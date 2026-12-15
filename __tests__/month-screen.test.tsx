@@ -15,10 +15,12 @@ import {
 const mockPush = jest.fn();
 let mockFocusEffect: (() => void | (() => void)) | null = null;
 
+let mockMonthParams: { mes?: string } = {};
 jest.mock('expo-router', () => {
   const mockReact = jest.requireActual<typeof React>('react');
   return {
     useRouter: () => ({ push: mockPush }),
+    useLocalSearchParams: () => mockMonthParams,
     useFocusEffect: (effect: () => void | (() => void)) => {
       mockFocusEffect = effect;
       mockReact.useEffect(() => effect(), [effect]);

@@ -1,4 +1,5 @@
 import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +10,12 @@ import {
   reminderSupported,
   setReminder,
 } from '@/../src/notifications/reminder';
+import {
+  DEFAULT_SUMMARY_HOUR,
+  getSummarySettings,
+  setSummarySettings,
+  type SummarySettings,
+} from '@/../src/notifications/monthly-summary';
 import { formatTime, type ReminderTime } from '@/../src/notifications/time';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
@@ -22,9 +29,13 @@ import { reportError } from '@/../src/feedback/error-log';
 const HOURS = [19, 20, 21, 22, 23];
 const MINUTES = [0, 30];
 const DEFAULT_TIME: ReminderTime = { hour: 21, minute: 0 };
+/** Horários do resumo do mês (Card 12). */
+const SUMMARY_HOURS = [8, 9, 10, 12, 18];
 
 export default function ReminderScreen() {
+  const db = useSQLiteContext();
   const colors = useTheme();
+  const [summary, setSummary] = useState<SummarySettings>({ enabled: true, hour: DEFAULT_SUMMARY_HOUR });
   const [time, setTime] = useState<ReminderTime>(DEFAULT_TIME);
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -34,6 +45,11 @@ export default function ReminderScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      void getSummarySettings(db)
+        .then((current) => {
+          if (active) setSummary(current);
+        })
+        .catch((cause) => reportError('Resumo do mês: carregar', cause));
       void getReminder()
         .then((current) => {
           if (!active) return;
@@ -47,8 +63,27 @@ export default function ReminderScreen() {
       return () => {
         active = false;
       };
-    }, []),
+    }, [db]),
   );
+
+  async function applySummary(next: SummarySettings) {
+    setBusy(true);
+    setError('');
+    try {
+      const granted = await setSummarySettings(db, next);
+      if (!granted) {
+        setSummary({ ...next, enabled: false });
+        setError('Sem permissão para notificações. Libere nas configurações do celular.');
+        return;
+      }
+      setSummary(next);
+    } catch (cause) {
+      reportError('Resumo do mês: salvar', cause);
+      setError('Não foi possível salvar o resumo do mês. Tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function apply(nextEnabled: boolean, nextTime: ReminderTime) {
     setBusy(true);
@@ -102,9 +137,9 @@ export default function ReminderScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <BackButton />
           <View style={styles.titleBlock}>
-            <ThemedText type="title">Lembrete diário</ThemedText>
+            <ThemedText type="title">Lembretes</ThemedText>
             <ThemedText themeColor="textSecondary">
-              Uma notificação à noite para anotar os gastos do dia. Tocar nela abre o Novo gasto.
+              Uma notificação à noite para anotar os gastos do dia e o resumo de cada mês.
             </ThemedText>
           </View>
 
@@ -164,6 +199,50 @@ export default function ReminderScreen() {
               ) : null}
             </Card>
           )}
+
+          {reminderSupported && !loading ? (
+            <Card style={styles.card}>
+              <Pressable
+                onPress={() => void applySummary({ ...summary, enabled: !summary.enabled })}
+                disabled={busy}
+                accessibilityRole="switch"
+                accessibilityLabel="Resumo do mês"
+                accessibilityState={{ checked: summary.enabled, disabled: busy }}
+                style={styles.switchRow}
+              >
+                <View style={styles.switchText}>
+                  <ThemedText type="defaultSemiBold">Resumo do mês</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {summary.enabled
+                      ? `No 5º dia útil de cada mês, às ${formatTime({ hour: summary.hour, minute: 0 })}`
+                      : 'Desligado'}
+                  </ThemedText>
+                </View>
+                <SwitchTrack on={summary.enabled} />
+              </Pressable>
+              <ThemedText type="small" themeColor="textSecondary">
+                Quanto você gastou no mês anterior, a comparação com o mês antes dele e a categoria que mais
+                cresceu. Dia útil é de segunda a sexta, sem os feriados nacionais. Tocar abre o mês.
+              </ThemedText>
+              {summary.enabled ? (
+                <View style={styles.times}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Horário
+                  </ThemedText>
+                  <View style={styles.chips}>
+                    {SUMMARY_HOURS.map((hour) =>
+                      chip(
+                        `${hour}h`,
+                        summary.hour === hour,
+                        () => void applySummary({ enabled: true, hour }),
+                        `Resumo às ${hour} horas`,
+                      ),
+                    )}
+                  </View>
+                </View>
+              ) : null}
+            </Card>
+          ) : null}
 
           {error ? (
             <ThemedText accessibilityRole="alert" style={{ color: colors.danger }}>

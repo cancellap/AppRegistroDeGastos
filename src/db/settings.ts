@@ -4,6 +4,10 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 export const SETTINGS = {
   /** Card 11: o widget mostra o "Livre para gastar" do mês. Padrão: não. */
   widgetShowsFreeToSpend: 'widget.show_free_to_spend',
+  /** Card 12: notificação do resumo do mês. Padrão: ligada. */
+  monthlySummaryEnabled: 'monthly_summary.enabled',
+  /** Card 12: hora da notificação do resumo (0 a 23). Padrão: 9. */
+  monthlySummaryHour: 'monthly_summary.hour',
 } as const;
 
 export type SettingKey = (typeof SETTINGS)[keyof typeof SETTINGS];

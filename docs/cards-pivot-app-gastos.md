@@ -253,24 +253,24 @@ Adapte aos nomes que já existirem no código.
 
 **Aceite:** com o app fechado, tocar em "Transporte" no widget abre o "Novo gasto" com Transporte marcado e o teclado aberto; digitar 12 e tocar em Salvar grava R$ 12,00 hoje em Transporte. Arquivar Transporte tira a categoria do widget e dos atalhos.
 
-## CARD 12: Resumo do mês no 5º dia útil
+## CARD 12: Resumo do mês no 5º dia útil ✅
 
 **Objetivo:** fechar o mês como na planilha, sem precisar abrir o app para saber como foi.
 **Depende de:** 04 e o lembrete diário (já existe, `src/notifications/reminder.ts`).
 
-- [ ] Notificação no **5º dia útil** de cada mês, com o resumo do mês anterior. Exemplo: "Novembro: R$ 2.340 em gastos, 8% a menos que outubro. Lazer foi o que mais cresceu (+R$ 120)."
-- [ ] **Dia útil** = segunda a sexta, menos os feriados nacionais: 1/1, Sexta-feira Santa (calculada pela Páscoa), 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11 e 25/12. Carnaval e Corpus Christi (ponto facultativo) e feriados estaduais ou municipais **não** entram. Sábado não conta
-- [ ] Cálculo do 5º dia útil em função pura, com testes: dez/2026 → 07/12; jan/2027 → 08/01 (1º de janeiro cai na sexta); set/2027 → 08/09 (7 de setembro); nov/2027 → 08/11 (Finados na terça)
-- [ ] Conteúdo calculado por função pura a partir dos dados do mês:
-  - Gastos do mês = mesmo total da aba Mês (poupança e investimentos fora, como hoje)
+- [x] Notificação no **5º dia útil** de cada mês, com o resumo do mês anterior. Exemplo: "Novembro: R$ 2.340 em gastos, 8% a menos que outubro. Lazer foi o que mais cresceu (+R$ 120)."
+- [x] **Dia útil** = segunda a sexta, menos os feriados nacionais: 1/1, Sexta-feira Santa (calculada pela Páscoa), 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11 e 25/12. Carnaval e Corpus Christi (ponto facultativo) e feriados estaduais ou municipais **não** entram. Sábado não conta
+- [x] Cálculo do 5º dia útil em função pura, com testes: dez/2026 → 07/12; jan/2027 → 08/01 (1º de janeiro cai na sexta); set/2027 → 08/09 (7 de setembro); nov/2027 → 08/11 (Finados na terça)
+- [x] Conteúdo calculado por função pura a partir dos dados do mês:
+  - Gastos do mês = mesmo total "Gastos" da aba Mês (investimentos fora, como hoje; a categoria Poupança entra, como na planilha)
   - Comparação com o mês anterior em R$ e %, com "a mais" ou "a menos" escrito (nunca só sinal ou cor)
   - Categoria que mais cresceu = maior aumento em R$ entre os dois meses, só categorias de gasto. Se nenhuma cresceu, dizer a que mais caiu
-  - Se terminou o mês dentro ou acima do planejado: "Ficou R$ 455 dentro do planejado" ou "Passou R$ 104 do planejado"
+  - Se houve planejado: "Ficou R$ 455 dentro do planejado" ou "Passou R$ 104 do planejado" (pelo "Livre para gastar" do fim do mês)
   - Mês anterior sem gastos ou primeiro mês com dados: sem comparação, só o total
-- [ ] Notificação local agendada para a data exata (gatilho de data, às 9h por padrão), com id fixo por mês para não duplicar. Ao abrir o app, reagendar os próximos 3 meses. Como o texto é fixado no agendamento, o do mês que ainda não fechou é genérico ("Seu resumo de dezembro está pronto. Toque para ver."), e é trocado pelo texto com números na primeira abertura depois que o mês acaba
-- [ ] Tocar na notificação abre a aba Mês já no mês resumido
-- [ ] Ligar, desligar e escolher o horário na tela de Lembretes, ao lado do lembrete diário (usa o mesmo canal e a mesma permissão). Ligado por padrão para quem já deu permissão de notificação
-- [ ] Gastos lançados depois do agendamento (ex.: retroativo no mês resumido) são considerados se o app for aberto antes do 5º dia útil
+- [x] Notificação local agendada para a data exata (gatilho de data, às 9h por padrão), com id fixo por mês para não duplicar. Ao abrir o app, reagendar os próximos 3 meses. Como o texto é fixado no agendamento, o do mês que ainda não fechou é genérico ("Seu resumo de dezembro está pronto. Toque para ver."), e é trocado pelo texto com números na primeira abertura depois que o mês acaba
+- [x] Tocar na notificação abre a aba Mês já no mês resumido
+- [x] Ligar, desligar e escolher o horário na tela de Lembretes, ao lado do lembrete diário (usa o mesmo canal e a mesma permissão). Ligado por padrão para quem já deu permissão de notificação
+- [x] Gastos lançados depois do agendamento (ex.: retroativo no mês resumido) são considerados se o app for aberto antes do 5º dia útil
 
 **Fica para depois:** feriados estaduais e municipais; resumo por tarefa em segundo plano (`expo-background-task`) para atualizar os números mesmo sem abrir o app.
 
